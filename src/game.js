@@ -9,6 +9,7 @@ export function createGame({ track, player, obstacles, hud }) {
   let distance = 0;
   let spawnTimer = 20;
   let best = loadBestScore();
+  let startCoaching = () => {};
 
   function start() {
     obstacles.reset();
@@ -18,14 +19,21 @@ export function createGame({ track, player, obstacles, hud }) {
     distance = 0;
     spawnTimer = 20;
     state = 'playing';
+    track.setVisible(true);
+    player.setVisible(true);
+    obstacles.setVisible(true);
     hud.showPlaying();
   }
 
-  function home() {
+  function home(onCoachingStart) {
+    if (onCoachingStart) startCoaching = onCoachingStart;
     obstacles.reset();
     player.reset();
     state = 'ready';
-    hud.showHome(start);
+    track.setVisible(false);
+    player.setVisible(false);
+    obstacles.setVisible(false);
+    hud.showHome(start, onCoachingStart);
   }
 
   function gameOver() {
@@ -35,11 +43,25 @@ export function createGame({ track, player, obstacles, hud }) {
       best = score;
       saveBestScore(best);
     }
-    hud.showGameOver(score, best, start, home);
+    hud.showGameOver(score, best, start, () => home(startCoaching));
+  }
+
+  function pause() {
+    if (state !== 'playing') return;
+    state = 'paused';
+    hud.showPaused(resume, start, () => home(startCoaching));
+  }
+
+  function resume() {
+    if (state !== 'paused') return;
+    state = 'playing';
+    hud.showPlaying();
   }
 
   return {
     start,
+    home,
+    pause,
     isPlaying() {
       return state === 'playing';
     },

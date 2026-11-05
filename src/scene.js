@@ -2,7 +2,9 @@ import * as THREE from 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/thr
 
 export function createScene() {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x8ec9ff);
+  const runnerBackground = new THREE.Color(0x8ec9ff);
+  const coachingBackground = new THREE.Color(0xe8d5b5);
+  scene.background = runnerBackground;
   scene.fog = new THREE.Fog(0x8ec9ff, 30, 110);
 
   const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 200);
@@ -22,5 +24,17 @@ export function createScene() {
     renderer.setSize(innerWidth, innerHeight);
   });
 
-  return { scene, camera, renderer };
+  return {
+    scene,
+    camera,
+    renderer,
+    showRunnerBackground() {
+      scene.background = runnerBackground;
+      scene.fog = new THREE.Fog(0x8ec9ff, 30, 110);
+    },
+    showCoachingBackground() {
+      scene.background = coachingBackground;
+      scene.fog = null;
+    }
+  };
 }

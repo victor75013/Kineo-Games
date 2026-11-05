@@ -8,10 +8,20 @@
 </head>
 <body>
   <div id="hud">0 m</div>
+  <button id="fullscreen-btn" type="button">Plein écran</button>
+  <button id="pause-btn" type="button">Pause</button>
   <div id="overlay">
-    <h1>ENDLESS RUNNER</h1>
-    <p>← → : changer de voie &nbsp;|&nbsp; ↑ : sauter &nbsp;|&nbsp; ↓ : glisser</p>
-    <button id="btn">Jouer</button>
+    <h1>CHOISIS TON MODE</h1>
+    <div class="mode-actions">
+      <button id="runner-btn" type="button">Endless Runner</button>
+      <button id="coaching-btn" type="button">Coaching contraction</button>
+    </div>
+  </div>
+  <div id="coaching-ui" aria-live="polite">
+    <p id="coaching-reps">Répétition 1 / 10</p>
+    <h1 id="coaching-phase">Contracte !</h1>
+    <div id="coaching-gauge"><div id="coaching-gauge-fill"></div></div>
+    <button id="coaching-home-btn" type="button">Accueil</button>
   </div>
   <script type="module" src="./src/main.js"></script>
 </body>

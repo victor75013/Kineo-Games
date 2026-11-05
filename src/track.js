@@ -38,6 +38,10 @@ export function createTrack(scene) {
   }
 
   return {
+    setVisible(visible) {
+      segments.forEach(segment => { segment.visible = visible; });
+    },
+
     update(distance) {
       segments.forEach(segment => {
         segment.position.z += distance;

@@ -30,6 +30,10 @@ export function createPlayer(scene) {
     object: player,
     dimensions: { height: PLAYER_H, halfW: PLAYER_HALF_W, halfZ: PLAYER_HALF_Z },
 
+    setVisible(visible) {
+      player.visible = visible;
+    },
+
     reset() {
       lane = 1;
       vy = 0;

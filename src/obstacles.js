@@ -44,6 +44,10 @@ export function createObstacles(scene) {
   }
 
   return {
+    setVisible(visible) {
+      obstacles.forEach(obstacle => { obstacle.mesh.visible = visible; });
+    },
+
     reset() {
       obstacles.forEach(obstacle => scene.remove(obstacle.mesh));
       obstacles.length = 0;

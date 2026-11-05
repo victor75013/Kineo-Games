@@ -6,21 +6,43 @@ import { createHud } from './hud.js';
 import { createGame } from './game.js';
 import { registerInput } from './input.js';
 import { startLoop } from './loop.js';
+import { createCoachingMode } from './coaching.js';
+import { registerCoachingInput } from './coachingInput.js';
 
-const { scene, camera, renderer } = createScene();
+const { scene, camera, renderer, showRunnerBackground, showCoachingBackground } = createScene();
 const track = createTrack(scene);
 const player = createPlayer(scene);
 const obstacles = createObstacles(scene);
 const hud = createHud();
 const game = createGame({ track, player, obstacles, hud });
+const coaching = createCoachingMode(scene, hud, () => {
+  coaching.resetVisual();
+  showRunnerBackground();
+  game.home(startCoaching);
+});
 
-hud.showHome(game.start);
+function startRunner() {
+  coaching.resetVisual();
+  showRunnerBackground();
+  game.start();
+}
+
+function startCoaching() {
+  coaching.resetVisual();
+  game.home(startCoaching);
+  showCoachingBackground();
+  coaching.start();
+}
+
+game.home(startCoaching);
+hud.onPause(game.pause);
 registerInput({
-  onStart: game.start,
+  onStart: startRunner,
   onLeft: player.moveLeft,
   onRight: player.moveRight,
   onJump: player.jump,
   onSlide: player.slide,
   isPlaying: game.isPlaying
 });
-startLoop({ game, scene, camera, renderer, player });
+registerCoachingInput(coaching);
+startLoop({ game, coaching, scene, camera, renderer, player });

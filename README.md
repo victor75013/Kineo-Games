@@ -33,5 +33,16 @@ Puis ouvrir <http://localhost:8000/index.html>.
 - `src/hud.js` : affichage du score et des écrans de jeu.
 - `src/loop.js` : boucle d'animation et rendu.
 - `src/main.js` : assemblage des composants.
+- `src/coaching.js` : mode coaching de contraction et personnage statique.
+- `src/coachingInput.js` : maintien et relâchement de la barre Espace.
 
 Les paramètres de difficulté sont centralisés dans `src/config.js`.
+
+## Modes de jeu
+
+L'écran d'accueil permet de choisir entre :
+
+- **Endless Runner** : déplacement sur trois voies, saut, glissade et obstacles.
+- **Coaching contraction** : 10 répétitions. Maintenir la barre Espace pendant
+  5 secondes jusqu'à remplir la jauge, puis relâcher pour passer à la répétition
+  suivante.

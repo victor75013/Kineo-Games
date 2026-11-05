@@ -4,7 +4,7 @@ export function registerInput({ onStart, onLeft, onRight, onJump, onSlide, isPla
       event.preventDefault();
     }
     if (!isPlaying()) {
-      if (event.key === 'Enter' || event.key === ' ') onStart();
+      if (event.key === 'Enter') onStart();
       return;
     }
     if (event.repeat) return;
