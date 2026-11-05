@@ -1,12 +1,13 @@
-import * as THREE from 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.module.js';
-import { LANES, SPAWN_DIST, SPAWN_Z } from './config.js';
+import * as THREE from '../core/three.js';
+import { LANES, SPAWN_DIST, SPAWN_Z } from '../core/config.js';
+import { THEME } from '../theme.js';
 
 export function createObstacles(scene) {
   const obstacles = [];
-  const matRed = new THREE.MeshLambertMaterial({ color: 0xe53935 });
-  const matOrange = new THREE.MeshLambertMaterial({ color: 0xff7043 });
-  const matDark = new THREE.MeshLambertMaterial({ color: 0xb71c1c });
-  const matPost = new THREE.MeshLambertMaterial({ color: 0x666666 });
+  const matRed = new THREE.MeshLambertMaterial({ color: THEME.obstacles.low });
+  const matOrange = new THREE.MeshLambertMaterial({ color: THEME.obstacles.high });
+  const matDark = new THREE.MeshLambertMaterial({ color: THEME.obstacles.block });
+  const matPost = new THREE.MeshLambertMaterial({ color: THEME.obstacles.post });
   const lowGeo = new THREE.BoxGeometry(2, 0.9, 0.8);
   const barGeo = new THREE.BoxGeometry(2.2, 0.8, 0.8);
   const postGeo = new THREE.BoxGeometry(0.15, 1.8, 0.15);

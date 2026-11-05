@@ -1,4 +1,4 @@
-import * as THREE from 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.module.js';
+import * as THREE from './three.js';
 
 export function startLoop({ game, coaching, scene, camera, renderer, player }) {
   const clock = new THREE.Clock();

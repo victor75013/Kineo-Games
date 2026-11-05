@@ -1,0 +1,29 @@
+#hud {
+  position: fixed;
+  top: 16px;
+  left: 20px;
+  font-size: 26px;
+  font-weight: 700;
+  text-shadow: 0 2px 6px #000;
+}
+
+#fullscreen-btn {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  z-index: 2;
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 15px;
+}
+
+#pause-btn {
+  position: fixed;
+  top: 62px;
+  right: 20px;
+  z-index: 2;
+  display: none;
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 15px;
+}

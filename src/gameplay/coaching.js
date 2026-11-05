@@ -1,4 +1,6 @@
-import * as THREE from 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.module.js';
+import * as THREE from '../core/three.js';
+import { THEME } from '../theme.js';
+import { TEXTS } from '../../content/texts.js';
 
 const TOTAL_REPETITIONS = 10;
 const HOLD_DURATION = 5;
@@ -8,12 +10,12 @@ export function createCoachingMode(scene, hud, onHome) {
   const character = new THREE.Group();
   const body = new THREE.Mesh(
     new THREE.BoxGeometry(1.3, 2.2, 0.9),
-    new THREE.MeshLambertMaterial({ color: 0x3f7f70 })
+    new THREE.MeshLambertMaterial({ color: THEME.coaching.body })
   );
   body.position.y = 1.1;
   const head = new THREE.Mesh(
     new THREE.SphereGeometry(0.52, 24, 24),
-    new THREE.MeshLambertMaterial({ color: 0xffd5b5 })
+    new THREE.MeshLambertMaterial({ color: THEME.coaching.head })
   );
   head.position.y = 2.65;
   character.add(body, head);
@@ -38,7 +40,7 @@ export function createCoachingMode(scene, hud, onHome) {
     tension = 0;
     countdownTime = 0;
     character.visible = true;
-    hud.showCoaching(repetition, TOTAL_REPETITIONS, 'Contracte !', 0, home);
+    hud.showCoaching(repetition, TOTAL_REPETITIONS, TEXTS.coaching.contract, 0, home);
   }
 
   function home() {
@@ -63,7 +65,7 @@ export function createCoachingMode(scene, hud, onHome) {
       if (state === 'contract') {
         state = 'holding';
         holdTime = 0;
-        updateHud('Maintiens !', 0);
+        updateHud(TEXTS.coaching.hold, 0);
       }
     },
     release() {
@@ -72,14 +74,14 @@ export function createCoachingMode(scene, hud, onHome) {
         tension = 0;
         character.position.set(0, 0, -1.5);
         state = 'contract';
-        updateHud('Contracte !', 0);
+        updateHud(TEXTS.coaching.contract, 0);
         return;
       }
       if (state !== 'release') return;
       if (repetition >= TOTAL_REPETITIONS) {
         state = 'complete';
         character.visible = false;
-        hud.showCoachingComplete(home);
+        hud.showCoachingComplete(home, TOTAL_REPETITIONS);
         return;
       }
       repetition += 1;
@@ -94,7 +96,7 @@ export function createCoachingMode(scene, hud, onHome) {
         countdownTime -= dt;
         if (countdownTime <= 0) {
           state = 'contract';
-          updateHud('Contracte !', 0);
+          updateHud(TEXTS.coaching.contract, 0);
         } else {
           updateHud(String(Math.ceil(countdownTime)), 0);
         }
@@ -108,9 +110,9 @@ export function createCoachingMode(scene, hud, onHome) {
       character.position.y = Math.cos(holdTime * 37) * 0.025 * tension;
       if (tension >= 1) {
         state = 'release';
-        updateHud('Relâche !', 1);
+        updateHud(TEXTS.coaching.release, 1);
       } else {
-        updateHud('Maintiens !', progress);
+        updateHud(TEXTS.coaching.hold, progress);
       }
     },
     resetVisual() {

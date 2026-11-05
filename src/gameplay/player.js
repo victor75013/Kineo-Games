@@ -1,18 +1,19 @@
-import * as THREE from 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.module.js';
-import { GRAVITY, JUMP_V, LANES, PLAYER_H, PLAYER_HALF_W, PLAYER_HALF_Z, SLIDE_TIME } from './config.js';
+import * as THREE from '../core/three.js';
+import { GRAVITY, JUMP_V, LANES, PLAYER_H, PLAYER_HALF_W, PLAYER_HALF_Z, SLIDE_TIME } from '../core/config.js';
+import { THEME } from '../theme.js';
 
 export function createPlayer(scene) {
   const player = new THREE.Group();
   const rig = new THREE.Group();
   const body = new THREE.Mesh(
     new THREE.BoxGeometry(0.8, 1.2, 0.8),
-    new THREE.MeshLambertMaterial({ color: 0x2ecc71 })
+    new THREE.MeshLambertMaterial({ color: THEME.player.body })
   );
   body.position.y = 0.6;
 
   const head = new THREE.Mesh(
     new THREE.SphereGeometry(0.3, 16, 16),
-    new THREE.MeshLambertMaterial({ color: 0xffe0b2 })
+    new THREE.MeshLambertMaterial({ color: THEME.player.head })
   );
   head.position.y = 1.4;
   rig.add(body, head);

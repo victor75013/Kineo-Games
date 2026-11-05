@@ -1,13 +1,13 @@
-import { createScene } from './scene.js';
-import { createTrack } from './track.js';
-import { createPlayer } from './player.js';
-import { createObstacles } from './obstacles.js';
-import { createHud } from './hud.js';
-import { createGame } from './game.js';
-import { registerInput } from './input.js';
-import { startLoop } from './loop.js';
-import { createCoachingMode } from './coaching.js';
-import { registerCoachingInput } from './coachingInput.js';
+import { createScene } from './core/scene.js';
+import { createTrack } from './gameplay/track.js';
+import { createPlayer } from './gameplay/player.js';
+import { createObstacles } from './gameplay/obstacles.js';
+import { createHud } from './ui/hud.js';
+import { createGame } from './core/game.js';
+import { registerInput } from './input/input.js';
+import { startLoop } from './core/loop.js';
+import { createCoachingMode } from './gameplay/coaching.js';
+import { registerCoachingInput } from './input/coachingInput.js';
 
 const { scene, camera, renderer, showRunnerBackground, showCoachingBackground } = createScene();
 const track = createTrack(scene);

@@ -22,21 +22,35 @@ Puis ouvrir <http://localhost:8000/index.html>.
 
 ## Organisation
 
-- `src/scene.js` : scène Three.js, caméra, éclairage et redimensionnement.
-- `src/track.js` : piste et recyclage des segments.
-- `src/player.js` : modèle du joueur, voies, saut et glissade.
-- `src/obstacles.js` : modèles et génération des obstacles.
-- `src/collision.js` : détection des collisions.
-- `src/input.js` : traduction des touches en commandes.
-- `src/game.js` : état de la partie, vitesse, score et cycle de vie.
-- `src/storage.js` : sauvegarde du meilleur score.
-- `src/hud.js` : affichage du score et des écrans de jeu.
-- `src/loop.js` : boucle d'animation et rendu.
-- `src/main.js` : assemblage des composants.
-- `src/coaching.js` : mode coaching de contraction et personnage statique.
-- `src/coachingInput.js` : maintien et relâchement de la barre Espace.
+```
+index.html            page unique
+lancer-jeu.bat        lance le serveur local (Windows)
+content/texts.js      TEXTES : titres, boutons, messages
+styles/               CSS de l'interface (theme.css = couleurs 2D)
+assets/               art, audio, polices (vide pour l'instant)
+src/
+  theme.js            DA 3D : couleurs et lumières de la scène
+  main.js             assemblage des composants
+  core/               config.js (difficulté), game.js (état, score), loop.js,
+                      scene.js, storage.js, three.js (import unique de Three.js)
+  gameplay/           player.js, obstacles.js, collision.js, track.js, coaching.js
+  input/              input.js (runner), coachingInput.js (barre Espace)
+  ui/                 hud.js (écrans, score, boutons)
+```
 
-Les paramètres de difficulté sont centralisés dans `src/config.js`.
+Les paramètres de difficulté sont centralisés dans `src/core/config.js`.
+
+### Qui touche à quoi
+
+| Domaine | Fichiers |
+| --- | --- |
+| DA (3D) | `src/theme.js`, `assets/` |
+| DA (interface) | `styles/` |
+| Titres et textes | `content/texts.js` |
+| Logique de jeu | `src/core/`, `src/gameplay/`, `src/input/` |
+| Interface (code) | `src/ui/` |
+
+Voir `CONTRIBUTING.md` pour le workflow Git.
 
 ## Modes de jeu
 

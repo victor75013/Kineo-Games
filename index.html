@@ -4,24 +4,23 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Endless Runner 3D</title>
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles/theme.css">
+  <link rel="stylesheet" href="./styles/base.css">
+  <link rel="stylesheet" href="./styles/hud.css">
+  <link rel="stylesheet" href="./styles/menus.css">
+  <link rel="stylesheet" href="./styles/coaching.css">
 </head>
 <body>
+  <!-- Les textes sont injectés par src/ui/hud.js depuis content/texts.js -->
   <div id="hud">0 m</div>
-  <button id="fullscreen-btn" type="button">Plein écran</button>
-  <button id="pause-btn" type="button">Pause</button>
-  <div id="overlay">
-    <h1>CHOISIS TON MODE</h1>
-    <div class="mode-actions">
-      <button id="runner-btn" type="button">Endless Runner</button>
-      <button id="coaching-btn" type="button">Coaching contraction</button>
-    </div>
-  </div>
+  <button id="fullscreen-btn" type="button"></button>
+  <button id="pause-btn" type="button"></button>
+  <div id="overlay"></div>
   <div id="coaching-ui" aria-live="polite">
-    <p id="coaching-reps">Répétition 1 / 10</p>
-    <h1 id="coaching-phase">Contracte !</h1>
+    <p id="coaching-reps"></p>
+    <h1 id="coaching-phase"></h1>
     <div id="coaching-gauge"><div id="coaching-gauge-fill"></div></div>
-    <button id="coaching-home-btn" type="button">Accueil</button>
+    <button id="coaching-home-btn" type="button"></button>
   </div>
   <script type="module" src="./src/main.js"></script>
 </body>

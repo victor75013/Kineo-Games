@@ -1,11 +1,14 @@
-import * as THREE from 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.module.js';
+import * as THREE from './three.js';
+import { THEME } from '../theme.js';
 
 export function createScene() {
   const scene = new THREE.Scene();
-  const runnerBackground = new THREE.Color(0x8ec9ff);
-  const coachingBackground = new THREE.Color(0xe8d5b5);
+  const { fog, hemisphereLight, sunLight } = THEME.scene;
+  const runnerBackground = new THREE.Color(THEME.scene.runnerBackground);
+  const coachingBackground = new THREE.Color(THEME.scene.coachingBackground);
+  const createFog = () => new THREE.Fog(fog.color, fog.near, fog.far);
   scene.background = runnerBackground;
-  scene.fog = new THREE.Fog(0x8ec9ff, 30, 110);
+  scene.fog = createFog();
 
   const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 200);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -13,9 +16,9 @@ export function createScene() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   document.body.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 0.9));
-  const sun = new THREE.DirectionalLight(0xffffff, 0.8);
-  sun.position.set(5, 10, 5);
+  scene.add(new THREE.HemisphereLight(hemisphereLight.sky, hemisphereLight.ground, hemisphereLight.intensity));
+  const sun = new THREE.DirectionalLight(sunLight.color, sunLight.intensity);
+  sun.position.set(...sunLight.position);
   scene.add(sun);
 
   addEventListener('resize', () => {
@@ -30,7 +33,7 @@ export function createScene() {
     renderer,
     showRunnerBackground() {
       scene.background = runnerBackground;
-      scene.fog = new THREE.Fog(0x8ec9ff, 30, 110);
+      scene.fog = createFog();
     },
     showCoachingBackground() {
       scene.background = coachingBackground;

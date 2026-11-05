@@ -1,5 +1,5 @@
 import { SPEED_GAIN, SPEED_MAX, SPEED_START, SPAWN_DIST } from './config.js';
-import { intersects } from './collision.js';
+import { intersects } from '../gameplay/collision.js';
 import { loadBestScore, saveBestScore } from './storage.js';
 
 export function createGame({ track, player, obstacles, hud }) {
