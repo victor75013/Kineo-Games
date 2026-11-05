@@ -1,3 +1,9 @@
+/* --------------------------------------------------
+   Fichier : src/core/storage.js
+   Rôle    : Persistance du meilleur score dans le localStorage
+   Qui le modifie : Développeur Outils / Moteur de jeu
+-------------------------------------------------- */
+
 const BEST_SCORE_KEY = 'runnerBest';
 
 export function loadBestScore() {

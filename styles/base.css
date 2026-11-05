@@ -22,5 +22,5 @@ button {
 
 button:hover { background: var(--accent-hover); }
 
-/* Évite un bouton vide visible avant l'application des textes (content/texts.js) */
+/* Évite un bouton vide visible avant l'application des textes (content/common/texts.js) */
 button:empty { visibility: hidden; }

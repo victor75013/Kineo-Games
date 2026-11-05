@@ -90,8 +90,7 @@ export function createRunnerMode({ scene, camera, onHome }) {
     stop,
     update,
     isPlaying: () => runnerGame.isPlaying(),
-    isActive: () => isModeActive,
-    playerObject: player.object
+    isActive: () => isModeActive
   };
 }
 

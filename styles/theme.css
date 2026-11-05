@@ -1,4 +1,4 @@
-/* Couleurs de l'interface (menus, boutons, jauge). Modifier ici pour changer la DA 2D. */
+/* Couleurs générales de l'interface (menus, boutons). Modifier ici pour changer la DA 2D globale. */
 :root {
   --page-bg: #111;
   --text-light: #fff;
@@ -6,7 +6,5 @@
   --text-dark: #2f261c;
   --accent: #ff5533;
   --accent-hover: #ff6e50;
-  --gauge-bg: #f7ead5;
-  --gauge-fill: #d97745;
   --font-main: system-ui, sans-serif;
 }

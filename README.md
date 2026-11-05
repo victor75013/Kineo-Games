@@ -128,7 +128,11 @@ Kineo-Games/
 | **Logique de physique / saut / glissade (Runner)** | `src/modes/runner/logic/PlayerLogic.js` | `@gameplay-runner` |
 | **Algorithme de détection de collision** | `src/modes/runner/logic/CollisionLogic.js` | `@gameplay-runner` |
 | **Logique de spawn des obstacles** | `src/modes/runner/logic/ObstacleLogic.js` | `@gameplay-runner` |
+| **Défilement infini de la piste (Runner)** | `src/modes/runner/logic/TrackLogic.js` | `@gameplay-runner` |
+| **Machine d'état du Runner (partie, pause, fin)** | `src/modes/runner/logic/RunnerGame.js` | `@gameplay-runner` |
 | **Machine d'état du Coaching** | `src/modes/coaching/logic/CoachingLogic.js` | `@gameplay-coaching` |
+| **Bouton plein écran global** | `src/ui/screens/FullscreenButton.js` | `@front-integrator` |
+| **Sauvegarde / Stockage du record** | `src/core/storage.js` | `@engine-core` |
 
 ---
 

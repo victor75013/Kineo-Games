@@ -64,7 +64,6 @@ export function createCoachingLogic({ scene, coachingScreen, completeScreen, onH
     start,
     stop,
     home: goToHome,
-    character,
 
     isActive() {
       return state === 'contract'

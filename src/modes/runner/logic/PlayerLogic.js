@@ -21,11 +21,6 @@ export function createPlayerLogic(scene) {
 
   return {
     object: player,
-    dimensions: {
-      height: RUNNER_CONFIG.player.height,
-      halfW: RUNNER_CONFIG.player.halfWidth,
-      halfZ: RUNNER_CONFIG.player.halfDepth
-    },
 
     setVisible(visible) {
       player.visible = visible;
