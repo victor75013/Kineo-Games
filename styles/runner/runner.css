@@ -1,0 +1,21 @@
+/* Styles d'interface spécifiques au mode Endless Runner (HUD, scores) */
+#hud {
+  position: fixed;
+  top: 16px;
+  left: 20px;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--runner-hud-color, #fff);
+  text-shadow: 0 2px 6px var(--runner-hud-shadow, #000);
+}
+
+#pause-btn {
+  position: fixed;
+  top: 62px;
+  right: 20px;
+  z-index: 2;
+  display: none;
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 15px;
+}

@@ -1,43 +1,28 @@
-# Contribuer
+# Guide de Contribution - Kineo Games
 
-## Principe
+Bienvenue sur le dépôt **Kineo-Games**.
 
-`main` doit toujours être jouable. Personne ne pousse directement dessus :
-on travaille sur une **branche courte** (quelques jours maximum) et on la fusionne
-par **Pull Request**.
+L'architecture du projet est conçue selon le principe strict : **Une raison de changer = Un fichier dédié**. Deux développeurs ou designers intervenant sur des domaines différents ne doivent **jamais** modifier le même fichier.
 
-On ne crée pas de branche permanente par domaine (`da`, `logique`...) : les dossiers
-séparent déjà les domaines (voir le tableau « Qui touche à quoi » du README).
+## Règles de contribution
 
-## Nommage des branches
+1. **Une branche courte par tâche** :
+   - Format de nommage : `<type>/<mode-ou-domaine>-<description-courte>`
+   - Exemples :
+     - `da/runner-couleur-joueur`
+     - `gameplay/coaching-duree-maintien`
+     - `texts/runner-game-over`
+     - `ui/coaching-jauge-style`
 
-- `art/<sujet>` : DA, couleurs, assets (ex. `art/skin-joueur`)
-- `logic/<sujet>` : logique de jeu (ex. `logic/nouveau-obstacle`)
-- `ui/<sujet>` : interface et styles (ex. `ui/ecran-titre`)
-- `content/<sujet>` : textes et titres (ex. `content/traduction-menu`)
-- `fix/<sujet>` : correction de bug
+2. **Pull Requests (PR)** :
+   - Chaque PR ne doit modifier **que** les fichiers relevant de votre domaine.
+   - Ne touchez jamais aux fichiers d'un autre mode ni au moteur central (`src/core/`, `src/main.js`).
 
-## Workflow
+3. **Absence de valeurs en dur** :
+   - Toute couleur 3D va dans `theme.js`.
+   - Tout texte visible va dans `texts.js`.
+   - Toute valeur de réglage (vitesse, gravité, durée) va dans `config.js`.
+   - Aucun fichier de logique ne doit déclarer de couleur hexadécimale ou de texte littéral.
 
-```bash
-git switch main && git pull
-git switch -c art/skin-joueur
-# ... travail, commits ...
-git push -u origin art/skin-joueur
-# puis ouvrir une Pull Request sur GitHub
-```
-
-Avant de commencer une tâche, faire `git pull` sur `main` ; pendant la tâche, 
-récupérer régulièrement `main` (`git merge main`) pour éviter les gros conflits.
-
-## Commits
-
-Messages courts, à l'impératif, en français : « Ajoute l'obstacle mur »,
-« Change la couleur du joueur ».
-
-## Règles d'or
-
-- Une couleur de la scène 3D ? → `src/theme.js`, pas dans le code de gameplay.
-- Un texte visible ? → `content/texts.js`, pas dans le code.
-- Une valeur de difficulté ? → `src/core/config.js`.
-- Ne pas committer de fichiers générés ou système (voir `.gitignore`).
+4. **Vérification avant commit** :
+   - Lancez un serveur statique (`python -m http.server 8000`) et vérifiez que votre page charge sans erreur console.

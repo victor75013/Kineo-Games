@@ -1,0 +1,37 @@
+# CODEOWNERS
+# Répartition stricte des propriétaires par domaine pour le parallélisme d'équipe
+
+# --- GLOBAL / INFRASTRUCTURE & MOTEUR NEUTRE ---
+/src/main.js                   @lead-architect
+/src/core/                     @engine-core
+/content/common/               @content-lead
+/index.html                    @front-integrator
+/styles/base.css               @front-integrator
+/styles/menus.css              @front-integrator
+/styles/theme.css              @front-integrator
+
+# --- MODE ENDLESS RUNNER ---
+/src/modes/runner/theme/       @da-3d-runner
+/src/modes/runner/camera/      @da-3d-runner
+/src/modes/runner/lights/      @da-3d-runner
+/src/modes/runner/entities/    @da-3d-runner
+/src/modes/runner/config/      @gamedesign-runner
+/src/modes/runner/logic/       @gameplay-runner
+/src/modes/runner/input/       @gameplay-runner
+/src/modes/runner/texts/       @writer-runner
+/src/modes/runner/ui/          @da-interface-runner
+/styles/runner/                @da-interface-runner
+/assets/runner/                @artist-runner
+
+# --- MODE COACHING CONTRACTION ---
+/src/modes/coaching/theme/     @da-3d-coaching
+/src/modes/coaching/camera/    @da-3d-coaching
+/src/modes/coaching/lights/    @da-3d-coaching
+/src/modes/coaching/entities/  @da-3d-coaching
+/src/modes/coaching/config/    @gamedesign-coaching
+/src/modes/coaching/logic/     @gameplay-coaching
+/src/modes/coaching/input/     @gameplay-coaching
+/src/modes/coaching/texts/     @writer-coaching
+/src/modes/coaching/ui/        @da-interface-coaching
+/styles/coaching/              @da-interface-coaching
+/assets/coaching/              @artist-coaching
