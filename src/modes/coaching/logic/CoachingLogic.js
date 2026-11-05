@@ -16,7 +16,6 @@ export function createCoachingLogic({ scene, coachingScreen, completeScreen, onH
   let repetition = 1;
   let holdTime = 0;
   let tension = 0;
-  let countdownTime = 0;
 
   function updateHud(phase, progress) {
     coachingScreen.update({
@@ -32,7 +31,6 @@ export function createCoachingLogic({ scene, coachingScreen, completeScreen, onH
     repetition = 1;
     holdTime = 0;
     tension = 0;
-    countdownTime = 0;
     character.visible = true;
     coachingScreen.show({
       repetition,
@@ -48,7 +46,6 @@ export function createCoachingLogic({ scene, coachingScreen, completeScreen, onH
     repetition = 1;
     holdTime = 0;
     tension = 0;
-    countdownTime = 0;
     character.position.set(...COACHING_CONFIG.character.initialPosition);
     character.visible = false;
     coachingScreen.hide();
@@ -110,22 +107,11 @@ export function createCoachingLogic({ scene, coachingScreen, completeScreen, onH
       repetition += 1;
       holdTime = 0;
       tension = 0;
-      countdownTime = COACHING_CONFIG.repetitionBreak;
-      state = 'countdown';
-      updateHud(String(COACHING_CONFIG.repetitionBreak), 0);
+      state = 'contract';
+      updateHud(COACHING_TEXTS.contract, 0);
     },
 
     update(dt) {
-      if (state === 'countdown') {
-        countdownTime -= dt;
-        if (countdownTime <= 0) {
-          state = 'contract';
-          updateHud(COACHING_TEXTS.contract, 0);
-        } else {
-          updateHud(String(Math.ceil(countdownTime)), 0);
-        }
-        return;
-      }
       if (state !== 'holding') return;
       holdTime += dt;
       tension = Math.min(1, holdTime / COACHING_CONFIG.holdDuration);
