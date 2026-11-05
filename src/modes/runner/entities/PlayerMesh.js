@@ -33,3 +33,4 @@ export function createPlayerMesh() {
 
   return { root, rig };
 }
+

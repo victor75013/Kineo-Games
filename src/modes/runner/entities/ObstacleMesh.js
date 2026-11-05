@@ -48,3 +48,4 @@ export function buildObstacleMesh(type, materials) {
 
   return { mesh: group, hitbox };
 }
+

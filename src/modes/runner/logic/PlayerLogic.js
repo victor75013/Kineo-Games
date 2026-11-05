@@ -9,6 +9,7 @@ import { createPlayerMesh } from '../entities/PlayerMesh.js';
 
 export function createPlayerLogic(scene) {
   const { root: player, rig } = createPlayerMesh();
+  player.visible = false;
   scene.add(player);
 
   let lane = 1;
@@ -102,3 +103,4 @@ export function createPlayerLogic(scene) {
     }
   };
 }
+

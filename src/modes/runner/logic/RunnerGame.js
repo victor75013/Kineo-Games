@@ -43,7 +43,7 @@ export function createRunnerGame({ track, player, obstacles, hud, pauseScreen, g
     pauseScreen.show({
       onResume: resume,
       onRestart: start,
-      onHome: handleHome
+      onHome: goToHome
     });
   }
 
@@ -66,11 +66,11 @@ export function createRunnerGame({ track, player, obstacles, hud, pauseScreen, g
       score,
       bestScore: best,
       onRestart: start,
-      onHome: handleHome
+      onHome: goToHome
     });
   }
 
-  function handleHome() {
+  function stop() {
     state = 'ready';
     obstacles.reset();
     player.reset();
@@ -81,6 +81,10 @@ export function createRunnerGame({ track, player, obstacles, hud, pauseScreen, g
     pauseButton.style.display = 'none';
     pauseScreen.hide();
     gameOverScreen.hide();
+  }
+
+  function goToHome() {
+    stop();
     onHome();
   }
 
@@ -90,10 +94,15 @@ export function createRunnerGame({ track, player, obstacles, hud, pauseScreen, g
     start,
     pause,
     resume,
-    handleHome,
+    stop,
+    handleHome: goToHome,
 
     isPlaying() {
       return state === 'playing';
+    },
+
+    canQuickStart() {
+      return state === 'over';
     },
 
     update(dt) {
@@ -132,3 +141,4 @@ export function createRunnerGame({ track, player, obstacles, hud, pauseScreen, g
     }
   };
 }
+

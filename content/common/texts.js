@@ -20,3 +20,4 @@ export const COMMON_TEXTS = {
     coachingButton: 'Coaching contraction'
   }
 };
+

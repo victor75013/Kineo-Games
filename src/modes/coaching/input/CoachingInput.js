@@ -42,3 +42,4 @@ export function registerCoachingInput(coachingLogic) {
     if (coachingLogic.isActive()) handleUp();
   });
 }
+

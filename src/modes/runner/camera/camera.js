@@ -22,3 +22,4 @@ export function updateRunnerCamera(camera, playerX) {
   camera.position.set(camera.position.x, RUNNER_CAMERA_CONFIG.height, RUNNER_CAMERA_CONFIG.distanceZ);
   camera.lookAt(playerX * RUNNER_CAMERA_CONFIG.lookAtMultiplierX, RUNNER_CAMERA_CONFIG.lookAtY, RUNNER_CAMERA_CONFIG.lookAtZ);
 }
+

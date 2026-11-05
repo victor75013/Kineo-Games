@@ -31,11 +31,21 @@ export function setupRunnerLights(scene) {
   );
   sun.position.set(...RUNNER_LIGHTS_CONFIG.directional.position);
 
-  scene.add(hemi, sun);
+  let isAdded = false;
 
   return {
-    remove() {
-      scene.remove(hemi, sun);
+    enable() {
+      if (!isAdded) {
+        scene.add(hemi, sun);
+        isAdded = true;
+      }
+    },
+    disable() {
+      if (isAdded) {
+        scene.remove(hemi, sun);
+        isAdded = false;
+      }
     }
   };
 }
+

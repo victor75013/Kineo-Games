@@ -25,3 +25,4 @@ export const COACHING_CONFIG = {
     headPositionY: 2.65
   }
 };
+

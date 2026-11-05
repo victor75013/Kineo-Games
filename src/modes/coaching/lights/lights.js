@@ -31,11 +31,21 @@ export function setupCoachingLights(scene) {
   );
   sun.position.set(...COACHING_LIGHTS_CONFIG.directional.position);
 
-  scene.add(hemi, sun);
+  let isAdded = false;
 
   return {
-    remove() {
-      scene.remove(hemi, sun);
+    enable() {
+      if (!isAdded) {
+        scene.add(hemi, sun);
+        isAdded = true;
+      }
+    },
+    disable() {
+      if (isAdded) {
+        scene.remove(hemi, sun);
+        isAdded = false;
+      }
     }
   };
 }
+

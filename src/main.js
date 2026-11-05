@@ -26,8 +26,10 @@ function returnHome() {
   if (activeMode && activeMode.stop) {
     activeMode.stop();
   }
-  activeMode = runner;
-  runner.activate();
+  activeMode = null;
+  scene.background = null;
+  scene.fog = null;
+
   homeScreen.show({
     onRunnerStart: () => {
       homeScreen.hide();
@@ -36,7 +38,6 @@ function returnHome() {
     },
     onCoachingStart: () => {
       homeScreen.hide();
-      runner.stop();
       activeMode = coaching;
       coaching.start();
     }

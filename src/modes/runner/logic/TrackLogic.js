@@ -9,7 +9,10 @@ import { createTrackSegments } from '../entities/TrackMesh.js';
 
 export function createTrackLogic(scene) {
   const segments = createTrackSegments();
-  segments.forEach(seg => scene.add(seg));
+  segments.forEach(seg => {
+    seg.visible = false;
+    scene.add(seg);
+  });
 
   return {
     setVisible(visible) {
@@ -26,3 +29,4 @@ export function createTrackLogic(scene) {
     }
   };
 }
+

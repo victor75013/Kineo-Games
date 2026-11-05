@@ -23,3 +23,4 @@ export function createRenderer() {
 
   return { scene, camera, renderer };
 }
+

@@ -12,3 +12,4 @@ export const COACHING_THEME = {
     head: 0xffd5b5
   }
 };
+

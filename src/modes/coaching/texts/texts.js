@@ -16,3 +16,4 @@ export const COACHING_TEXTS = {
     homeButton: 'Accueil'
   }
 };
+

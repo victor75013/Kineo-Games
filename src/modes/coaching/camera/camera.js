@@ -16,3 +16,4 @@ export function setupCoachingCamera(camera) {
   camera.position.set(...COACHING_CAMERA_CONFIG.position);
   camera.lookAt(...COACHING_CAMERA_CONFIG.lookAt);
 }
+

@@ -10,3 +10,4 @@ export function checkPlayerObstacleCollision(playerBox, obstacleBox) {
   const hitY = playerBox.minY < obstacleBox.maxY && playerBox.maxY > obstacleBox.minY;
   return hitZ && hitX && hitY;
 }
+

@@ -39,25 +39,38 @@ export function createCoachingLogic({ scene, coachingScreen, completeScreen, onH
       totalRepetitions: COACHING_CONFIG.totalRepetitions,
       phase: COACHING_TEXTS.contract,
       progress: 0,
-      onHome: home
+      onHome: goToHome
     });
   }
 
-  function home() {
+  function stop() {
     state = 'inactive';
+    repetition = 1;
+    holdTime = 0;
+    tension = 0;
+    countdownTime = 0;
+    character.position.set(...COACHING_CONFIG.character.initialPosition);
     character.visible = false;
     coachingScreen.hide();
     completeScreen.hide();
+  }
+
+  function goToHome() {
+    stop();
     onHome();
   }
 
   return {
     start,
-    home,
+    stop,
+    home: goToHome,
     character,
 
     isActive() {
-      return state !== 'inactive';
+      return state === 'contract'
+        || state === 'holding'
+        || state === 'release'
+        || state === 'countdown';
     },
 
     isPlaying() {
@@ -91,7 +104,7 @@ export function createCoachingLogic({ scene, coachingScreen, completeScreen, onH
         coachingScreen.hide();
         completeScreen.show({
           totalRepetitions: COACHING_CONFIG.totalRepetitions,
-          onHome
+          onHome: goToHome
         });
         return;
       }
@@ -129,10 +142,8 @@ export function createCoachingLogic({ scene, coachingScreen, completeScreen, onH
     },
 
     resetVisual() {
-      character.position.set(...COACHING_CONFIG.character.initialPosition);
-      character.visible = false;
-      coachingScreen.hide();
-      completeScreen.hide();
+      stop();
     }
   };
 }
+

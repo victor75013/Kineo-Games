@@ -23,6 +23,7 @@ export function createCoachingMode({ scene, camera, onHome }) {
     coachingScreen,
     completeScreen,
     onHome: () => {
+      coachingLights.disable();
       onHome();
     }
   });
@@ -30,6 +31,7 @@ export function createCoachingMode({ scene, camera, onHome }) {
   registerCoachingInput(coachingLogic);
 
   function activate() {
+    coachingLights.enable();
     scene.background = new THREE.Color(COACHING_THEME.background);
     scene.fog = null;
     setupCoachingCamera(camera);
@@ -41,7 +43,8 @@ export function createCoachingMode({ scene, camera, onHome }) {
   }
 
   function stop() {
-    coachingLogic.resetVisual();
+    coachingLights.disable();
+    coachingLogic.stop();
   }
 
   function update(dt) {
@@ -60,3 +63,4 @@ export function createCoachingMode({ scene, camera, onHome }) {
     isActive: () => coachingLogic.isActive()
   };
 }
+

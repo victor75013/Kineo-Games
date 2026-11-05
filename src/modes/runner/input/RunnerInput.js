@@ -4,14 +4,29 @@
    Qui le modifie : Développeur Gameplay / Logique Runner
 -------------------------------------------------- */
 
-export function registerRunnerInput({ onStart, onLeft, onRight, onJump, onSlide, isPlaying }) {
+export function registerRunnerInput({
+  isActive = () => true,
+  isPlaying,
+  canQuickStart = () => false,
+  onStart,
+  onLeft,
+  onRight,
+  onJump,
+  onSlide
+}) {
   window.addEventListener('keydown', e => {
     if (e.repeat) return;
 
+    // Ne rien faire si le mode Runner n'est pas le mode actif
+    if (!isActive()) return;
+
     if (!isPlaying()) {
-      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
-        e.preventDefault();
-        onStart();
+      // Autoriser le démarrage rapide uniquement si permis (ex: après un Game Over)
+      if (canQuickStart()) {
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+          e.preventDefault();
+          onStart();
+        }
       }
       return;
     }
@@ -31,3 +46,4 @@ export function registerRunnerInput({ onStart, onLeft, onRight, onJump, onSlide,
     }
   });
 }
+

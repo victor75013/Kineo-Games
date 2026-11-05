@@ -18,6 +18,8 @@ import { createGameOverScreen } from './ui/GameOverScreen.js';
 import { registerRunnerInput } from './input/RunnerInput.js';
 
 export function createRunnerMode({ scene, camera, onHome }) {
+  let isModeActive = false;
+
   const runnerLights = setupRunnerLights(scene);
   const track = createTrackLogic(scene);
   const player = createPlayerLogic(scene);
@@ -34,20 +36,26 @@ export function createRunnerMode({ scene, camera, onHome }) {
     pauseScreen,
     gameOverScreen,
     onHome: () => {
+      isModeActive = false;
+      runnerLights.disable();
       onHome();
     }
   });
 
   registerRunnerInput({
+    isActive: () => isModeActive,
+    isPlaying: () => runnerGame.isPlaying(),
+    canQuickStart: () => runnerGame.canQuickStart(),
     onStart: () => runnerGame.start(),
     onLeft: () => player.moveLeft(),
     onRight: () => player.moveRight(),
     onJump: () => player.jump(),
-    onSlide: () => player.slide(),
-    isPlaying: () => runnerGame.isPlaying()
+    onSlide: () => player.slide()
   });
 
   function activate() {
+    isModeActive = true;
+    runnerLights.enable();
     scene.background = new THREE.Color(RUNNER_THEME.background);
     scene.fog = new THREE.Fog(
       RUNNER_THEME.fog.color,
@@ -62,14 +70,18 @@ export function createRunnerMode({ scene, camera, onHome }) {
   }
 
   function stop() {
-    runnerGame.handleHome();
+    isModeActive = false;
+    runnerLights.disable();
+    runnerGame.stop();
   }
 
   function update(dt) {
     if (runnerGame.isPlaying()) {
       runnerGame.update(dt);
     }
-    updateRunnerCamera(camera, player.object.position.x);
+    if (isModeActive) {
+      updateRunnerCamera(camera, player.object.position.x);
+    }
   }
 
   return {
@@ -78,6 +90,8 @@ export function createRunnerMode({ scene, camera, onHome }) {
     stop,
     update,
     isPlaying: () => runnerGame.isPlaying(),
+    isActive: () => isModeActive,
     playerObject: player.object
   };
 }
+

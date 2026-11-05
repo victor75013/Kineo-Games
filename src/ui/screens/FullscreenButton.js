@@ -30,3 +30,4 @@ export function setupFullscreenButton() {
 
   document.addEventListener('fullscreenchange', updateLabel);
 }
+
