@@ -44,3 +44,8 @@ button {
 }
 
 button:hover { background: #ff6e50; }
+
+.overlay-actions {
+  display: flex;
+  gap: 12px;
+}

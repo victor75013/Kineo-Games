@@ -21,6 +21,13 @@ export function createGame({ track, player, obstacles, hud }) {
     hud.showPlaying();
   }
 
+  function home() {
+    obstacles.reset();
+    player.reset();
+    state = 'ready';
+    hud.showHome(start);
+  }
+
   function gameOver() {
     state = 'over';
     const score = Math.floor(distance);
@@ -28,7 +35,7 @@ export function createGame({ track, player, obstacles, hud }) {
       best = score;
       saveBestScore(best);
     }
-    hud.showGameOver(score, best, start);
+    hud.showGameOver(score, best, start, home);
   }
 
   return {

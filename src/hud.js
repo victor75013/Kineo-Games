@@ -1,7 +1,6 @@
 export function createHud() {
   const hud = document.getElementById('hud');
   const overlay = document.getElementById('overlay');
-  const button = document.getElementById('btn');
 
   return {
     showScore(score) {
@@ -12,16 +11,28 @@ export function createHud() {
       overlay.style.display = 'none';
     },
 
-    showGameOver(score, bestScore, onRestart) {
+    showHome(onStart) {
+      overlay.innerHTML = `<h1>ENDLESS RUNNER</h1>
+        <p>← → : changer de voie &nbsp;|&nbsp; ↑ : sauter &nbsp;|&nbsp; ↓ : glisser</p>
+        <button id="btn">Jouer</button>`;
+      overlay.style.display = 'flex';
+      document.getElementById('btn').onclick = onStart;
+    },
+
+    showGameOver(score, bestScore, onRestart, onHome) {
       overlay.innerHTML = `<h1>GAME OVER</h1>
         <p>Score : <b>${score} m</b></p><p>Record : ${bestScore} m</p>
-        <button id="btn">Rejouer</button><p>(Entrée ou Espace)</p>`;
+        <div class="overlay-actions">
+          <button id="replay-btn">Rejouer</button>
+          <button id="home-btn">Accueil</button>
+        </div>`;
       overlay.style.display = 'flex';
-      document.getElementById('btn').onclick = onRestart;
+      document.getElementById('replay-btn').onclick = onRestart;
+      document.getElementById('home-btn').onclick = onHome;
     },
 
     onStart(onStart) {
-      button.onclick = onStart;
+      document.getElementById('btn').onclick = onStart;
     }
   };
 }
