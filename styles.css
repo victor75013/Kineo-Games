@@ -82,6 +82,7 @@ button:hover { background: #ff6e50; }
   display: flex;
   gap: 12px;
 }
+<<<<<<< HEAD
 
 #coaching-ui {
   position: fixed;
@@ -128,3 +129,5 @@ button:hover { background: #ff6e50; }
   bottom: 20px;
   margin: 0;
 }
+=======
+>>>>>>> eb539da5da279133e47c69f33b8f331c84f89fc9

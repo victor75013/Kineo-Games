@@ -1,6 +1,7 @@
 export function createHud() {
   const hud = document.getElementById('hud');
   const overlay = document.getElementById('overlay');
+<<<<<<< HEAD
   const coachingUi = document.getElementById('coaching-ui');
   const coachingPhase = document.getElementById('coaching-phase');
   const coachingReps = document.getElementById('coaching-reps');
@@ -27,6 +28,8 @@ export function createHud() {
     }
   });
   document.addEventListener('fullscreenchange', updateFullscreenLabel);
+=======
+>>>>>>> eb539da5da279133e47c69f33b8f331c84f89fc9
 
   return {
     showScore(score) {
@@ -39,6 +42,7 @@ export function createHud() {
       pauseButton.style.display = 'block';
     },
 
+<<<<<<< HEAD
     showPaused(onResume, onRestart, onHome) {
       pauseButton.style.display = 'none';
       overlay.innerHTML = `<h1>PAUSE</h1>
@@ -69,6 +73,14 @@ export function createHud() {
       pauseButton.style.display = 'none';
       document.getElementById('runner-btn').onclick = onRunnerStart;
       document.getElementById('coaching-btn').onclick = coachingStart;
+=======
+    showHome(onStart) {
+      overlay.innerHTML = `<h1>ENDLESS RUNNER</h1>
+        <p>← → : changer de voie &nbsp;|&nbsp; ↑ : sauter &nbsp;|&nbsp; ↓ : glisser</p>
+        <button id="btn">Jouer</button>`;
+      overlay.style.display = 'flex';
+      document.getElementById('btn').onclick = onStart;
+>>>>>>> eb539da5da279133e47c69f33b8f331c84f89fc9
     },
 
     showGameOver(score, bestScore, onRestart, onHome) {
@@ -79,12 +91,16 @@ export function createHud() {
           <button id="home-btn">Accueil</button>
         </div>`;
       overlay.style.display = 'flex';
+<<<<<<< HEAD
       coachingUi.style.display = 'none';
       pauseButton.style.display = 'none';
+=======
+>>>>>>> eb539da5da279133e47c69f33b8f331c84f89fc9
       document.getElementById('replay-btn').onclick = onRestart;
       document.getElementById('home-btn').onclick = onHome;
     },
 
+<<<<<<< HEAD
     showCoaching(repetition, totalRepetitions, phase, progress, onHome) {
       overlay.style.display = 'none';
       coachingUi.style.display = 'flex';
@@ -109,6 +125,10 @@ export function createHud() {
       coachingReps.textContent = `Répétition ${repetition} / ${totalRepetitions}`;
       coachingPhase.textContent = phase;
       coachingGaugeFill.style.width = `${progress * 100}%`;
+=======
+    onStart(onStart) {
+      document.getElementById('btn').onclick = onStart;
+>>>>>>> eb539da5da279133e47c69f33b8f331c84f89fc9
     }
   };
 }
