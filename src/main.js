@@ -21,7 +21,6 @@ const coaching = createCoachingMode(scene, hud, () => {
   game.home(startCoaching);
 });
 
-<<<<<<< HEAD
 function startRunner() {
   coaching.resetVisual();
   showRunnerBackground();
@@ -37,9 +36,6 @@ function startCoaching() {
 
 game.home(startCoaching);
 hud.onPause(game.pause);
-=======
-hud.showHome(game.start);
->>>>>>> eb539da5da279133e47c69f33b8f331c84f89fc9
 registerInput({
   onStart: startRunner,
   onLeft: player.moveLeft,

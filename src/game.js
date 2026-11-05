@@ -25,7 +25,6 @@ export function createGame({ track, player, obstacles, hud }) {
     hud.showPlaying();
   }
 
-<<<<<<< HEAD
   function home(onCoachingStart) {
     if (onCoachingStart) startCoaching = onCoachingStart;
     obstacles.reset();
@@ -35,13 +34,6 @@ export function createGame({ track, player, obstacles, hud }) {
     player.setVisible(false);
     obstacles.setVisible(false);
     hud.showHome(start, onCoachingStart);
-=======
-  function home() {
-    obstacles.reset();
-    player.reset();
-    state = 'ready';
-    hud.showHome(start);
->>>>>>> eb539da5da279133e47c69f33b8f331c84f89fc9
   }
 
   function gameOver() {
@@ -51,7 +43,6 @@ export function createGame({ track, player, obstacles, hud }) {
       best = score;
       saveBestScore(best);
     }
-<<<<<<< HEAD
     hud.showGameOver(score, best, start, () => home(startCoaching));
   }
 
@@ -65,9 +56,6 @@ export function createGame({ track, player, obstacles, hud }) {
     if (state !== 'paused') return;
     state = 'playing';
     hud.showPlaying();
-=======
-    hud.showGameOver(score, best, start, home);
->>>>>>> eb539da5da279133e47c69f33b8f331c84f89fc9
   }
 
   return {
