@@ -14,7 +14,7 @@ const obstacles = createObstacles(scene);
 const hud = createHud();
 const game = createGame({ track, player, obstacles, hud });
 
-hud.onStart(game.start);
+hud.showHome(game.start);
 registerInput({
   onStart: game.start,
   onLeft: player.moveLeft,
