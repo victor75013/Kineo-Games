@@ -2,6 +2,7 @@ import * as THREE from 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/thr
 
 const TOTAL_REPETITIONS = 10;
 const HOLD_DURATION = 5;
+const REPETITION_BREAK = 3;
 
 export function createCoachingMode(scene, hud, onHome) {
   const character = new THREE.Group();
@@ -24,6 +25,7 @@ export function createCoachingMode(scene, hud, onHome) {
   let repetition = 1;
   let holdTime = 0;
   let tension = 0;
+  let countdownTime = 0;
 
   function updateHud(phase, progress) {
     hud.updateCoaching(repetition, TOTAL_REPETITIONS, phase, progress);
@@ -34,6 +36,7 @@ export function createCoachingMode(scene, hud, onHome) {
     repetition = 1;
     holdTime = 0;
     tension = 0;
+    countdownTime = 0;
     character.visible = true;
     hud.showCoaching(repetition, TOTAL_REPETITIONS, 'Contracte !', 0, home);
   }
@@ -51,7 +54,10 @@ export function createCoachingMode(scene, hud, onHome) {
       return state !== 'inactive';
     },
     isPlaying() {
-      return state === 'contract' || state === 'holding' || state === 'release';
+      return state === 'contract'
+        || state === 'holding'
+        || state === 'release'
+        || state === 'countdown';
     },
     press() {
       if (state === 'contract') {
@@ -79,10 +85,21 @@ export function createCoachingMode(scene, hud, onHome) {
       repetition += 1;
       holdTime = 0;
       tension = 0;
-      state = 'contract';
-      updateHud('Contracte !', 0);
+      countdownTime = REPETITION_BREAK;
+      state = 'countdown';
+      updateHud(String(REPETITION_BREAK), 0);
     },
     update(dt) {
+      if (state === 'countdown') {
+        countdownTime -= dt;
+        if (countdownTime <= 0) {
+          state = 'contract';
+          updateHud('Contracte !', 0);
+        } else {
+          updateHud(String(Math.ceil(countdownTime)), 0);
+        }
+        return;
+      }
       if (state !== 'holding') return;
       holdTime += dt;
       tension = Math.min(1, holdTime / HOLD_DURATION);
