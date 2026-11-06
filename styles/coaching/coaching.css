@@ -1,47 +1,253 @@
-/* Styles d'interface spécifiques au mode Coaching (jauge, consignes, répétitions) */
+/* ==================================================
+   KINEO GAMES — COACHING UI
+   Direction artistique : Ring Fit Adventure
+   ================================================== */
+
+/* Police Eastman (fichiers OTF présents dans assets/fonts/eastman/) */
+@font-face {
+  font-family: "Eastman";
+  src: url("../../assets/fonts/eastman/EastmanRomanTrial-Bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Eastman";
+  src: url("../../assets/fonts/eastman/EastmanRomanTrial-BoldItalic.otf") format("opentype");
+  font-weight: 700;
+  font-style: italic;
+}
+
+/* --------------------------------------------------
+   Interface générale
+-------------------------------------------------- */
+
 #coaching-ui {
   position: fixed;
   inset: 0;
   display: none;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  background: var(--coaching-bg, #e8d5b5);
-  color: var(--coaching-text, #2f261c);
+  justify-content: flex-end;
+  padding-bottom: clamp(24px, 5vh, 48px);
+  background: transparent;
+  color: #fff;
   text-align: center;
+  font-family: "Eastman", sans-serif;
+  pointer-events: none;
+  overflow: hidden;
+  box-sizing: border-box;
 }
+
+/* --------------------------------------------------
+   Consigne principale (groupée en bas, dans le flux flex)
+-------------------------------------------------- */
 
 #coaching-ui h1 {
+  order: 1;
+  position: relative;         /* Ancrage du ::before */
+  width: max-content;
+  max-width: 90vw;
   min-width: 280px;
-  margin: 12px 0 24px;
-  font-size: 48px;
+  margin: 0 0 16px 0;
+  /*
+    Padding horizontal : crée de l'espace autour des glyphes italiques
+    pour que text-shadow puisse diffuser librement sans être rogné.
+  */
+  padding: 0.05em 0.25em;
+  font-family: "Eastman", sans-serif;
+  font-size: clamp(42px, 7vw, 76px);
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1.05;
+  color: #F2EF00;
+  /*
+    text-shadow : diffuse glyph par glyph, au-delà de la bounding box,
+    sans contrainte de stacking context (contrairement à filter: drop-shadow).
+    Deux couches : une ombre profonde + un halo de proximité.
+  */
+  text-shadow:
+    3px 5px 10px rgba(20, 10, 35, 0.55),
+    1px 2px 4px  rgba(20, 10, 35, 0.30);
 }
+
+/* Animation d'impact à chaque changement de texte */
+#coaching-ui h1.anim-pop {
+  animation: coaching-text-pop 0.25s ease-out;
+}
+
+/*
+  Phase de maintien :
+  - h1 base → jaune très atténué (état "vide / non rempli")
+  - Pas d'ombre sur la couche fantôme (évite une double ombre confuse)
+  - h1::before → même texte via data-text, jaune plein, révélé de BAS en HAUT
+*/
+#coaching-ui h1.is-holding {
+  color: rgba(242, 239, 0, 0.18);
+  text-shadow: none;
+}
+
+#coaching-ui h1.is-holding::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  font: inherit;
+  color: #F2EF00;
+  /*
+    Révèle de bas en haut :
+      progress = 0%  → inset-top = 100% → rien visible
+      progress = 50% → inset-top = 50%  → moitié basse visible
+      progress = 100%→ inset-top = 0%   → tout visible
+    Insets latéraux négatifs (-0.2em) et bas (-0.1em) :
+    compensent le débordement des glyphes italiques hors bounding-box,
+    évitant que le clip coupe les pixels des lettres en bord de box.
+  */
+  clip-path: inset(calc(100% - var(--hold-progress, 0%)) -0.2em -0.1em -0.2em);
+  /* L'ombre suit exactement les glyphes dans la zone révélée */
+  text-shadow:
+    3px 5px 10px rgba(20, 10, 35, 0.55),
+    1px 2px 4px  rgba(20, 10, 35, 0.30);
+  pointer-events: none;
+}
+
+/* Tremblement déclenché uniquement quand l'effort devient intense (>= 70%) */
+#coaching-ui h1.is-shaking {
+  animation: coaching-tremble 0.07s infinite alternate ease-in-out;
+}
+
+/* --------------------------------------------------
+   Compteur de répétitions
+-------------------------------------------------- */
 
 #coaching-reps {
-  font-size: 20px;
+  position: static;
+  transform: none;
+  margin: 0 0 8px 0;
+  order: 2;
+  font-family: "Eastman", sans-serif;
+  font-size: clamp(14px, 1.8vw, 18px);
   font-weight: 700;
+  font-style: italic;
+  letter-spacing: 0.5px;
+  color: #F2EF00;
+  text-shadow: 2px 3px 4px rgba(35, 25, 45, 0.30);
 }
+
+/* --------------------------------------------------
+   Barre de progression (segments de répétitions)
+-------------------------------------------------- */
 
 #coaching-gauge {
-  width: min(460px, 70vw);
-  height: 24px;
-  overflow: hidden;
-  border: 3px solid var(--coaching-text, #2f261c);
-  border-radius: 999px;
-  background: var(--coaching-gauge-bg, #f7ead5);
+  position: static;
+  transform: none;
+  order: 3;
+  width: min(320px, 72vw);
+  height: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
-#coaching-gauge-fill {
-  width: 0;
+.coaching-gauge-slot {
+  flex: 1;
   height: 100%;
-  background: var(--coaching-gauge-fill, #d97745);
-  transition: width 0.05s linear;
+  background: rgba(35, 25, 45, 0.45);
+  border-radius: 2px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: background 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
 }
+
+/* Case validée (allumée en jaune fluo avec lueur) */
+.coaching-gauge-slot.is-filled {
+  background: #F2EF00;
+  box-shadow:
+    0 0 6px rgba(242, 239, 0, 0.6),
+    0 1px 3px rgba(0, 0, 0, 0.4);
+  transform: scaleY(1.1);
+}
+
+/* --------------------------------------------------
+   Feedback secondaire
+   (élément optionnel dans le flux flex, peuplé par JS)
+-------------------------------------------------- */
+
+#coaching-feedback {
+  position: static;
+  order: 4;
+  margin: 8px 0 0 0;
+  font-family: "Eastman", sans-serif;
+  font-size: clamp(13px, 1.5vw, 19px);
+  font-weight: 700;
+  font-style: italic;
+  color: #F2EF00;
+  text-shadow: 2px 3px 4px rgba(35, 25, 45, 0.30);
+}
+
+/* Classe déclenchante pour l'animation d'entrée du feedback */
+#coaching-feedback.anim-feedback-in {
+  animation: coaching-feedback-in 0.3s ease-out;
+}
+
+/* --------------------------------------------------
+   Animations textuelles
+-------------------------------------------------- */
+
+@keyframes coaching-text-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+  65% {
+    transform: translateY(-2px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Tremblement doux et progressif — intensity pilotée par JS via --shake-intensity */
+@keyframes coaching-tremble {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(calc(-1px * var(--shake-intensity, 1)), 0.6px) rotate(-0.25deg);
+  }
+  50% {
+    transform: translate(calc(0.8px * var(--shake-intensity, 1)), -0.7px) rotate(0.2deg);
+  }
+  75% {
+    transform: translate(calc(-0.6px * var(--shake-intensity, 1)), -0.4px) rotate(-0.15deg);
+  }
+  100% {
+    transform: translate(calc(1px * var(--shake-intensity, 1)), 0.5px) rotate(0.25deg);
+  }
+}
+
+@keyframes coaching-feedback-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* --------------------------------------------------
+   Bouton retour
+-------------------------------------------------- */
 
 #coaching-home-btn {
   position: absolute;
   left: 20px;
   bottom: 20px;
   margin: 0;
+  pointer-events: auto;
 }
-

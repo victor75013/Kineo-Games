@@ -5,7 +5,7 @@
 -------------------------------------------------- */
 
 import { COACHING_CONFIG } from '../config/config.js';
-import { COACHING_TEXTS } from '../texts/texts.js';
+import { COACHING_TEXTS, COACHING_PHASE } from '../texts/texts.js';
 import { createCoachMesh } from '../entities/CoachMesh.js';
 
 export function createCoachingLogic({ scene, coachingScreen, completeScreen, onHome }) {
@@ -35,7 +35,7 @@ export function createCoachingLogic({ scene, coachingScreen, completeScreen, onH
     coachingScreen.show({
       repetition,
       totalRepetitions: COACHING_CONFIG.totalRepetitions,
-      phase: COACHING_TEXTS.contract,
+      phase: COACHING_PHASE.CONTRACT,
       progress: 0,
       onHome: goToHome
     });
@@ -80,7 +80,7 @@ export function createCoachingLogic({ scene, coachingScreen, completeScreen, onH
       if (state === 'contract') {
         state = 'holding';
         holdTime = 0;
-        updateHud(COACHING_TEXTS.hold, 0);
+        updateHud(COACHING_PHASE.HOLD, 0);
       }
     },
 
@@ -90,7 +90,7 @@ export function createCoachingLogic({ scene, coachingScreen, completeScreen, onH
         tension = 0;
         character.position.set(...COACHING_CONFIG.character.initialPosition);
         state = 'contract';
-        updateHud(COACHING_TEXTS.contract, 0);
+        updateHud(COACHING_PHASE.CONTRACT, 0);
         return;
       }
       if (state !== 'release') return;
@@ -108,7 +108,7 @@ export function createCoachingLogic({ scene, coachingScreen, completeScreen, onH
       holdTime = 0;
       tension = 0;
       state = 'contract';
-      updateHud(COACHING_TEXTS.contract, 0);
+      updateHud(COACHING_PHASE.CONTRACT, 0);
     },
 
     update(dt) {
@@ -116,13 +116,21 @@ export function createCoachingLogic({ scene, coachingScreen, completeScreen, onH
       holdTime += dt;
       tension = Math.min(1, holdTime / COACHING_CONFIG.holdDuration);
       const progress = tension;
-      character.position.x = Math.sin(holdTime * COACHING_CONFIG.shakeFrequencyX) * COACHING_CONFIG.shakeAmplitudeX * tension;
-      character.position.y = Math.cos(holdTime * COACHING_CONFIG.shakeFrequencyY) * COACHING_CONFIG.shakeAmplitudeY * tension;
+
+      // Tremblement 3D adouci et synchronisé sur le seuil des 70%
+      if (tension >= 0.7) {
+        const shakeTension = (tension - 0.7) / 0.3; // monte de 0 à 1 entre 70% et 100%
+        character.position.x = Math.sin(holdTime * COACHING_CONFIG.shakeFrequencyX) * (COACHING_CONFIG.shakeAmplitudeX * 0.6) * shakeTension;
+        character.position.y = Math.cos(holdTime * COACHING_CONFIG.shakeFrequencyY) * (COACHING_CONFIG.shakeAmplitudeY * 0.6) * shakeTension;
+      } else {
+        character.position.set(...COACHING_CONFIG.character.initialPosition);
+      }
+
       if (tension >= 1) {
         state = 'release';
-        updateHud(COACHING_TEXTS.release, 1);
+        updateHud(COACHING_PHASE.RELEASE, 1);
       } else {
-        updateHud(COACHING_TEXTS.hold, progress);
+        updateHud(COACHING_PHASE.HOLD, progress);
       }
     },
 
