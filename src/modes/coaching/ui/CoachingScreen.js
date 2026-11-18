@@ -124,6 +124,7 @@ function createGaugeDisplay(container) {
 export function createCoachingScreen() {
   // Récupération des éléments DOM — on vérifie leur existence
   const coachingUi = document.getElementById('coaching-ui');
+  const muscleEl   = document.getElementById('coaching-muscle');
   const phaseEl    = document.getElementById('coaching-phase');
   const repsEl     = document.getElementById('coaching-reps');
   const gaugeEl    = document.getElementById('coaching-gauge');
@@ -143,9 +144,10 @@ export function createCoachingScreen() {
   /**
    * Affiche l'UI et initialise tous les composants.
    * buildSlots est appelé ici (et uniquement ici) pour construire la jauge.
-   * @param {{ phase: string, progress?: number, repetition: number, totalRepetitions: number, onHome: Function }} params
+   * @param {{ muscle: string, phase: string, progress?: number, repetition: number, totalRepetitions: number, onHome: Function }} params
    */
-  function show({ phase, progress = 0, repetition, totalRepetitions, onHome }) {
+  function show({ muscle, phase, progress = 0, repetition, totalRepetitions, onHome }) {
+    muscleEl.textContent = muscle;
     gaugeDisplay.build(totalRepetitions);
     gaugeDisplay.update(repetition - 1);
     phaseDisplay.setPhase(phase, progress);

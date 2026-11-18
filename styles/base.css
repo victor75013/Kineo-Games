@@ -22,5 +22,49 @@ button {
 
 button:hover { background: var(--accent-hover); }
 
+.game-toolbar {
+  position: absolute;
+  inset: clamp(8px, 2vw, 20px) clamp(8px, 2vw, 20px) auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.game-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.game-toolbar-actions button {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: 600 clamp(13px, 2vw, 15px)/1.2 var(--font-main);
+  color: var(--text-dark);
+  pointer-events: auto;
+}
+
+#fullscreen-btn {
+  background: var(--menu-bg);
+}
+
+#fullscreen-btn:hover {
+  background: var(--text-light);
+}
+
+.game-toolbar-actions button:focus-visible {
+  outline: 2px solid var(--text-light);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--page-bg);
+}
+
 /* Évite un bouton vide visible avant l'application des textes (content/common/texts.js) */
 button:empty { visibility: hidden; }

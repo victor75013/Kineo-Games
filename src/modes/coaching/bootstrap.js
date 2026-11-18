@@ -17,6 +17,7 @@ export function createCoachingMode({ scene, camera, onHome }) {
   const coachingLights = setupCoachingLights(scene);
   const coachingScreen = createCoachingScreen();
   const completeScreen = createCoachingCompleteScreen();
+  const muscleDialog = document.getElementById('coaching-muscle-dialog');
 
   const coachingLogic = createCoachingLogic({
     scene,
@@ -30,6 +31,19 @@ export function createCoachingMode({ scene, camera, onHome }) {
 
   registerCoachingInput(coachingLogic);
 
+  for (const button of muscleDialog.querySelectorAll('[data-muscle]')) {
+    button.addEventListener('click', () => {
+      muscleDialog.close();
+      coachingLogic.start(button.textContent);
+    });
+  }
+
+  document.getElementById('coaching-muscle-cancel').addEventListener('click', onHome);
+  muscleDialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    onHome();
+  });
+
   function activate() {
     coachingLights.enable();
     scene.background = new THREE.Color(COACHING_THEME.background);
@@ -39,10 +53,11 @@ export function createCoachingMode({ scene, camera, onHome }) {
 
   function start() {
     activate();
-    coachingLogic.start();
+    muscleDialog.showModal();
   }
 
   function stop() {
+    if (muscleDialog.open) muscleDialog.close();
     coachingLights.disable();
     coachingLogic.stop();
   }

@@ -26,13 +26,14 @@ export function createCoachingLogic({ scene, coachingScreen, completeScreen, onH
     });
   }
 
-  function start() {
+  function start(muscle) {
     state = 'contract';
     repetition = 1;
     holdTime = 0;
     tension = 0;
     character.visible = true;
     coachingScreen.show({
+      muscle,
       repetition,
       totalRepetitions: COACHING_CONFIG.totalRepetitions,
       phase: COACHING_PHASE.CONTRACT,

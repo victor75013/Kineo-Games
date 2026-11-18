@@ -6,7 +6,7 @@
 
 export const COACHING_CONFIG = {
   totalRepetitions: 10,
-  holdDuration: 5,
+  holdDuration: 3,
 
   // Tremblements lors du maintien
   shakeFrequencyX: 42,

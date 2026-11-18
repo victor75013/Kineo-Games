@@ -15,9 +15,13 @@
 </head>
 
 <body>
-  <div id="hud">0 m</div>
-  <button id="fullscreen-btn" type="button">Plein écran</button>
-  <button id="pause-btn" type="button">Pause</button>
+  <header class="game-toolbar">
+    <div id="hud">0 m</div>
+    <div class="game-toolbar-actions">
+      <button id="pause-btn" type="button">Pause</button>
+      <button id="fullscreen-btn" type="button">Plein écran</button>
+    </div>
+  </header>
   <div id="overlay">
     <h1>CHOISIS TON MODE</h1>
     <div class="mode-actions">
@@ -25,7 +29,16 @@
       <button id="coaching-btn" type="button">Coaching contraction</button>
     </div>
   </div>
+  <dialog id="coaching-muscle-dialog" aria-labelledby="coaching-muscle-title">
+    <h2 id="coaching-muscle-title">Choisis ton muscle</h2>
+    <div class="mode-actions">
+      <button type="button" data-muscle>Quadriceps</button>
+      <button type="button" data-muscle>Ischio-jambiers</button>
+    </div>
+    <button id="coaching-muscle-cancel" type="button">Retour</button>
+  </dialog>
   <div id="coaching-ui" aria-live="polite">
+    <p id="coaching-muscle"></p>
     <h1 id="coaching-phase"></h1>
     <p id="coaching-reps"></p>
     <div id="coaching-gauge"></div>

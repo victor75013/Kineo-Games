@@ -1,6 +1,6 @@
 /* Variables de couleurs et typographie du mode Endless Runner */
 :root {
   --runner-hud-color: #ffffff;
-  --runner-hud-shadow: #000000;
+  --runner-hud-bg: #111111;
 }
 
