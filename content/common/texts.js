@@ -5,7 +5,7 @@
 -------------------------------------------------- */
 
 export const COMMON_TEXTS = {
-  pageTitle: 'Endless Runner 3D & Coaching',
+  pageTitle: 'Kineo Games',
 
   hud: {
     fullscreenEnter: 'Plein écran',
@@ -15,7 +15,7 @@ export const COMMON_TEXTS = {
   },
 
   home: {
-    title: 'CHOISIS TON MODE',
+    modeTitle: 'Choix du mode',
     runnerButton: 'Endless Runner',
     coachingButton: 'Coaching contraction'
   }

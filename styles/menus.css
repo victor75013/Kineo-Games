@@ -1,7 +1,7 @@
 #overlay {
   position: fixed;
   inset: 0;
-  display: flex;
+  display: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -16,6 +16,135 @@
   color: var(--text-dark);
 }
 #overlay p { margin: 6px 0; font-size: 18px; }
+
+#home-screen {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: clamp(12px, 3vw, 32px) clamp(12px, 4vw, 48px) 72px;
+  background: radial-gradient(ellipse at 50% 12%, #f8ecd7, var(--menu-bg) 75%);
+  color: var(--text-dark);
+}
+
+body:has(#home-screen:not([hidden])) .game-toolbar {
+  top: auto;
+  bottom: clamp(8px, 2vw, 20px);
+}
+
+.home-header {
+  --home-header-side: clamp(70px, 12vw, 120px);
+  display: grid;
+  grid-template-columns: var(--home-header-side) minmax(0, 1fr) var(--home-header-side);
+  align-items: start;
+  gap: 6px;
+}
+
+.home-header h1 {
+  align-self: center;
+  margin: 0;
+  font-size: clamp(1.35rem, 5.5vw, 4.5rem);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  text-align: center;
+}
+
+#home-credits-btn {
+  justify-self: start;
+  margin: 0;
+  min-height: 44px;
+  padding: 8px clamp(10px, 2vw, 18px);
+  border: 1px solid currentColor;
+  background: transparent;
+  color: var(--text-dark);
+  font: 700 0.875rem/1 var(--font-main);
+}
+
+#home-credits-btn:hover {
+  background: #f8ecd7;
+}
+
+.home-logo {
+  justify-self: end;
+  width: clamp(54px, 10vw, 100px);
+  height: auto;
+  border-radius: 18%;
+}
+
+.home-mode-picker {
+  max-width: 36rem;
+  margin: clamp(24px, 8vh, 90px) auto 0;
+  text-align: center;
+}
+
+.home-mode-picker h2 {
+  margin: 0 0 clamp(14px, 3vh, 26px);
+  font-size: clamp(1.15rem, 3.4vw, 2rem);
+}
+
+.home-mode-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 3vw, 28px);
+}
+
+.home-mode-card {
+  aspect-ratio: 1;
+  margin: 0;
+  padding: clamp(9px, 2vw, 24px);
+  border-radius: clamp(12px, 2vw, 22px);
+  background: var(--text-dark);
+  color: var(--text-light);
+  box-shadow: 0 6px 0 #34271930;
+  font: 750 clamp(0.95rem, 3.4vw, 2rem)/1.12 var(--font-main);
+  text-wrap: balance;
+}
+
+.home-mode-card:hover {
+  background: #4b3a2b;
+}
+
+#coaching-btn.home-mode-card {
+  background: #993f2f;
+}
+
+#coaching-btn.home-mode-card:hover {
+  background: #803225;
+}
+
+#home-screen button:focus-visible {
+  outline: 3px solid var(--text-dark);
+  outline-offset: 4px;
+}
+
+#home-credits-dialog {
+  width: min(19rem, calc(100% - 2rem));
+  box-sizing: border-box;
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 1rem;
+  background: #f8ecd7;
+  color: var(--text-dark);
+}
+
+#home-credits-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+#home-credits-dialog h2 {
+  margin-top: 0;
+}
+
+#home-credits-dialog form {
+  text-align: right;
+}
+
+#home-credits-dialog button {
+  margin: 0;
+  background: var(--text-dark);
+  font: 700 1rem/1 var(--font-main);
+}
 
 .mode-actions {
   display: flex;

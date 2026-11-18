@@ -7,28 +7,33 @@
 import { COMMON_TEXTS } from '../../../content/common/texts.js';
 
 export function createHomeScreen() {
-  const overlay = document.getElementById('overlay');
+  const homeScreen = document.getElementById('home-screen');
+  const creditsDialog = document.getElementById('home-credits-dialog');
+  const runnerButton = document.getElementById('runner-btn');
+  const coachingButton = document.getElementById('coaching-btn');
   const pauseButton = document.getElementById('pause-btn');
   const coachingUi = document.getElementById('coaching-ui');
   const hudElement = document.getElementById('hud');
 
+  document.getElementById('home-title').textContent = COMMON_TEXTS.pageTitle;
+  document.getElementById('home-mode-title').textContent = COMMON_TEXTS.home.modeTitle;
+  runnerButton.textContent = COMMON_TEXTS.home.runnerButton;
+  coachingButton.textContent = COMMON_TEXTS.home.coachingButton;
+  document.getElementById('home-credits-btn').onclick = () => creditsDialog.showModal();
+
   return {
     show({ onRunnerStart, onCoachingStart }) {
-      overlay.innerHTML = `<h1>${COMMON_TEXTS.home.title}</h1>
-        <div class="mode-actions">
-          <button id="runner-btn" type="button">${COMMON_TEXTS.home.runnerButton}</button>
-          <button id="coaching-btn" type="button">${COMMON_TEXTS.home.coachingButton}</button>
-        </div>`;
-      overlay.style.display = 'flex';
+      homeScreen.hidden = false;
       coachingUi.style.display = 'none';
       pauseButton.style.display = 'none';
       hudElement.style.display = 'none';
 
-      document.getElementById('runner-btn').onclick = onRunnerStart;
-      document.getElementById('coaching-btn').onclick = onCoachingStart;
+      runnerButton.onclick = onRunnerStart;
+      coachingButton.onclick = onCoachingStart;
     },
     hide() {
-      overlay.style.display = 'none';
+      if (creditsDialog.open) creditsDialog.close();
+      homeScreen.hidden = true;
     }
   };
 }
