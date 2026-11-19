@@ -12,6 +12,7 @@ import { createHomeScreen } from './ui/screens/HomeScreen.js';
 import { setupFullscreenButton } from './ui/screens/FullscreenButton.js';
 import { createRunnerMode } from './modes/runner/bootstrap.js';
 import { createCoachingMode } from './modes/coaching/bootstrap.js';
+import { createImuConnectionModel, createImuDebugWindow } from './features/imu/index.js';
 
 // Initialisation du rendu Three.js
 const { scene, camera, renderer } = createRenderer();
@@ -19,8 +20,17 @@ const { scene, camera, renderer } = createRenderer();
 // Initialisation des boutons globaux et écrans
 setupFullscreenButton();
 const homeScreen = createHomeScreen();
+const imuConnection = createImuConnectionModel();
+const imuDebugWindow = createImuDebugWindow({
+  onCalibrate: () => imuConnection.calibrate()
+});
 
 let activeMode = null;
+
+imuConnection.subscribe((state) => {
+  homeScreen.updateImu(state);
+  imuDebugWindow.update(state);
+});
 
 function returnHome() {
   if (activeMode && activeMode.stop) {
@@ -40,6 +50,11 @@ function returnHome() {
       homeScreen.hide();
       activeMode = coaching;
       coaching.start();
+    },
+    imu: {
+      state: imuConnection.getState(),
+      onToggleConnection: () => imuConnection.toggleConnection(),
+      onOpenVisualizer: () => imuDebugWindow.open()
     }
   });
 }

@@ -33,3 +33,314 @@
   flex-wrap: wrap;
   justify-content: center;
 }
+
+.imu-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.imu-actions button {
+  margin-top: 0;
+}
+
+.imu-status {
+  margin: 0;
+  font-size: 14px;
+  min-height: 20px;
+}
+
+.imu-scan-panel {
+  width: min(520px, calc(100vw - 32px));
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(47, 38, 28, 0.1);
+  border: 1px solid rgba(47, 38, 28, 0.25);
+  text-align: left;
+}
+
+.imu-scan-panel h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.imu-progress-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(47, 38, 28, 0.2);
+}
+
+.imu-progress-bar {
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #ff5533 0%, #f7a537 100%);
+  transition: width 0.25s ease;
+}
+
+.imu-progress-text {
+  margin: 8px 0;
+  font-size: 13px;
+}
+
+.imu-scan-log {
+  margin: 0;
+  padding-left: 18px;
+  max-height: 110px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.imu-scan-log li {
+  margin: 2px 0;
+}
+
+#imu-debug-dialog {
+  width: min(720px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 16px;
+  padding: 16px;
+  overflow: auto;
+  background: var(--menu-bg);
+  color: var(--text-dark);
+}
+
+#imu-debug-dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.imu-debug-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.imu-debug-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.imu-debug-head h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.imu-debug-head button {
+  margin: 0;
+  min-height: 40px;
+  padding: 8px 14px;
+}
+
+#imu-debug-calibrate-btn {
+  background: #0e9d80;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.15s ease;
+}
+
+#imu-debug-calibrate-btn:hover {
+  background: #0b8068;
+}
+
+.imu-stability-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.imu-stability-badge.stable {
+  background: rgba(14, 157, 128, 0.2);
+  color: #086653;
+  border: 1px solid rgba(14, 157, 128, 0.4);
+}
+
+.imu-stability-badge.moving {
+  background: rgba(207, 63, 43, 0.2);
+  color: #a02716;
+  border: 1px solid rgba(207, 63, 43, 0.4);
+}
+
+.imu-debug-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.imu-debug-card {
+  margin-top: 10px;
+  border: 1px solid rgba(47, 38, 28, 0.2);
+  border-radius: 12px;
+  background: rgba(47, 38, 28, 0.07);
+  padding: 10px;
+}
+
+.imu-debug-card h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.imu-debug-meta p {
+  margin: 8px 0;
+  font-size: 13px;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.imu-nano-stage {
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  perspective: 600px;
+  perspective-origin: 50% 40%;
+}
+
+.imu-nano-scene {
+  position: relative;
+  width: 160px;
+  height: 100px;
+  transform-style: preserve-3d;
+}
+
+.imu-nano-board {
+  width: 160px;
+  height: 100px;
+  position: relative;
+  transform-style: preserve-3d;
+  /* transition removed for instant/real-time response — applied via JS requestAnimationFrame */
+  will-change: transform;
+}
+
+/* --- 6 faces du boîtier IMU --- */
+.imu-face {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: rgb(255 255 255 / 60%);
+  backface-visibility: visible;
+}
+
+/* Épaisseur de la carte = 20px */
+.imu-face-front {
+  width: 160px;
+  height: 100px;
+  background: linear-gradient(135deg, #2d6ca7, #183f63);
+  border: 1.5px solid rgb(255 255 255 / 15%);
+  border-radius: 10px;
+  transform: translateZ(10px);
+  flex-direction: column;
+  gap: 6px;
+}
+
+.imu-face-back {
+  width: 160px;
+  height: 100px;
+  background: linear-gradient(135deg, #142e52, #0c1f36);
+  border: 1.5px solid rgb(255 255 255 / 8%);
+  border-radius: 10px;
+  transform: rotateY(180deg) translateZ(10px);
+}
+
+.imu-face-top {
+  width: 160px;
+  height: 20px;
+  background: linear-gradient(90deg, #1f4e82, #122e52);
+  border: 1px solid rgb(255 255 255 / 10%);
+  transform: rotateX(90deg) translateZ(10px);
+}
+
+.imu-face-bottom {
+  width: 160px;
+  height: 20px;
+  background: linear-gradient(90deg, #122e52, #0c1f36);
+  border: 1px solid rgb(255 255 255 / 10%);
+  transform: rotateX(-90deg) translateZ(90px);
+}
+
+.imu-face-left {
+  width: 20px;
+  height: 100px;
+  background: linear-gradient(180deg, #1a3f6e, #0f2444);
+  border: 1px solid rgb(255 255 255 / 10%);
+  transform: rotateY(-90deg) translateZ(10px);
+}
+
+.imu-face-right {
+  width: 20px;
+  height: 100px;
+  background: linear-gradient(180deg, #1a3f6e, #0f2444);
+  border: 1px solid rgb(255 255 255 / 10%);
+  transform: rotateY(90deg) translateZ(150px);
+}
+
+.imu-nano-chip {
+  width: 44px;
+  height: 28px;
+  border-radius: 6px;
+  background: #151515;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 15%), inset 0 0 0 1px rgb(255 255 255 / 5%);
+  position: relative;
+}
+
+.imu-nano-chip::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    0deg,
+    rgb(80 180 255 / 15%) 0px,
+    rgb(80 180 255 / 15%) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+.imu-face-label {
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  color: rgb(255 255 255 / 35%);
+}
+
+/* Axes indicator overlay */
+.imu-nano-axes {
+  position: absolute;
+  bottom: 6px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  pointer-events: none;
+}
+
+.imu-axis-x { color: #cf3f2b; }
+.imu-axis-y { color: #0e9d80; }
+.imu-axis-z { color: #2742c8; }
+
+#imu-accel-graph,
+#imu-gyro-graph {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}

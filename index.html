@@ -28,6 +28,10 @@
       <button id="runner-btn" type="button">Endless Runner</button>
       <button id="coaching-btn" type="button">Coaching contraction</button>
     </div>
+    <div class="imu-actions">
+      <button id="imu-connect-btn" type="button">Connecter IMU BLE</button>
+      <p id="imu-status" class="imu-status" aria-live="polite">IMU non connecte</p>
+    </div>
   </div>
   <dialog id="coaching-muscle-dialog" aria-labelledby="coaching-muscle-title">
     <h2 id="coaching-muscle-title">Choisis ton muscle</h2>
@@ -44,6 +48,52 @@
     <div id="coaching-gauge"></div>
     <button id="coaching-home-btn" type="button">Accueil</button>
   </div>
+  <dialog id="imu-debug-dialog" aria-labelledby="imu-debug-title">
+    <div class="imu-debug-head">
+      <h2 id="imu-debug-title">Visualisation IMU</h2>
+      <div class="imu-debug-head-actions">
+        <button id="imu-debug-calibrate-btn" type="button">Calibrer le zéro</button>
+        <button id="imu-debug-close-btn" type="button">Fermer</button>
+      </div>
+    </div>
+    <div class="imu-debug-grid">
+      <section class="imu-debug-card">
+        <h3 id="imu-debug-board-title">Carte IMU</h3>
+        <div class="imu-nano-stage">
+          <div class="imu-nano-scene">
+            <div id="imu-nano-board" class="imu-nano-board">
+              <div class="imu-face imu-face-front">
+                <span class="imu-nano-chip"></span>
+                <span class="imu-face-label">FRONT</span>
+              </div>
+              <div class="imu-face imu-face-back">BACK</div>
+              <div class="imu-face imu-face-top">TOP</div>
+              <div class="imu-face imu-face-bottom">BTM</div>
+              <div class="imu-face imu-face-left">L</div>
+              <div class="imu-face imu-face-right">R</div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="imu-debug-card imu-debug-meta">
+        <p><strong id="imu-debug-status-label">Etat:</strong> <span id="imu-debug-status-value">idle</span></p>
+        <p><strong id="imu-debug-stability-label">Stabilité:</strong> <span id="imu-debug-stability-value">--</span></p>
+        <p><strong id="imu-debug-source-label">Source:</strong> <span id="imu-debug-source-value">--</span></p>
+        <p><strong id="imu-debug-payload-label">Payload:</strong> <span id="imu-debug-hex-value">--</span></p>
+        <p><strong id="imu-debug-roll-label">Roll:</strong> <span id="imu-debug-roll-value">0 deg</span></p>
+        <p><strong id="imu-debug-pitch-label">Pitch:</strong> <span id="imu-debug-pitch-value">0 deg</span></p>
+        <p><strong id="imu-debug-yaw-label">Yaw:</strong> <span id="imu-debug-yaw-value">0 deg</span></p>
+      </section>
+    </div>
+    <section class="imu-debug-card">
+      <h3 id="imu-debug-accel-title">Acceleration</h3>
+      <canvas id="imu-accel-graph" width="520" height="160"></canvas>
+    </section>
+    <section class="imu-debug-card">
+      <h3 id="imu-debug-gyro-title">Vitesse angulaire</h3>
+      <canvas id="imu-gyro-graph" width="520" height="160"></canvas>
+    </section>
+  </dialog>
   <script type="module" src="./src/main.js"></script>
 </body>
 
