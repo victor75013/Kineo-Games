@@ -23,7 +23,7 @@
   box-sizing: border-box;
   overflow: auto;
   padding: clamp(12px, 3vw, 32px) clamp(12px, 4vw, 48px) 72px;
-  background: var(--menu-surface);
+  background: url('../assets/art/home-bg.jpeg') center / cover no-repeat, var(--menu-surface);
   color: var(--text-dark);
 }
 
@@ -63,13 +63,6 @@ body:has(#home-screen:not([hidden])) .game-toolbar {
 
 #home-credits-btn:hover {
   background: #f8ecd7;
-}
-
-.home-logo {
-  justify-self: end;
-  width: clamp(54px, 10vw, 100px);
-  height: auto;
-  border-radius: 18%;
 }
 
 .home-mode-picker {
