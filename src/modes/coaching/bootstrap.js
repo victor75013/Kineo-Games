@@ -11,6 +11,7 @@ import { setupCoachingCamera } from './camera/camera.js';
 import { createCoachingLogic } from './logic/CoachingLogic.js';
 import { createCoachingScreen } from './ui/CoachingScreen.js';
 import { createCoachingCompleteScreen } from './ui/CoachingCompleteScreen.js';
+import { drawMusclePreviews } from './ui/MusclePreviews.js';
 import { registerCoachingInput } from './input/CoachingInput.js';
 
 export function createCoachingMode({ scene, camera, onHome }) {
@@ -18,6 +19,8 @@ export function createCoachingMode({ scene, camera, onHome }) {
   const coachingScreen = createCoachingScreen();
   const completeScreen = createCoachingCompleteScreen();
   const muscleDialog = document.getElementById('coaching-muscle-dialog');
+  const muscleButtons = muscleDialog.querySelectorAll('[data-muscle]');
+  let previewsInitialized = false;
 
   const coachingLogic = createCoachingLogic({
     scene,
@@ -31,10 +34,10 @@ export function createCoachingMode({ scene, camera, onHome }) {
 
   registerCoachingInput(coachingLogic);
 
-  for (const button of muscleDialog.querySelectorAll('[data-muscle]')) {
+  for (const button of muscleButtons) {
     button.addEventListener('click', () => {
       muscleDialog.close();
-      coachingLogic.start(button.textContent);
+      coachingLogic.start(button.textContent.trim());
     });
   }
 
@@ -54,6 +57,10 @@ export function createCoachingMode({ scene, camera, onHome }) {
   function start() {
     activate();
     muscleDialog.showModal();
+    if (!previewsInitialized) {
+      previewsInitialized = true;
+      drawMusclePreviews(muscleButtons);
+    }
   }
 
   function stop() {

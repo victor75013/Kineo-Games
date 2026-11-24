@@ -245,13 +245,13 @@
 -------------------------------------------------- */
 
 #coaching-muscle-dialog {
-  max-width: min(28rem, calc(100% - 2rem));
+  width: min(38rem, calc(100% - 1.5rem));
   box-sizing: border-box;
-  padding: 1.5rem;
+  padding: clamp(0.75rem, 4vw, 2rem);
   border: 0;
-  border-radius: 1rem;
-  background: var(--coaching-gauge-bg);
-  color: var(--coaching-text);
+  border-radius: clamp(1rem, 4vw, 2rem);
+  background: var(--menu-surface);
+  color: var(--text-dark);
   text-align: center;
 }
 
@@ -260,11 +260,46 @@
 }
 
 #coaching-muscle-title {
-  margin: 0 0 1rem;
+  margin: 0 0 clamp(0.75rem, 3vw, 1.5rem);
+  font-size: clamp(1.25rem, 4vw, 2rem);
+}
+
+#coaching-muscle-dialog .choice-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
+  gap: 0.3rem;
+  border-radius: 50%;
+  padding-block: 0.25rem;
+  padding-inline: 0.5rem;
+  font-size: clamp(0.875rem, 3.1vw, 1.65rem);
+  overflow-wrap: anywhere;
+}
+
+.muscle-preview {
+  display: block;
+  width: 76%;
+  height: auto;
+  pointer-events: none;
+}
+
+.muscle-preview[hidden] {
+  display: none;
 }
 
 #coaching-muscle-cancel {
-  margin-top: 1rem;
+  margin-top: clamp(0.75rem, 3vw, 1.5rem);
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: var(--text-dark);
+  font: 700 0.875rem/1 var(--font-main);
+}
+
+#coaching-muscle-cancel:hover {
+  background: var(--menu-bg);
 }
 
 #coaching-muscle {
@@ -273,8 +308,8 @@
 
 #coaching-home-btn {
   position: absolute;
-  left: 20px;
-  bottom: 20px;
+  top: clamp(8px, 2vw, 20px);
+  left: clamp(8px, 2vw, 20px);
   margin: 0;
   pointer-events: auto;
 }

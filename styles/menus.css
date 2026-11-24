@@ -23,7 +23,7 @@
   box-sizing: border-box;
   overflow: auto;
   padding: clamp(12px, 3vw, 32px) clamp(12px, 4vw, 48px) 72px;
-  background: radial-gradient(ellipse at 50% 12%, #f8ecd7, var(--menu-bg) 75%);
+  background: var(--menu-surface);
   color: var(--text-dark);
 }
 
@@ -83,13 +83,13 @@ body:has(#home-screen:not([hidden])) .game-toolbar {
   font-size: clamp(1.15rem, 3.4vw, 2rem);
 }
 
-.home-mode-actions {
+.choice-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(10px, 3vw, 28px);
 }
 
-.home-mode-card {
+.choice-card {
   aspect-ratio: 1;
   margin: 0;
   padding: clamp(9px, 2vw, 24px);
@@ -101,19 +101,20 @@ body:has(#home-screen:not([hidden])) .game-toolbar {
   text-wrap: balance;
 }
 
-.home-mode-card:hover {
+.choice-card:hover {
   background: #4b3a2b;
 }
 
-#coaching-btn.home-mode-card {
+.choice-card--warm {
   background: #993f2f;
 }
 
-#coaching-btn.home-mode-card:hover {
+.choice-card--warm:hover {
   background: #803225;
 }
 
-#home-screen button:focus-visible {
+#home-screen button:focus-visible,
+#coaching-muscle-dialog button:focus-visible {
   outline: 3px solid var(--text-dark);
   outline-offset: 4px;
 }
@@ -144,13 +145,6 @@ body:has(#home-screen:not([hidden])) .game-toolbar {
   margin: 0;
   background: var(--text-dark);
   font: 700 1rem/1 var(--font-main);
-}
-
-.mode-actions {
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
-  justify-content: center;
 }
 
 .overlay-actions {

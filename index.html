@@ -30,9 +30,9 @@
     </header>
     <section class="home-mode-picker" aria-labelledby="home-mode-title">
       <h2 id="home-mode-title">Choix du mode</h2>
-      <div class="home-mode-actions">
-        <button id="runner-btn" class="home-mode-card" type="button">Endless Runner</button>
-        <button id="coaching-btn" class="home-mode-card" type="button">Coaching contraction</button>
+      <div class="choice-grid">
+        <button id="runner-btn" class="choice-card" type="button">Endless Runner</button>
+        <button id="coaching-btn" class="choice-card choice-card--warm" type="button">Coaching contraction</button>
       </div>
     </section>
     <dialog id="home-credits-dialog" aria-labelledby="home-credits-title">
@@ -42,6 +42,11 @@
         <li>Marwan</li>
         <li>victor75013</li>
       </ul>
+      <p>
+        Modèles des muscles adaptés d’<a href="https://github.com/Charleeh/ecorche">Écorché (Charleeh)</a>
+        et de BodyParts3D, © The Database Center for Life Science.
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a>.
+      </p>
       <form method="dialog">
         <button type="submit">Fermer</button>
       </form>
@@ -50,9 +55,15 @@
   <div id="overlay"></div>
   <dialog id="coaching-muscle-dialog" aria-labelledby="coaching-muscle-title">
     <h2 id="coaching-muscle-title">Choisis ton muscle</h2>
-    <div class="mode-actions">
-      <button type="button" data-muscle>Quadriceps</button>
-      <button type="button" data-muscle>Ischio-jambiers</button>
+    <div class="choice-grid">
+      <button class="choice-card" type="button" data-muscle="quadriceps">
+        <canvas class="muscle-preview" width="256" height="256" aria-hidden="true" hidden></canvas>
+        <span>Quadriceps</span>
+      </button>
+      <button class="choice-card choice-card--warm" type="button" data-muscle="ischio-jambiers">
+        <canvas class="muscle-preview" width="256" height="256" aria-hidden="true" hidden></canvas>
+        <span>Ischio-jambiers</span>
+      </button>
     </div>
     <button id="coaching-muscle-cancel" type="button">Retour</button>
   </dialog>
