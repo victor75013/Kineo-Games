@@ -9,6 +9,8 @@ export function applyOutfitShader(material, colors, isAtlas) {
     shader.uniforms.runnerHaircut = colors.haircut;
     shader.uniforms.runnerHead = colors.head;
     shader.uniforms.runnerHairSheet = colors.hairSheet;
+    shader.uniforms.runnerPuffSheet = colors.puffSheet;
+    shader.uniforms.runnerPuffPlacement = colors.puffPlacement;
     shader.uniforms.runnerHairPlacement = colors.hairPlacement;
     shader.uniforms.runnerHairTile = colors.hairTile;
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -70,8 +72,38 @@ export function applyOutfitShader(material, colors, isAtlas) {
       vec2 uv = runnerHairPlacement.xy + hairPoint * runnerHairPlacement.zw;
       vec2 tileMin = runnerHairTile.xy + vec2(0.002);
       vec2 tileMax = runnerHairTile.xy + vec2(0.498);
+      vec4 paintedHair = vec4(0.0);
       if (all(greaterThan(uv, tileMin)) && all(lessThan(uv, tileMax))) {
-        vec4 paintedHair = texture2D(runnerHairSheet, uv);
+        paintedHair = texture2D(runnerHairSheet, uv);
+      }
+      if (runnerPuffPlacement.z > 0.0 && portrait * step(0.5, vUv.y) < 0.5) {
+        paintedHair.a *= smoothstep(-1.2, -0.86, hairPoint.y);
+      }
+      if (paintedHair.a > 0.0 || runnerPuffPlacement.z > 0.0) {
+        if (runnerPuffPlacement.z > 0.0) {
+          vec2 puffPoint = hairPoint - runnerPuffPlacement.xy;
+          vec2 puffScale = vec2(0.27, 0.24);
+          if (runnerPuffPlacement.z == 2.0) {
+            float root = smoothstep(-0.7, 0.75, puffPoint.y);
+            puffPoint.x = hairPoint.x - runnerPuffPlacement.x * (1.0 - root);
+            puffScale = vec2(mix(0.28, 0.44, root), 0.24);
+          }
+          vec2 puffUv = vec2(0.738, 0.765) + puffPoint * puffScale;
+          if (all(greaterThan(puffUv, vec2(0.502))) && all(lessThan(puffUv, vec2(0.998)))) {
+            vec4 puff = texture2D(runnerPuffSheet, puffUv);
+            if (runnerPuffPlacement.z == 1.0) puff.a *= 1.0 - texelColor.a * (1.0 - paintedHair.a);
+            puff.rgb *= 1.45;
+            if (runnerPuffPlacement.z == 2.0) {
+              float alpha = puff.a + paintedHair.a * (1.0 - puff.a);
+              paintedHair.rgb = mix(paintedHair.rgb, puff.rgb, puff.a / max(alpha, 0.001));
+              paintedHair.a = alpha;
+            } else {
+              float alpha = paintedHair.a + puff.a * (1.0 - paintedHair.a);
+              paintedHair.rgb = mix(puff.rgb, paintedHair.rgb, paintedHair.a / max(alpha, 0.001));
+              paintedHair.a = alpha;
+            }
+          }
+        }
         if (runnerHaircut >= 3.0 && portrait > 0.5 && vUv.y >= 0.5) {
           vec2 facialArea = (hairPoint - vec2(0.0, -1.05)) / vec2(0.82, 0.84);
           paintedHair.a *= smoothstep(0.82, 1.12, length(facialArea));
@@ -99,6 +131,8 @@ uniform vec4 runnerHair;
 uniform float runnerHaircut;
 uniform vec4 runnerHead;
 uniform sampler2D runnerHairSheet;
+uniform sampler2D runnerPuffSheet;
+uniform vec3 runnerPuffPlacement;
 uniform vec4 runnerHairPlacement;
 uniform vec3 runnerHairTile;
 ` + shader.fragmentShader;

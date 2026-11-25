@@ -202,6 +202,8 @@ export function createPlayerMesh() {
       haircut: { value: 0 },
       head: { value: new THREE.Vector4() },
       hairSheet: { value: null },
+      puffSheet: { value: null },
+      puffPlacement: { value: new THREE.Vector3() },
       hairPlacement: { value: new THREE.Vector4() },
       hairTile: { value: new THREE.Vector3() }
     };
@@ -221,6 +223,13 @@ export function createPlayerMesh() {
     const layer = getRunnerHairLayer(source.key === 'appearanceMedium' ? 0 : haircut,
       source.key === 'appearance' && cell < 2);
     const sheet = layer && hairSheets[layer.sheet];
+    const tiedPuff = character === 1 && haircut === 1 && hairSheets.textured.ready;
+    const angle = source.key === 'appearance' ? cell : 3;
+    const tailSway = source.key === 'run' && !reducedMotion?.matches ? [0.58, 0.32, -0.46, -0.28][cell] : 0.30;
+    const profile = angle === 1 || angle === 2;
+    uniforms.puffPlacement.value.set(profile ? -1.28 : angle === 0 ? -0.4 : tailSway,
+      angle === 0 ? 0.22 : profile ? 0.16 : 0.04, tiedPuff ? (angle === 3 ? 2 : 1) : 0);
+    if (tiedPuff) uniforms.puffSheet.value = hairSheets.textured.texture;
     uniforms.haircut.value = sheet?.ready ? haircut : 0;
     if (sheet?.ready) {
       uniforms.hairSheet.value = sheet.texture;
