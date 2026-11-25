@@ -41,7 +41,7 @@
 #runner-wardrobe {
   box-sizing: border-box;
   inset: 0 clamp(16px, 4vw, 56px) 0 auto;
-  width: min(18rem, calc(100% - 24px));
+  width: min(23rem, calc(100% - 24px));
   max-height: calc(100% - 24px);
   margin: auto 0;
   padding: 20px;
@@ -92,6 +92,7 @@
 
 .wardrobe-colors {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -109,7 +110,7 @@
 
 .wardrobe-cycle {
   display: grid;
-  grid-template-columns: 44px minmax(75px, 1fr) 44px;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
   align-items: center;
   gap: 5px;
 }
@@ -123,6 +124,11 @@
   font: 700 1.75rem/1 var(--font-main);
 }
 
+.wardrobe-cycle button:focus-visible {
+  outline: 2px solid var(--text-dark);
+  outline-offset: 2px;
+}
+
 .wardrobe-cycle output {
   display: flex;
   align-items: center;
@@ -132,7 +138,7 @@
   text-align: center;
 }
 
-.wardrobe-cycle output::before {
+.wardrobe-cycle output[data-swatch]::before {
   content: '';
   flex: 0 0 12px;
   height: 12px;
@@ -141,18 +147,33 @@
   background: var(--swatch);
 }
 
-#runner-wardrobe-back {
+.wardrobe-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.wardrobe-actions button {
   min-height: 44px;
-  margin: 14px 0 0;
+  margin: 0;
   padding: 8px 14px;
   background: var(--text-dark);
   font: 700 0.875rem/1.15 var(--font-main);
 }
 
+#runner-wardrobe-back {
+  background: var(--menu-bg);
+  color: var(--text-dark);
+}
+
+#runner-wardrobe-confirm {
+  flex: 1;
+}
+
 @media (max-width: 56rem) {
   #runner-wardrobe {
     inset: auto 0 10px;
-    width: max-content;
+    width: min(23rem, calc(100% - 20px));
     max-width: calc(100% - 20px);
     margin: 0 auto;
     padding: 12px 16px;
@@ -163,12 +184,7 @@
     font-size: 1.1rem;
   }
 
-  .wardrobe-colors {
-    display: flex;
-    flex-wrap: wrap;
-  }
-
-  #runner-wardrobe-back {
+  .wardrobe-actions {
     margin-top: 10px;
   }
 }

@@ -34,6 +34,10 @@ export function createPlayerLogic(scene) {
       return setFrame(frame, 'crash', direction, obstacleType);
     },
 
+    showAppearance(frame) {
+      setFrame(frame, 'appearance');
+    },
+
     reset() {
       lane = 1;
       vy = 0;

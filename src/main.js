@@ -58,6 +58,7 @@ const runnerWardrobe = createRunnerWardrobe({
   onChange: runner.refreshOutfit,
   onAppearance: runner.setAppearancePreview,
   onStart: runner.start,
+  onConfirm: runner.startFromAppearance,
   onBack: returnHome
 });
 

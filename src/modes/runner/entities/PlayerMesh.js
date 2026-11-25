@@ -9,16 +9,15 @@ import { RUNNER_CONFIG } from '../config/config.js';
 import { RUNNER_THEME } from '../theme/theme.js';
 import { getRunnerOutfit, RUNNER_WARDROBE } from '../theme/wardrobe.js';
 import { applyOutfitShader } from '../theme/outfitShader.js';
+import { getRunnerHairLayer, getRunnerHeadBounds, RUNNER_AVATAR_IMAGES, RUNNER_HAIR_SHEETS } from '../theme/avatarImages.js';
 
 const crashPoses = {
   low: {
-    image: 'runner-crash.png',
     tilts: [-0.04, -0.12, -0.57, -0.71],
     heights: [0.92, 0.84, 0.76, 0.65],
     lightCompensation: [0.99, 0.96, 0.84, 0.77]
   },
   high: {
-    image: 'runner-crash-barrier.png',
     // The atlas already shows the backward fall from the game camera angle.
     tilts: [0, 0, 0, 0],
     heights: [0.94, 0.86, 0.75, 0.65],
@@ -26,7 +25,6 @@ const crashPoses = {
     scales: [1, 0.94, 0.83, 0.73]
   },
   block: {
-    image: 'runner-crash-crates-bent.png',
     tilts: [-0.04, -0.29, -0.72, -0.88],
     heights: [0.97, 0.90, 0.85, 0.81],
     baselines: [0.985, 0.97, 0.97, 0.98],
@@ -34,7 +32,8 @@ const crashPoses = {
   }
 };
 
-const runningBaselines = [0.925, 0.943, 0.944, 0.925];
+const runningBaselines = [[0.925, 0.943, 0.944, 0.925], [0.931, 0.949, 0.952, 0.928]];
+const appearanceBaselines = [[0.97, 0.971, 0.967, 0.962], [0.973, 0.974, 0.965, 0.965]];
 
 function createContactShadow() {
   const canvas = document.createElement('canvas');
@@ -59,6 +58,25 @@ function createContactShadow() {
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.013;
   return shadow;
+}
+
+function createSlideDust(root) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 32;
+  const context = canvas.getContext('2d');
+  const haze = context.createRadialGradient(16, 16, 0, 16, 16, 16);
+  haze.addColorStop(0, 'rgba(238, 205, 154, .8)');
+  haze.addColorStop(0.55, 'rgba(221, 178, 127, .42)');
+  haze.addColorStop(1, 'rgba(218, 165, 110, 0)');
+  context.fillStyle = haze;
+  context.fillRect(0, 0, 32, 32);
+  const map = new THREE.CanvasTexture(canvas);
+  return Array.from({ length: 5 }, () => {
+    const puff = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }));
+    puff.visible = false;
+    root.add(puff);
+    return puff;
+  });
 }
 
 function createSprite(texture, size, baseline, center, width = size) {
@@ -122,99 +140,124 @@ export function createPlayerMesh() {
   rig.add(fallback);
 
   const loader = new THREE.TextureLoader();
-  let runReady = false;
-  let jumpReady = false;
-  let slideReady = false;
-  let slideAtlasReady = false;
-  let sidestepReady = false;
-  let pose = 'run';
-  let frame = 0;
-  let direction = 1;
-  let impactType = 'low';
-  const atlas = loader.load(new URL('../../../../assets/art/runner-run.png', import.meta.url).href, () => {
-    runReady = true;
-    updateVisibility();
-  });
-  atlas.repeat.set(0.5, 0.5);
-
-  const jumpAtlas = loader.load(new URL('../../../../assets/art/runner-jump.png', import.meta.url).href, () => {
-    jumpReady = true;
-    updateVisibility();
-  });
-  jumpAtlas.repeat.set(0.5, 0.5);
-
-  const sidestepAtlas = loader.load(new URL('../../../../assets/art/runner-sidestep.png', import.meta.url).href, () => {
-    sidestepReady = true;
-    updateVisibility();
-  });
-  sidestepAtlas.repeat.set(0.5, 0.5);
-
-  const loadedCrashes = new Set();
-  const crashAtlases = Object.fromEntries(Object.entries(crashPoses).map(([type, settings]) => {
-    const url = new URL(`../../../../assets/art/${settings.image}`, import.meta.url);
-    const texture = loader.load(url.href, () => {
-      loadedCrashes.add(type);
+  const hairSheets = Object.fromEntries(Object.entries(RUNNER_HAIR_SHEETS).map(([name, image]) => {
+    const record = { ready: false };
+    const url = new URL(`../../../../assets/art/${image}`, import.meta.url);
+    record.texture = loader.load(url.href, () => {
+      record.ready = true;
       updateVisibility();
     });
-    texture.repeat.set(0.5, 0.5);
-    return [type, texture];
+    return [name, record];
   }));
+  const spriteSets = [{}, {}];
+  let character = 0;
+  let pose = 'run';
+  let frame = 0;
+  let haircut = 0;
+  let direction = 1;
+  let impactType = 'low';
+  function preloadSprite(avatar, key) {
+    const sprites = spriteSets[avatar];
+    if (sprites[key]) return;
+    const sprite = { ready: false, key };
+    sprites[key] = sprite;
+    const url = new URL(`../../../../assets/art/${RUNNER_AVATAR_IMAGES[key][avatar]}`, import.meta.url);
+    sprite.texture = loader.load(url.href, () => {
+      sprite.ready = true;
+      if (character === avatar) updateVisibility();
+    });
+    if (key !== 'slide') sprite.texture.repeat.set(0.5, 0.5);
+  }
 
-  const slideTexture = loader.load(new URL('../../../../assets/art/runner-slide.png', import.meta.url).href, () => {
-    slideReady = true;
-    updateVisibility();
-  });
-  const slideAtlas = loader.load(new URL('../../../../assets/art/runner-slide-frames.png', import.meta.url).href, () => {
-    slideAtlasReady = true;
-    updateVisibility();
-  });
-  slideAtlas.repeat.set(0.5, 0.5);
+  const spriteKeys = Object.keys(RUNNER_AVATAR_IMAGES);
+  spriteKeys.forEach(key => preloadSprite(0, key));
+  preloadSprite(1, 'appearance');
+  preloadSprite(1, 'appearanceMedium');
 
   const visualHeight = RUNNER_CONFIG.player.height * 1.28;
   const runSize = visualHeight / 0.88;
-  const runSprite = createSprite(atlas, runSize, 0.95, 0.5);
+  const runSprite = createSprite(spriteSets[0].run.texture, runSize, 0.95, 0.5);
   const slideHeight = visualHeight * RUNNER_CONFIG.slideScaleTarget * 1.14;
   const slideSize = slideHeight / 0.64;
-  const slideWidth = slideSize * 1.26;
-  const slideSprite = createSprite(slideTexture, slideSize, 0.84, 0.46, slideWidth);
+  const slideWidth = slideSize * 1.38;
+  const slideSprite = createSprite(spriteSets[0].slide.texture, slideSize, 0.84, 0.46, slideWidth);
   const transitionSize = slideSize * 0.85;
   const transitionWidth = slideWidth * 0.85;
-  const slideTransition = createSprite(slideAtlas, transitionSize, 0.91, 0.46, transitionWidth);
+  const slideTransition = createSprite(spriteSets[0].slideAtlas.texture, transitionSize, 0.91, 0.46, transitionWidth);
   const contactShadow = createContactShadow();
-  const outfitColors = { shirt: { value: new THREE.Vector4() }, pants: { value: new THREE.Vector4() } };
-  applyOutfitShader(runSprite.material, outfitColors, true);
-  applyOutfitShader(slideTransition.material, outfitColors, true);
-  applyOutfitShader(slideSprite.material, outfitColors, false);
+  const dust = createSlideDust(root);
+  const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let slideContactTime = 0;
+  let dustFade = 0;
+  const outfitColors = {
+    shirt: { value: new THREE.Vector4() },
+    pants: { value: new THREE.Vector4() },
+    skin: { value: new THREE.Vector4() },
+    hair: { value: new THREE.Vector4() }
+  };
+  function addOutfitUniforms(sprite, isAtlas) {
+    const uniforms = {
+      ...outfitColors,
+      appearance: { value: 0 },
+      haircut: { value: 0 },
+      head: { value: new THREE.Vector4() },
+      hairSheet: { value: null },
+      hairPlacement: { value: new THREE.Vector4() },
+      hairTile: { value: new THREE.Vector3() }
+    };
+    applyOutfitShader(sprite.material, uniforms, isAtlas);
+    return uniforms;
+  }
+  const runUniforms = addOutfitUniforms(runSprite, true);
+  const slideUniforms = addOutfitUniforms(slideSprite, false);
+  const slideTransitionUniforms = addOutfitUniforms(slideTransition, true);
   root.add(rig, runSprite, slideSprite, slideTransition, contactShadow);
 
+  function showSprite(mesh, uniforms, source, cell) {
+    if (source.key !== 'slide') source.texture.offset.set((cell % 2) * 0.5, cell < 2 ? 0.5 : 0);
+    mesh.material.map = source.texture;
+    mesh.customDepthMaterial.map = source.texture;
+    uniforms.appearance.value = source.key === 'appearanceMedium' ? 2 : Number(source.key === 'appearance');
+    const layer = getRunnerHairLayer(source.key === 'appearanceMedium' ? 0 : haircut,
+      source.key === 'appearance' && cell < 2);
+    const sheet = layer && hairSheets[layer.sheet];
+    uniforms.haircut.value = sheet?.ready ? haircut : 0;
+    if (sheet?.ready) {
+      uniforms.hairSheet.value = sheet.texture;
+      uniforms.hairPlacement.value.set(...layer.placement);
+      uniforms.hairTile.value.set(...layer.tile);
+    }
+    uniforms.head.value.set(...getRunnerHeadBounds(source.key, cell, character));
+  }
+
   function updateVisibility() {
-    const useJump = pose === 'jump' && jumpReady;
-    const useSidestep = pose === 'sidestep' && sidestepReady;
-    const crashType = loadedCrashes.has(impactType) ? impactType : 'low';
-    const useCrash = pose === 'crash' && loadedCrashes.has(crashType);
-    const texture = useCrash ? crashAtlases[crashType] : useJump ? jumpAtlas : useSidestep ? sidestepAtlas : atlas;
-    texture.offset.set((frame % 2) * 0.5, frame < 2 ? 0.5 : 0);
-    runSprite.material.map = texture;
-    // As the low impact sprite tilts toward the sun, offset the extra direct light.
-    const light = useCrash ? (crashPoses[crashType].lightCompensation?.[frame] ?? 1) : 1;
+    const sprites = spriteSets[character];
+    const desiredKey = pose === 'crash' ? impactType : pose;
+    const paintedHair = desiredKey === 'appearance' && haircut === 2 ? sprites.appearanceMedium : null;
+    const source = [paintedHair, sprites[desiredKey], sprites.run, sprites.appearance].find(sprite => sprite?.ready);
+    const isAppearance = source?.key === 'appearance' || source?.key === 'appearanceMedium';
+    const cell = isAppearance && desiredKey !== 'appearance' ? 3 : frame;
+    const impact = pose === 'crash' ? crashPoses[impactType] : null;
+    runSprite.visible = pose !== 'slide' && Boolean(source);
+    if (runSprite.visible) showSprite(runSprite, runUniforms, source, cell);
+    const light = impact?.lightCompensation?.[frame] ?? 1;
     runSprite.material.color.setRGB(light, light, light);
-    runSprite.customDepthMaterial.map = texture;
-    const scale = useCrash ? (crashPoses[crashType].scales?.[frame] ?? 1) : 1;
-    runSprite.scale.x = (useSidestep || useCrash ? direction : 1) * scale;
+    const scale = impact?.scales?.[frame] ?? 1;
+    runSprite.scale.x = (pose === 'sidestep' || impact ? direction : 1) * scale;
     runSprite.scale.y = scale;
-    const tilt = useCrash ? crashPoses[crashType].tilts[frame] : 0;
-    const baseline = pose === 'run' ? runningBaselines[frame] :
-      (useCrash && crashPoses[crashType].baselines?.[frame]) || 0.95;
+    const tilt = impact?.tilts[frame] ?? 0;
+    const baseline = isAppearance ? appearanceBaselines[character][cell] : source?.key === 'run' ?
+      runningBaselines[character][cell] : impact?.baselines?.[frame] ?? 0.95;
     const footAnchor = runSize * (baseline - 0.5) * scale;
     runSprite.rotation.x = tilt;
     runSprite.position.y = Math.cos(tilt) * footAnchor;
     runSprite.position.z = Math.sin(tilt) * footAnchor;
-    runSprite.visible = pose !== 'slide' && (runReady || useJump || useSidestep || useCrash);
-    const useSlideAtlas = pose === 'slide' && slideAtlasReady && (frame !== 2 || !slideReady);
-    slideSprite.visible = pose === 'slide' && slideReady && !useSlideAtlas;
-    slideTransition.visible = useSlideAtlas;
+    const useSlideAtlas = pose === 'slide' && sprites.slideAtlas?.ready && (frame !== 2 || !sprites.slide?.ready);
+    slideSprite.visible = pose === 'slide' && Boolean(sprites.slide?.ready) && !useSlideAtlas;
+    slideTransition.visible = Boolean(useSlideAtlas);
+    if (slideSprite.visible) showSprite(slideSprite, slideUniforms, sprites.slide, 0);
     if (useSlideAtlas) {
-      slideAtlas.offset.set((frame % 2) * 0.5, frame < 2 ? 0.5 : 0);
+      showSprite(slideTransition, slideTransitionUniforms, sprites.slideAtlas, frame);
       // Mirror the entry poses so the same hand leads throughout the slide.
       slideTransition.scale.x = frame < 2 ? -1 : 1;
       slideTransition.position.x = slideTransition.scale.x * transitionWidth * 0.04;
@@ -231,28 +274,58 @@ export function createPlayerMesh() {
     updateVisibility();
     // Distance from the foot anchor to the furthest visible part of the falling sprite.
     if (pose !== 'crash') return 0;
-    const settings = crashPoses[loadedCrashes.has(impactType) ? impactType : 'low'];
+    const settings = crashPoses[impactType];
     return Math.max(0, -Math.sin(settings.tilts[frame])) * runSize * settings.heights[frame] * (settings.scales?.[frame] ?? 1);
   }
 
   function refreshOutfit() {
-    const { shirt, pants } = getRunnerOutfit();
-    const shirtColor = RUNNER_WARDROBE.shirt[shirt].color;
-    const pantsColor = RUNNER_WARDROBE.pants[pants].color;
-    for (const [key, selected] of [['shirt', shirtColor], ['pants', pantsColor]]) {
-      const color = new THREE.Color(selected ?? 0);
-      outfitColors[key].value.set(color.r, color.g, color.b, Number(selected !== null));
+    const outfit = getRunnerOutfit();
+    const profile = RUNNER_WARDROBE.profile[outfit.profile];
+    character = outfit.character;
+    spriteKeys.forEach(key => preloadSprite(character, key));
+    const fallbackColors = {
+      shirt: RUNNER_THEME.player.body, pants: RUNNER_THEME.player.pants,
+      skin: RUNNER_THEME.player.head, hair: RUNNER_THEME.player.hair
+    };
+    for (const [key, mesh] of [['shirt', body], ['pants', legs], ['skin', head], ['hair', hair]]) {
+      const selected = key === 'skin' ? profile : RUNNER_WARDROBE[key][outfit[key]];
+      const color = new THREE.Color(selected.color ?? selected.swatch ?? fallbackColors[key]);
+      outfitColors[key].value.set(color.r, color.g, color.b, Number(selected.color !== null));
+      mesh.material.color.setHex(selected.color ?? fallbackColors[key]);
     }
-    body.material.color.setHex(shirtColor ?? RUNNER_THEME.player.body);
-    legs.material.color.setHex(pantsColor ?? RUNNER_THEME.player.pants);
+    haircut = profile.haircut;
+    updateVisibility();
   }
 
-  function updateContactShadow(groundY = 0) {
+  function updateContactShadow(groundY = 0, dt = 0) {
     const height = Math.max(0, root.position.y - groundY);
     contactShadow.position.y = groundY + 0.013 - root.position.y;
     const spread = 1 + height * 0.32;
-    contactShadow.scale.set(spread, spread, 1);
+    const sliding = pose === 'slide' && height < 0.075;
+    contactShadow.position.x = sliding ? -0.12 : 0;
+    contactShadow.position.z = sliding ? 0.18 : 0;
+    contactShadow.scale.set(spread * (sliding ? 1.36 : 1), spread * (sliding ? 1.25 : 1), 1);
     contactShadow.material.opacity = 1 / (1 + height * 2.6);
+
+    if (sliding && !reducedMotion?.matches) {
+      slideContactTime += dt;
+      dustFade = 1;
+    } else {
+      dustFade = Math.max(0, dustFade - dt * 6.5);
+      if (dustFade > 0) slideContactTime += dt;
+      else slideContactTime = 0;
+    }
+    dust.forEach((puff, index) => {
+      const phase = slideContactTime - index * 0.055;
+      puff.visible = dustFade > 0 && phase > 0;
+      if (!puff.visible) return;
+      const progress = (phase % 0.28) / 0.28;
+      const size = 0.13 + progress * 0.31;
+      puff.position.set(-0.46 + index * 0.13 - progress * 0.12,
+        groundY - root.position.y + 0.075 + progress * 0.10, 0.16 + progress * 1.25);
+      puff.scale.set(size * 1.55, size * 0.62, 1);
+      puff.material.opacity = Math.sin(Math.PI * progress) * 0.43 * dustFade;
+    });
   }
 
   setFrame(0);

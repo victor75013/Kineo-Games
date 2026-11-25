@@ -40,8 +40,21 @@ export function setupRunnerLights(scene) {
   sun.shadow.normalBias = 0.035;
 
   let isAdded = false;
+  const appearanceFill = new THREE.PointLight(0xf8f3e9, 0, 5.8, 1);
+  appearanceFill.position.set(0, 2.35, 2.35);
+  let hasAppearanceFill = false;
+
+  function setAppearanceFill(strength) {
+    const enabled = strength > 0;
+    appearanceFill.intensity = strength * 1.05;
+    if (enabled === hasAppearanceFill) return;
+    hasAppearanceFill = enabled;
+    if (enabled) scene.add(appearanceFill);
+    else scene.remove(appearanceFill);
+  }
 
   return {
+    setAppearanceFill,
     setLighting({ hemisphere, directional } = RUNNER_LIGHTS_CONFIG) {
       hemi.color.setHex(hemisphere.sky);
       hemi.groundColor.setHex(hemisphere.ground);
@@ -58,6 +71,7 @@ export function setupRunnerLights(scene) {
       }
     },
     disable() {
+      setAppearanceFill(0);
       if (isAdded) {
         scene.remove(hemi, sun, sun.target);
         isAdded = false;

@@ -22,6 +22,7 @@ import { registerRunnerInput } from './input/RunnerInput.js';
 export function createRunnerMode({ scene, camera, onHome }) {
   let isModeActive = false;
   let isAppearancePreview = false;
+  let turnElapsed = null;
   let weatherPrepared = false;
 
   const runnerLights = setupRunnerLights(scene);
@@ -74,6 +75,8 @@ export function createRunnerMode({ scene, camera, onHome }) {
 
   function start() {
     isAppearancePreview = false;
+    turnElapsed = null;
+    runnerLights.setAppearanceFill(0);
     activate();
     runnerGame.start();
   }
@@ -81,6 +84,7 @@ export function createRunnerMode({ scene, camera, onHome }) {
   function deactivate() {
     isModeActive = false;
     isAppearancePreview = false;
+    turnElapsed = null;
     weatherPrepared = false;
     weather.hide();
     runnerLights.disable();
@@ -92,13 +96,23 @@ export function createRunnerMode({ scene, camera, onHome }) {
   }
 
   function update(dt) {
-    if (isModeActive) {
+    if (!isModeActive) return;
+
+    if (turnElapsed !== null) {
+      turnElapsed += dt;
+      const progress = Math.min(1, turnElapsed / 0.58);
+      const frame = progress < 0.14 ? 0 : progress < 0.35 ? 1 : progress < 0.67 ? 2 : 3;
+      player.showAppearance(frame);
+      updateRunnerAppearanceCamera(camera, progress);
+      runnerLights.setAppearanceFill(1 - progress);
+      if (progress === 1) start();
+    } else {
       runnerGame.update(dt);
-      player.updateContactShadow(platforms.getGroundHeight(player.object.position.z, player.object.position.x));
       if (isAppearancePreview) updateRunnerAppearanceCamera(camera);
       else updateRunnerCamera(camera, player.object.position.x);
-      weather.update(dt, camera.position);
     }
+    player.updateContactShadow(platforms.getGroundHeight(player.object.position.z, player.object.position.x), dt);
+    weather.update(dt, camera.position);
   }
 
   return {
@@ -115,6 +129,17 @@ export function createRunnerMode({ scene, camera, onHome }) {
     refreshOutfit: player.refreshOutfit,
     setAppearancePreview(visible) {
       isAppearancePreview = visible;
+      runnerLights.setAppearanceFill(Number(visible));
+      if (visible) player.showAppearance(0);
+      else player.reset();
+    },
+    startFromAppearance() {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        start();
+        return;
+      }
+      isAppearancePreview = false;
+      turnElapsed = 0;
     },
     start,
     stop,
