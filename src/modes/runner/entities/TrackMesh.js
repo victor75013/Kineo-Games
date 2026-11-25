@@ -5,6 +5,7 @@ import { RUNNER_CONFIG } from '../config/config.js';
 import { RUNNER_THEME } from '../theme/theme.js';
 import { getRunnerTexture } from '../theme/materials.js';
 import { createRunnerArch } from './RunnerArch.js';
+import { createRunnerScenery } from './RunnerScenery.js';
 
 function createFlagstoneGeometry() {
   const outline = new THREE.Shape();
@@ -79,6 +80,14 @@ function createCanopyGeometry() {
 export function createTrackSegments() {
   const { trackWidth, trackHeight, segmentLength, segmentCount, lanes } = RUNNER_CONFIG;
   const loopLength = segmentLength * segmentCount;
+  const landmarks = [
+    { section: 1, side: 1, kind: 'cabin', x: 9.65, gap: 2.95 },
+    { section: 3, side: -1, kind: 'tower', x: 10.25, gap: 2.15 },
+    { section: 5, side: 1, kind: 'tapirs', x: 8.55, gap: 2.05 },
+    { section: 8, side: -1, kind: 'cabin', x: 9.65, gap: 2.95 },
+    { section: 10, side: 1, kind: 'tower', x: 10.25, gap: 2.15 },
+    { section: 12, side: -1, kind: 'tapirs', x: 8.55, gap: 2.05 }
+  ].filter(landmark => landmark.section < segmentCount);
   const archSegments = Array.from({ length: segmentCount }, (_, index) => index)
     .filter(index => index % 3 === 2);
   // Clear the widest arch (the timber crossbeam) with room for its silhouette.
@@ -151,6 +160,20 @@ export function createTrackSegments() {
     mesh.setColorAt(index, color.setHex(tint));
   }
 
+  function distanceAlongTrack(section, featureSection, z) {
+    const distance = Math.abs((featureSection - section) * segmentLength + z);
+    return Math.min(distance, loopLength - distance);
+  }
+
+  function clearLandmarks(section, side, x, z, radius) {
+    for (const landmark of landmarks) {
+      if (side === landmark.side && distanceAlongTrack(section, landmark.section, z) < landmark.gap + radius + 0.4) {
+        x = Math.max(x, landmark.x + landmark.gap + radius + 0.35);
+      }
+    }
+    return x;
+  }
+
   return Array.from({ length: segmentCount }, (_, index) => {
     const archIndex = archSegments.indexOf(index);
     const group = new THREE.Group();
@@ -210,11 +233,10 @@ export function createTrackSegments() {
       const depth = Math.floor(tree / 2);
       const distanceFromPath = 7.5 + depth * 7 + ((index + tree * 3) % 5) * 0.6;
       const z = ((index * 3 + tree * 7) % 9) - 4;
-      const nearArch = archSegments.some(archSegment => {
-        const distance = Math.abs((archSegment - index) * segmentLength + z);
-        return Math.min(distance, loopLength - distance) < archHalfDepth + Math.max(crownHalfWidth, crownHalfDepth);
-      });
-      const x = side * (nearArch ? Math.max(distanceFromPath, archHalfWidth + crownHalfWidth) : distanceFromPath);
+      const nearArch = archSegments.some(archSegment =>
+        distanceAlongTrack(index, archSegment, z) < archHalfDepth + Math.max(crownHalfWidth, crownHalfDepth));
+      const safeDistance = nearArch ? Math.max(distanceFromPath, archHalfWidth + crownHalfWidth) : distanceFromPath;
+      const x = side * clearLandmarks(index, side, safeDistance, z, 3.2);
       const height = 4.5 + ((index * 7 + tree * 3) % 7) * 0.55;
       const treeTint = (index + tree) % leaves.length;
       addInstance(trunks, tree, x, height / 2 - 0.1, z, 1, height, 1, 0xffffff, tree * 0.75);
@@ -257,8 +279,8 @@ export function createTrackSegments() {
     const palm = new THREE.Mesh(palmTrunkGeometry, barkMaterial);
     const palmSide = index % 2 ? 1 : -1;
     const palmHeight = 5.7 + index % 4 * 0.5;
-    const palmX = palmSide * (archHalfWidth + 4.85 + index % 3 * 1.6);
     const palmZ = ((index * 3) % 7) - 3;
+    const palmX = palmSide * clearLandmarks(index, palmSide, archHalfWidth + 4.85 + index % 3 * 1.6, palmZ, 3.6);
     palm.scale.y = palmHeight;
     palm.position.set(palmX, palmHeight / 2 - 0.1, palmZ);
     palm.castShadow = true;
@@ -272,8 +294,8 @@ export function createTrackSegments() {
         jungleLeaves[(index + leaf) % jungleLeaves.length], leaf * Math.PI / 4 + index * 0.37);
     }
     for (const [fern, side] of [-1, 1].entries()) {
-      const x = side * (archHalfWidth + 1.45 + ((index + fern * 3) % 4) * 0.45);
       const z = ((index * 5 + fern * 3) % 9) - 4;
+      const x = side * clearLandmarks(index, side, archHalfWidth + 1.45 + ((index + fern * 3) % 4) * 0.45, z, 1.1);
       for (let leaf = 0; leaf < 5; leaf++) {
         const length = 0.77 + (leaf % 3) * 0.13;
         addInstance(fronds, 8 + fern * 5 + leaf, x, 0.03, z, length, length * 2, length,
@@ -284,6 +306,13 @@ export function createTrackSegments() {
 
     if (archIndex !== -1) {
       group.add(createRunnerArch(archIndex % 4, trackWidth));
+    }
+
+    const landmark = landmarks.find(item => item.section === index);
+    if (landmark) {
+      const scenery = createRunnerScenery(landmark.kind, landmark.side);
+      scenery.position.set(landmark.x * landmark.side, -0.1, 0);
+      group.add(scenery);
     }
 
     return group;

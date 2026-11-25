@@ -42,6 +42,15 @@ export function setupRunnerLights(scene) {
   let isAdded = false;
 
   return {
+    setLighting({ hemisphere, directional } = RUNNER_LIGHTS_CONFIG) {
+      hemi.color.setHex(hemisphere.sky);
+      hemi.groundColor.setHex(hemisphere.ground);
+      hemi.intensity = hemisphere.intensity;
+      sun.color.setHex(directional.color);
+      sun.intensity = directional.intensity;
+      sun.position.set(...(directional.position ?? RUNNER_LIGHTS_CONFIG.directional.position));
+      sun.castShadow = directional.shadows ?? true;
+    },
     enable() {
       if (!isAdded) {
         scene.add(hemi, sun, sun.target);

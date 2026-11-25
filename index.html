@@ -60,6 +60,34 @@
       </form>
     </dialog>
   </main>
+  <dialog id="runner-wardrobe" aria-label="Endless Runner">
+    <div id="runner-entry-actions">
+      <button id="runner-play" type="button" autofocus>Jouer</button>
+      <button id="runner-appearance" type="button">Apparence</button>
+    </div>
+    <section id="runner-appearance-panel" aria-labelledby="runner-wardrobe-title" hidden>
+      <h2 id="runner-wardrobe-title">Apparence</h2>
+      <div class="wardrobe-colors">
+        <fieldset>
+          <legend>Haut</legend>
+          <div class="wardrobe-cycle">
+            <button type="button" data-garment="shirt" data-step="-1" aria-label="Couleur précédente du haut">‹</button>
+            <output id="runner-shirt" aria-live="polite"></output>
+            <button type="button" data-garment="shirt" data-step="1" aria-label="Couleur suivante du haut">›</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Pantalon</legend>
+          <div class="wardrobe-cycle">
+            <button type="button" data-garment="pants" data-step="-1" aria-label="Couleur précédente du pantalon">‹</button>
+            <output id="runner-pants" aria-live="polite"></output>
+            <button type="button" data-garment="pants" data-step="1" aria-label="Couleur suivante du pantalon">›</button>
+          </div>
+        </fieldset>
+      </div>
+      <button id="runner-wardrobe-back" type="button">Retour</button>
+    </section>
+  </dialog>
   <div id="overlay"></div>
   <dialog id="coaching-muscle-dialog" aria-labelledby="coaching-muscle-title">
     <h2 id="coaching-muscle-title">Choisis ton muscle</h2>

@@ -4,14 +4,14 @@
    Qui le modifie : Développeur Outils / Bootstrap Runner
 -------------------------------------------------- */
 
-import * as THREE from '../../core/three.js';
-import { RUNNER_THEME } from './theme/theme.js';
 import { setupRunnerLights } from './lights/lights.js';
-import { updateRunnerCamera } from './camera/camera.js';
+import { createRunnerWeather } from './lights/RunnerWeather.js';
+import { updateRunnerCamera, updateRunnerAppearanceCamera } from './camera/camera.js';
 import { createTrackLogic } from './logic/TrackLogic.js';
 import { createPlayerLogic } from './logic/PlayerLogic.js';
 import { createObstacleLogic } from './logic/ObstacleLogic.js';
 import { createCoinLogic } from './logic/CoinLogic.js';
+import { createEagleFlight } from './entities/EagleFlight.js';
 import { createRunnerGame } from './logic/RunnerGame.js';
 import { createHudRunner } from './ui/HudRunner.js';
 import { createPauseScreen } from './ui/PauseScreen.js';
@@ -20,19 +20,16 @@ import { registerRunnerInput } from './input/RunnerInput.js';
 
 export function createRunnerMode({ scene, camera, onHome }) {
   let isModeActive = false;
-  let horizonTexture;
-  const horizonUrl = new URL('../../../assets/art/runner-horizon.png', import.meta.url);
-  new THREE.TextureLoader().load(horizonUrl.href, texture => {
-    texture.mapping = THREE.EquirectangularReflectionMapping;
-    horizonTexture = texture;
-    if (isModeActive) scene.background = texture;
-  });
+  let isAppearancePreview = false;
+  let weatherPrepared = false;
 
   const runnerLights = setupRunnerLights(scene);
   const track = createTrackLogic(scene);
+  const weather = createRunnerWeather(scene, runnerLights, track);
   const player = createPlayerLogic(scene);
   const obstacles = createObstacleLogic(scene);
   const coins = createCoinLogic(scene);
+  const eagle = createEagleFlight(scene);
   const hud = createHudRunner();
   const pauseScreen = createPauseScreen();
   const gameOverScreen = createGameOverScreen();
@@ -42,12 +39,16 @@ export function createRunnerMode({ scene, camera, onHome }) {
     player,
     obstacles,
     coins,
+    eagle,
     hud,
     pauseScreen,
     gameOverScreen,
+    onStart: () => {
+      if (!weatherPrepared) weather.pick();
+      weatherPrepared = false;
+    },
     onHome: () => {
-      isModeActive = false;
-      runnerLights.disable();
+      deactivate();
       onHome();
     }
   });
@@ -66,29 +67,34 @@ export function createRunnerMode({ scene, camera, onHome }) {
   function activate() {
     isModeActive = true;
     runnerLights.enable();
-    scene.background = horizonTexture ?? new THREE.Color(RUNNER_THEME.background);
-    scene.fog = new THREE.Fog(
-      RUNNER_THEME.fog.color,
-      RUNNER_THEME.fog.near,
-      RUNNER_THEME.fog.far
-    );
   }
 
   function start() {
+    isAppearancePreview = false;
     activate();
     runnerGame.start();
   }
 
-  function stop() {
+  function deactivate() {
     isModeActive = false;
+    isAppearancePreview = false;
+    weatherPrepared = false;
+    weather.hide();
     runnerLights.disable();
+  }
+
+  function stop() {
+    deactivate();
     runnerGame.stop();
   }
 
   function update(dt) {
     if (isModeActive) {
       runnerGame.update(dt);
-      updateRunnerCamera(camera, player.object.position.x);
+      player.updateContactShadow();
+      if (isAppearancePreview) updateRunnerAppearanceCamera(camera);
+      else updateRunnerCamera(camera, player.object.position.x);
+      weather.update(dt, camera.position);
     }
   }
 
@@ -96,10 +102,16 @@ export function createRunnerMode({ scene, camera, onHome }) {
     activate,
     preview() {
       activate();
+      weather.pick();
+      weatherPrepared = true;
       track.setVisible(true);
       player.reset();
       player.setVisible(true);
       updateRunnerCamera(camera, player.object.position.x);
+    },
+    refreshOutfit: player.refreshOutfit,
+    setAppearancePreview(visible) {
+      isAppearancePreview = visible;
     },
     start,
     stop,

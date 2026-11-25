@@ -6,15 +6,19 @@
 
 import { RUNNER_CONFIG } from '../config/config.js';
 import { createTrackSegments } from '../entities/TrackMesh.js';
+import { createRunnerFires } from '../entities/RunnerFires.js';
 
 export function createTrackLogic(scene) {
   const segments = createTrackSegments();
+  const fires = createRunnerFires(scene, segments, RUNNER_CONFIG.trackWidth / 2);
   segments.forEach(seg => {
     seg.visible = false;
     scene.add(seg);
   });
 
   return {
+    setNight: fires.setEnabled,
+    updateFires: fires.update,
     setVisible(visible) {
       segments.forEach(segment => { segment.visible = visible; });
     },

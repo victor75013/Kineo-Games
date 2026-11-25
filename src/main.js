@@ -11,6 +11,7 @@ import { startEngineLoop } from './core/loop.js';
 import { createHomeScreen } from './ui/screens/HomeScreen.js';
 import { setupFullscreenButton } from './ui/screens/FullscreenButton.js';
 import { createRunnerMode } from './modes/runner/bootstrap.js';
+import { createRunnerWardrobe } from './modes/runner/ui/RunnerWardrobe.js';
 import { createCoachingMode } from './modes/coaching/bootstrap.js';
 
 // Initialisation du rendu Three.js
@@ -34,9 +35,9 @@ function returnHome() {
     onRunnerStart: async () => {
       if (activeMode) return;
       activeMode = runner;
-      runner.preview();
-      await homeScreen.enterRunner(runner.start);
+      await homeScreen.enterRunner(runner.preview);
       homeScreen.hide();
+      runnerWardrobe.show();
     },
     onCoachingStart: () => {
       homeScreen.hide();
@@ -51,6 +52,13 @@ const runner = createRunnerMode({
   scene,
   camera,
   onHome: returnHome
+});
+
+const runnerWardrobe = createRunnerWardrobe({
+  onChange: runner.refreshOutfit,
+  onAppearance: runner.setAppearancePreview,
+  onStart: runner.start,
+  onBack: returnHome
 });
 
 const coaching = createCoachingMode({

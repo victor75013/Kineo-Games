@@ -38,6 +38,141 @@
   display: none;
 }
 
+#runner-wardrobe {
+  box-sizing: border-box;
+  inset: 0 clamp(16px, 4vw, 56px) 0 auto;
+  width: min(18rem, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  margin: auto 0;
+  padding: 20px;
+  border: 1px solid #cbb28e;
+  border-radius: 16px;
+  background: #f8ecd7;
+  color: var(--text-dark);
+  box-shadow: 0 10px 32px #261d1150;
+}
+
+#runner-wardrobe::backdrop {
+  background: transparent;
+}
+
+#runner-wardrobe:not([data-appearance]) {
+  inset: auto 0 max(24px, 7vh);
+  width: max-content;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#runner-entry-actions:not([hidden]) {
+  display: flex;
+  gap: 10px;
+}
+
+#runner-entry-actions button {
+  min-height: 46px;
+  margin: 0;
+  padding: 10px clamp(14px, 4vw, 28px);
+  background: var(--menu-bg);
+  color: var(--text-dark);
+  font-weight: 700;
+}
+
+#runner-entry-actions #runner-play {
+  background: var(--text-dark);
+  color: var(--text-light);
+}
+
+#runner-wardrobe h2 {
+  margin: 0 0 14px;
+  font-size: 1.35rem;
+}
+
+.wardrobe-colors {
+  display: grid;
+  gap: 12px;
+}
+
+.wardrobe-colors fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.wardrobe-colors legend {
+  margin-bottom: 5px;
+  font-weight: 700;
+}
+
+.wardrobe-cycle {
+  display: grid;
+  grid-template-columns: 44px minmax(75px, 1fr) 44px;
+  align-items: center;
+  gap: 5px;
+}
+
+.wardrobe-cycle button {
+  margin: 0;
+  min-height: 44px;
+  padding: 0;
+  background: var(--menu-bg);
+  color: var(--text-dark);
+  font: 700 1.75rem/1 var(--font-main);
+}
+
+.wardrobe-cycle output {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.wardrobe-cycle output::before {
+  content: '';
+  flex: 0 0 12px;
+  height: 12px;
+  border: 1px solid #24190f40;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+
+#runner-wardrobe-back {
+  min-height: 44px;
+  margin: 14px 0 0;
+  padding: 8px 14px;
+  background: var(--text-dark);
+  font: 700 0.875rem/1.15 var(--font-main);
+}
+
+@media (max-width: 56rem) {
+  #runner-wardrobe {
+    inset: auto 0 10px;
+    width: max-content;
+    max-width: calc(100% - 20px);
+    margin: 0 auto;
+    padding: 12px 16px;
+  }
+
+  #runner-wardrobe h2 {
+    margin-bottom: 8px;
+    font-size: 1.1rem;
+  }
+
+  .wardrobe-colors {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  #runner-wardrobe-back {
+    margin-top: 10px;
+  }
+}
+
 #overlay.runner-end-overlay {
   justify-content: flex-end;
   box-sizing: border-box;

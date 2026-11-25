@@ -23,3 +23,8 @@ export function updateRunnerCamera(camera, playerX) {
   camera.lookAt(playerX * RUNNER_CAMERA_CONFIG.lookAtMultiplierX, RUNNER_CAMERA_CONFIG.lookAtY, RUNNER_CAMERA_CONFIG.lookAtZ);
 }
 
+export function updateRunnerAppearanceCamera(camera) {
+  camera.position.set(0, 2.15, 3.15);
+  camera.lookAt(0, 0.95, 0);
+}
+

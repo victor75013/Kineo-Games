@@ -16,8 +16,6 @@ export const RUNNER_CONFIG = {
   slideScaleTarget: 0.4,
   slideScaleSpeed: 25,
   laneLerpSpeed: 14,
-  bobbingFrequency: 14,
-  bobbingAmplitude: 0.08,
 
   // Piste
   segmentLength: 10,

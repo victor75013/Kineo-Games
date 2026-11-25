@@ -8,7 +8,7 @@ import { RUNNER_CONFIG } from '../config/config.js';
 import { createPlayerMesh } from '../entities/PlayerMesh.js';
 
 export function createPlayerLogic(scene) {
-  const { root: player, rig, setFrame } = createPlayerMesh();
+  const { root: player, rig, setFrame, refreshOutfit, updateContactShadow } = createPlayerMesh();
   const laneWidth = RUNNER_CONFIG.lanes[1] - RUNNER_CONFIG.lanes[0];
   player.visible = false;
   scene.add(player);
@@ -22,6 +22,8 @@ export function createPlayerLogic(scene) {
 
   return {
     object: player,
+    refreshOutfit,
+    updateContactShadow,
 
     setVisible(visible) {
       player.visible = visible;
@@ -40,6 +42,7 @@ export function createPlayerLogic(scene) {
       time = 0;
       player.position.set(0, 0, 0);
       rig.scale.y = 1;
+      refreshOutfit();
       setFrame(0);
     },
 
@@ -90,13 +93,15 @@ export function createPlayerLogic(scene) {
       const targetScale = slideT > 0 ? RUNNER_CONFIG.slideScaleTarget : 1;
       rig.scale.y += (targetScale - rig.scale.y) * Math.min(1, dt * RUNNER_CONFIG.slideScaleSpeed);
       if (jumpY === 0 && slideT <= 0) {
-        player.position.y = Math.abs(Math.sin(time * RUNNER_CONFIG.bobbingFrequency)) * RUNNER_CONFIG.bobbingAmplitude;
         const remaining = Math.abs(lateralOffset) / laneWidth;
         if (remaining > 0.035) {
           const sidestepFrame = remaining > 0.72 ? 0 : remaining > 0.32 ? 1 : remaining > 0.12 ? 2 : 3;
           setFrame(sidestepFrame, 'sidestep', Math.sign(lateralOffset));
         } else {
-          setFrame(Math.floor(time / 0.16) % 4);
+          const stride = time / 0.16;
+          const stridePhase = (stride % 2) / 2;
+          player.position.y = Math.sin(Math.PI * stridePhase) ** 2 * 0.035;
+          setFrame(Math.floor(stride) % 4);
         }
       } else if (slideT > 0) {
         const progress = 1 - slideT / RUNNER_CONFIG.slideTime;

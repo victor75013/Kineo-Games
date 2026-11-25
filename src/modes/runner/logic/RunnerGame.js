@@ -13,7 +13,7 @@ function easePhase(progress, start, end) {
   return t * t * (3 - 2 * t);
 }
 
-export function createRunnerGame({ track, player, obstacles, coins, hud, pauseScreen, gameOverScreen, onHome }) {
+export function createRunnerGame({ track, player, obstacles, coins, eagle, hud, pauseScreen, gameOverScreen, onStart, onHome }) {
   let state = 'ready';
   let speed = RUNNER_CONFIG.speedStart;
   let time = 0;
@@ -26,8 +26,10 @@ export function createRunnerGame({ track, player, obstacles, coins, hud, pauseSc
   const pauseButton = document.getElementById('pause-btn');
 
   function start() {
+    onStart();
     obstacles.reset();
     coins.reset();
+    eagle.reset();
     player.reset();
     speed = RUNNER_CONFIG.speedStart;
     time = 0;
@@ -153,6 +155,7 @@ export function createRunnerGame({ track, player, obstacles, coins, hud, pauseSc
     crash = null;
     obstacles.reset();
     coins.reset();
+    eagle.reset();
     player.reset();
     track.setVisible(false);
     player.setVisible(false);
@@ -226,6 +229,7 @@ export function createRunnerGame({ track, player, obstacles, coins, hud, pauseSc
         }
       }
       gold += coins.update(dt, dz, playerBox, activeObstacles);
+      eagle.update(dt);
       hud.showScore(distance, gold);
     }
   };

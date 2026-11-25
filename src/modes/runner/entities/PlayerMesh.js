@@ -7,6 +7,8 @@
 import * as THREE from '../../../core/three.js';
 import { RUNNER_CONFIG } from '../config/config.js';
 import { RUNNER_THEME } from '../theme/theme.js';
+import { getRunnerOutfit, RUNNER_WARDROBE } from '../theme/wardrobe.js';
+import { applyOutfitShader } from '../theme/outfitShader.js';
 
 const crashPoses = {
   low: {
@@ -31,6 +33,33 @@ const crashPoses = {
     lightCompensation: [0.99, 0.94, 0.83, 0.79]
   }
 };
+
+const runningBaselines = [0.925, 0.943, 0.944, 0.925];
+
+function createContactShadow() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const context = canvas.getContext('2d');
+  const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gradient.addColorStop(0, 'rgba(44, 28, 16, .64)');
+  gradient.addColorStop(0.45, 'rgba(44, 28, 16, .38)');
+  gradient.addColorStop(1, 'rgba(44, 28, 16, 0)');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 64, 64);
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.45, 0.96),
+    new THREE.MeshBasicMaterial({
+      map: new THREE.CanvasTexture(canvas),
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1
+    })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.013;
+  return shadow;
+}
 
 function createSprite(texture, size, baseline, center, width = size) {
   const options = { map: texture, alphaTest: 0.45 };
@@ -151,7 +180,12 @@ export function createPlayerMesh() {
   const transitionSize = slideSize * 0.85;
   const transitionWidth = slideWidth * 0.85;
   const slideTransition = createSprite(slideAtlas, transitionSize, 0.91, 0.46, transitionWidth);
-  root.add(rig, runSprite, slideSprite, slideTransition);
+  const contactShadow = createContactShadow();
+  const outfitColors = { shirt: { value: new THREE.Vector4() }, pants: { value: new THREE.Vector4() } };
+  applyOutfitShader(runSprite.material, outfitColors, true);
+  applyOutfitShader(slideTransition.material, outfitColors, true);
+  applyOutfitShader(slideSprite.material, outfitColors, false);
+  root.add(rig, runSprite, slideSprite, slideTransition, contactShadow);
 
   function updateVisibility() {
     const useJump = pose === 'jump' && jumpReady;
@@ -169,7 +203,8 @@ export function createPlayerMesh() {
     runSprite.scale.x = (useSidestep || useCrash ? direction : 1) * scale;
     runSprite.scale.y = scale;
     const tilt = useCrash ? crashPoses[crashType].tilts[frame] : 0;
-    const baseline = (useCrash && crashPoses[crashType].baselines?.[frame]) || 0.95;
+    const baseline = pose === 'run' ? runningBaselines[frame] :
+      (useCrash && crashPoses[crashType].baselines?.[frame]) || 0.95;
     const footAnchor = runSize * (baseline - 0.5) * scale;
     runSprite.rotation.x = tilt;
     runSprite.position.y = Math.cos(tilt) * footAnchor;
@@ -200,7 +235,27 @@ export function createPlayerMesh() {
     return Math.max(0, -Math.sin(settings.tilts[frame])) * runSize * settings.heights[frame] * (settings.scales?.[frame] ?? 1);
   }
 
+  function refreshOutfit() {
+    const { shirt, pants } = getRunnerOutfit();
+    const shirtColor = RUNNER_WARDROBE.shirt[shirt].color;
+    const pantsColor = RUNNER_WARDROBE.pants[pants].color;
+    for (const [key, selected] of [['shirt', shirtColor], ['pants', pantsColor]]) {
+      const color = new THREE.Color(selected ?? 0);
+      outfitColors[key].value.set(color.r, color.g, color.b, Number(selected !== null));
+    }
+    body.material.color.setHex(shirtColor ?? RUNNER_THEME.player.body);
+    legs.material.color.setHex(pantsColor ?? RUNNER_THEME.player.pants);
+  }
+
+  function updateContactShadow() {
+    const height = Math.max(0, root.position.y);
+    contactShadow.position.y = 0.013 - height;
+    const spread = 1 + height * 0.32;
+    contactShadow.scale.set(spread, spread, 1);
+    contactShadow.material.opacity = 1 / (1 + height * 2.6);
+  }
+
   setFrame(0);
-  return { root, rig, setFrame };
+  return { root, rig, setFrame, refreshOutfit, updateContactShadow };
 }
 
