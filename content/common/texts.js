@@ -14,8 +14,8 @@ export const COMMON_TEXTS = {
   },
 
   home: {
-    runnerButton: 'Endless Runner',
-    coachingButton: 'Coaching contraction'
+    runnerButton: 'Course Rééducative',
+    coachingButton: 'Rééducation Statique'
   }
 };
 

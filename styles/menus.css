@@ -23,7 +23,10 @@
   box-sizing: border-box;
   overflow: auto;
   padding: clamp(12px, 3vw, 32px) clamp(12px, 4vw, 48px) 72px;
-  background: url('../assets/art/home-bg.jpeg') center / cover no-repeat, var(--menu-surface);
+  --image-width: max(100vw, 177.58vh);
+  --image-height: max(100vh, 56.31vw);
+  --scene-shift: calc((var(--image-width) - 100vw) * .025);
+  background: url('../assets/art/home-bg.jpeg') 47.5% center / cover no-repeat, var(--menu-surface);
   color: var(--text-dark);
 }
 
@@ -48,6 +51,51 @@ body:has(#home-screen:not([hidden])) .game-toolbar {
   max-width: 36rem;
   margin: clamp(24px, 8vh, 90px) auto 0;
   text-align: center;
+}
+
+#home-device-btn {
+  --device-width: max(8rem, calc(var(--image-width) * .154));
+  position: absolute;
+  z-index: 1;
+  left: max(calc(var(--device-width) * .5 + 8px), calc(50% + var(--scene-shift) - var(--image-width) * .35));
+  top: calc(50% + var(--image-height) * .128);
+  translate: -50% 0;
+  width: var(--device-width);
+  min-height: 44px;
+  aspect-ratio: 16 / 9;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  background: url('../assets/art/home-device-drape.png') center / contain no-repeat;
+  color: #243937;
+  font: italic 900 clamp(1rem, calc(var(--image-height) * .029), 2rem)/.98 "Eastman", var(--font-main);
+  filter: saturate(.72) brightness(.85) contrast(.96);
+}
+
+@media (min-aspect-ratio: 8/5) and (min-width: 54rem) {
+  /* Cut the drape along the foreground tree silhouette. */
+  #home-device-btn {
+    --device-width: calc(var(--image-width) * .17);
+    left: calc(50% + var(--scene-shift) - var(--image-width) * .358);
+    clip-path: polygon(21% 0, 100% 0, 100% 100%, 18% 100%, 15% 72%, 14% 44%, 17% 22%);
+  }
+}
+
+#home-device-btn span {
+  width: 66%;
+  margin-top: 9%;
+  transform: translateX(5%) rotate(-9deg) skewX(-4deg);
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+
+#home-device-btn:is(:hover, :focus-visible) {
+  filter: saturate(.72) brightness(.93) contrast(.96);
+}
+
+#home-device-btn:active {
+  filter: saturate(.72) brightness(.79) contrast(.96);
 }
 
 .choice-grid {
@@ -80,83 +128,266 @@ body:has(#home-screen:not([hidden])) .game-toolbar {
   background: #803225;
 }
 
-@media (hover: hover) and (pointer: fine) and (min-width: 48rem) and (min-aspect-ratio: 5/4) {
-  .home-mode-picker {
-    /* Size and position the hit area against the centered, cover-sized 3342 × 1882 image. */
-    --image-width: max(100vw, 177.58vh);
-    --image-height: max(100vh, 56.31vw);
+/* The banner ends meet the ropes at the inner edges of the red flags. */
+#home-screen #runner-btn {
+  position: absolute;
+  left: calc(50% + var(--scene-shift) - var(--image-width) * .025);
+  top: calc(50% - var(--image-height) * .051);
+  translate: -50% 0;
+  width: calc(var(--image-width) * .114);
+  min-height: 44px;
+  aspect-ratio: auto;
+  padding: 0;
+  display: grid;
+  align-content: start;
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 2px rgb(39 66 51 / 32%));
+}
+
+#runner-btn::before,
+#runner-btn::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--image-height) * .008);
+  height: max(2px, calc(var(--image-height) * .0036));
+  border-radius: 1em;
+  background: linear-gradient(#c0a781, #887457);
+  pointer-events: none;
+}
+
+#runner-btn::before {
+  right: 96%;
+  width: 26%;
+  transform-origin: right center;
+  rotate: 38deg;
+}
+
+#runner-btn::after {
+  left: 96%;
+  width: 31%;
+  transform-origin: left center;
+  rotate: -49deg;
+}
+
+#home-screen #runner-btn > span {
+  display: grid;
+  place-items: center;
+  min-height: 28px;
+  padding: .55em .45em .65em;
+  clip-path: polygon(0 0, 24% 6%, 50% 9%, 76% 6%, 100% 0, 97% 80%, 78% 95%, 50% 100%, 22% 95%, 3% 80%);
+  color: #f0d5aa;
+  font: 750 max(.875rem, calc(var(--image-height) * .02))/1.1 "Eastman", var(--font-main);
+  text-shadow: 0 1px rgb(89 56 45 / 42%);
+  background:
+    radial-gradient(circle at 4% calc(var(--image-height) * .01), #8a7053 0 1px, #b29771 2px, transparent 3px),
+    radial-gradient(circle at 96% calc(var(--image-height) * .01), #8a7053 0 1px, #b29771 2px, transparent 3px),
+    linear-gradient(166deg, rgb(81 67 61 / 28%), transparent 22% 68%, rgb(84 81 66 / 21%)),
+    linear-gradient(106deg, #a06150, #b17460 22%, #a96a57 51%, #ae705e 74%, #925c51);
+  transition: filter .2s;
+}
+
+.runner-title-curve {
+  display: inline-flex;
+  white-space: nowrap;
+}
+
+.runner-title-curve > span {
+  display: inline-block;
+  transform: translateY(var(--letter-drop)) rotate(var(--letter-angle));
+}
+
+#home-screen #runner-btn:is(:hover, :focus-visible) > span {
+  filter: brightness(1.13);
+}
+
+.home-trail-runner {
+  --sprite-size: calc(var(--image-height) * .18);
+  position: absolute;
+  /* Plant the feet on the grass in front of the crates. */
+  left: calc(50% + var(--scene-shift) - var(--image-width) * .133);
+  top: calc(50% + var(--image-height) * .216);
+  width: var(--sprite-size);
+  pointer-events: none;
+}
+
+.home-trail-runner::before,
+.home-trail-runner::after,
+.home-trail-runner > span {
+  position: absolute;
+  left: 0;
+}
+
+.home-trail-runner::before,
+.home-trail-runner > span {
+  z-index: 1;
+  width: 100%;
+  aspect-ratio: 1;
+  background: no-repeat 0 0 / 200% 200%;
+  filter: sepia(.29) saturate(.91) brightness(1.14) contrast(.94);
+}
+
+.home-trail-runner::before {
+  content: '';
+  visibility: hidden;
+  translate: -50% -94%;
+  background-image: url('../assets/art/home-runner-teal.png');
+}
+
+.home-trail-runner > span {
+  width: 94%;
+  translate: -53% -98%;
+  background-image: url('../assets/art/home-runner-warmup.png');
+}
+
+.home-trail-runner::after {
+  content: '';
+  width: 53%;
+  height: calc(var(--sprite-size) * .1);
+  translate: -43% -43%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(74 59 34 / 43%), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-trail-runner::before {
+    animation: home-trail-run-phase 14s step-end infinite,
+      home-trail-stride .7s step-end infinite,
+      home-trail-bounce .34s ease-in-out infinite;
   }
 
-  .home-mode-picker .choice-card {
-    position: absolute;
-    display: grid;
-    place-items: center;
-    aspect-ratio: auto;
-    padding: 12px;
-    background: transparent;
-    box-shadow: none;
+  .home-trail-runner > span {
+    animation: home-trail-warmup-phase 14s step-end infinite;
+  }
+}
+
+@keyframes home-trail-run-phase {
+  0% { visibility: visible; }
+  50%, 100% { visibility: hidden; }
+}
+
+/* 7–9 s rest, 9–12 s high knees, 12–14 s rest. */
+@keyframes home-trail-warmup-phase {
+  0% { visibility: hidden; }
+  50% { visibility: visible; background-position: 0 0; }
+  64.285714%, 67.857143%, 71.428571%, 75%, 78.571429%, 82.142857% {
+    background-position: 0 100%;
+  }
+  66.071429%, 73.214286%, 80.357143% { background-position: 100% 0; }
+  69.642857%, 76.785714%, 83.928571% { background-position: 100% 100%; }
+  85.714286%, 100% { background-position: 0 0; }
+}
+
+@keyframes home-trail-stride {
+  0% { background-position: 0 0; }
+  25% { background-position: 100% 0; }
+  50% { background-position: 0 100%; }
+  75% { background-position: 100% 100%; }
+}
+
+@keyframes home-trail-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(calc(var(--sprite-size) * -.018)); }
+}
+
+.home-mode-picker .choice-grid {
+  grid-template-columns: 1fr;
+}
+
+#home-screen #coaching-btn {
+  position: absolute;
+  bottom: 72px;
+  left: 50%;
+  translate: -50% 0;
+  aspect-ratio: auto;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#coaching-btn > span {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-content: center;
+  width: clamp(7rem, calc(var(--image-width) * .12), 16rem);
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: .6em 1.05em .65em;
+  clip-path: polygon(0 8%, 34% 3%, 71% 5%, 99% 0, 97% 47%, 100% 53%, 98% 93%, 62% 98%, 30% 95%, 1% 100%, 3% 53%);
+  color: #493120;
+  font: 800 max(.875rem, calc(var(--image-height) * .022))/1.06 "Eastman", var(--font-main);
+  text-shadow: 0 1px rgb(243 188 121 / 46%);
+  background:
+    radial-gradient(ellipse at 46% 26%, #654d3b 0 1px, transparent 2px),
+    radial-gradient(ellipse at 46% 76%, #654d3b 0 1px, transparent 2px),
+    linear-gradient(176deg, transparent 48%, #917559 50% 52%, #eab16f 53% 55%, transparent 56%),
+    linear-gradient(170deg, transparent 24%, rgb(101 77 59 / 14%) 25% 31%, transparent 32% 68%, rgb(248 213 132 / 24%) 69% 74%, transparent 75%),
+    linear-gradient(108deg, #eab16f, #dc985b 54%, #bf8f56);
+  box-shadow: inset 0 3px #f8d584, inset 0 -3px #917559;
+  rotate: -3deg;
+  transition: filter .2s;
+}
+
+.coaching-title {
+  transform: skewX(-5deg) rotate(-1deg);
+}
+
+#coaching-btn::after {
+  content: '';
+  position: absolute;
+  left: 46%;
+  top: 30%;
+  width: clamp(9px, calc(var(--image-height) * .022), 27px);
+  height: calc(70% + 44px);
+  translate: -50% 0;
+  background:
+    linear-gradient(110deg, transparent 64%, rgb(80 73 53 / 26%) 65% 69%, transparent 70%),
+    linear-gradient(91deg, #eab16f 0 24%, #cb8555 25% 74%, #68503a 75%);
+  clip-path: polygon(8% 0, 95% 0, 87% 97%, 42% 100%, 10% 98%, 15% 64%, 0 39%);
+  pointer-events: none;
+}
+
+#coaching-btn:is(:hover, :focus-visible) > span {
+  filter: brightness(1.12);
+}
+
+#home-screen :is(#runner-btn, #coaching-btn):focus-visible {
+  outline: 2px solid #ffe3a1;
+  outline-offset: 3px;
+}
+
+@media (min-aspect-ratio: 5/4) {
+  #home-screen #coaching-btn {
+    /* The sign stands in front of the tent. */
+    left: calc(50% + var(--scene-shift) + var(--image-width) * .207);
+    top: calc(50% + var(--image-height) * .052);
+    bottom: auto;
   }
 
-  #runner-btn {
-    inset: calc(50% + var(--image-height) * .04) calc(50% - var(--image-width) * .085) auto;
-    min-height: max(44px, calc(var(--image-height) * .12));
+  #coaching-btn::after {
+    top: calc(var(--image-height) * .02);
+    height: calc(var(--image-height) * .155);
   }
+}
 
-  #runner-btn::before {
-    content: '';
-    position: fixed;
-    --runner-start: translate(calc(var(--image-width) * .01), calc(var(--image-height) * .035)) scale(.72);
-    /* The far end of the path sits slightly left of the image center. */
-    left: calc(50% - var(--image-width) * .026);
-    top: calc(50% + var(--image-height) * .085);
-    width: calc(var(--image-height) * .105);
-    aspect-ratio: 1;
-    translate: -50% -95%;
-    transform-origin: 50% 95%;
-    transform: var(--runner-start);
-    background: url('../assets/art/runner-run.png') 0 0 / 200% 200% no-repeat;
-    pointer-events: none;
-  }
-
-  #runner-btn span {
-    align-self: end;
-    translate: 0 70%;
-  }
-
-  #coaching-btn {
-    left: calc(50% + var(--image-width) * .18);
-    right: 0;
-    top: max(0px, calc(50% - var(--image-height) * .26));
-    bottom: max(0px, calc(50% - var(--image-height) * .26));
-  }
-
+@media (min-aspect-ratio: 5/4) {
   #coaching-btn::before {
     content: '';
-    position: fixed;
+    position: absolute;
     /* Anchor the feet to the orange ring on the mat. */
-    left: calc(50% + var(--image-width) * .32);
-    top: calc(50% + var(--image-height) * .22);
+    left: calc(50% + var(--image-width) * .113);
+    top: calc(var(--image-height) * .168);
     width: calc(var(--image-height) * .205);
     aspect-ratio: 1;
     transform: translate(-50%, -97%);
     background:
-      url('../assets/art/coaching-squat.png') 0 0 / 200% 200% no-repeat,
+      var(--coaching-squat-atlas, url('../assets/art/coaching-lunge.png')) 0 0 / 200% 200% no-repeat,
       url('../assets/art/coaching-lunge.png') 200% 0 / 200% 200% no-repeat;
     pointer-events: none;
-  }
-
-  .home-mode-picker .choice-card span {
-    position: relative;
-    padding: .65em .85em;
-    border-radius: 8px;
-    background: var(--menu-bg);
-    color: var(--text-dark);
-    font-size: clamp(1rem, 2vw, 1.5rem);
-    opacity: 0;
-  }
-
-  .home-mode-picker .choice-card:is(:hover, :focus-visible) span {
-    opacity: 1;
   }
 
   #home-screen .home-mode-picker .choice-card:focus-visible {
@@ -164,41 +395,11 @@ body:has(#home-screen:not([hidden])) .game-toolbar {
   }
 }
 
-@media (hover: hover) and (pointer: fine) and (min-width: 48rem) and (min-aspect-ratio: 5/4)
-  and (prefers-reduced-motion: no-preference) {
+@media (min-aspect-ratio: 5/4) and (prefers-reduced-motion: no-preference) {
   #coaching-btn::before {
-    animation: coaching-exercises 4.8s step-end;
+    animation: coaching-exercises 4.8s step-end infinite;
   }
 
-  #coaching-btn:hover::before {
-    animation-iteration-count: infinite;
-  }
-
-  #runner-btn::before {
-    animation:
-      runner-stride .64s step-end infinite,
-      runner-recede 3.2s linear infinite;
-  }
-}
-
-@keyframes runner-stride {
-  0%, 100% { background-position: 0 0; }
-  25% { background-position: 100% 0; }
-  50% { background-position: 0 100%; }
-  75% { background-position: 100% 100%; }
-}
-
-@keyframes runner-recede {
-  from {
-    transform: var(--runner-start);
-    opacity: 0;
-    animation-timing-function: cubic-bezier(.23, 1, .32, 1);
-  }
-  12%, 68% { opacity: 1; }
-  92%, to {
-    transform: scale(.09);
-    opacity: 0;
-  }
 }
 
 @keyframes coaching-exercises {
