@@ -49,11 +49,6 @@ export function getRunnerTexture(surface) {
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.anisotropy = 4;
-  if (surface === 'grass') {
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(42, 2);
-  }
-
   textures.set(surface, texture);
   return texture;
 }

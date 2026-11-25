@@ -59,7 +59,7 @@ function createPalmFrondGeometry() {
 }
 
 function createCanopyGeometry() {
-  const geometry = new THREE.IcosahedronGeometry(1, 1);
+  const geometry = new THREE.IcosahedronGeometry(1, 2);
   const points = geometry.getAttribute('position');
   const shades = [];
   for (let index = 0; index < points.count; index++) {
@@ -72,7 +72,7 @@ function createCanopyGeometry() {
     shades.push(light, light, light);
   }
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(shades, 3));
-  geometry.computeVertexNormals();
+  // Keep the smooth normals of the original sphere across the canopy lobes.
   return geometry;
 }
 
@@ -87,18 +87,29 @@ export function createTrackSegments() {
   const crownHalfWidth = 2.9;
   const crownHalfDepth = 2.7;
   const { mortar, paving, grass, bark, leaves } = RUNNER_THEME.track;
+  const textureLoader = new THREE.TextureLoader();
   const material = color => new THREE.MeshLambertMaterial({ color });
   const mortarMaterial = material(mortar);
-  const grassMaterial = new THREE.MeshLambertMaterial({ color: grass, map: getRunnerTexture('grass') });
+  const grassUrl = new URL('../../../../assets/art/runner-grass.jpg', import.meta.url);
+  const grassTexture = textureLoader.load(grassUrl.href);
+  grassTexture.wrapS = grassTexture.wrapT = THREE.MirroredRepeatWrapping;
+  grassTexture.repeat.set(42, 2);
+  grassTexture.anisotropy = 8;
+  const grassMaterial = new THREE.MeshLambertMaterial({ color: grass, map: grassTexture });
   const barkMaterial = new THREE.MeshLambertMaterial({ color: bark, map: getRunnerTexture('bark') });
-  const canopyMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const instanceMaterial = material(0xffffff);
+  const canopyUrl = new URL('../../../../assets/art/runner-canopy.jpg', import.meta.url);
+  const canopyTexture = textureLoader.load(canopyUrl.href);
+  canopyTexture.wrapS = THREE.RepeatWrapping;
+  canopyTexture.wrapT = THREE.MirroredRepeatWrapping;
+  canopyTexture.repeat.set(2, 1.5);
+  canopyTexture.anisotropy = 4;
+  const canopyMaterial = new THREE.MeshLambertMaterial({ map: canopyTexture, vertexColors: true });
   const jointMaterial = material(0x849448);
   const tuftMaterial = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   const frondMaterial = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   const jungleLeaves = [0x416b3b, 0x66883f, 0x879c47, 0x577a48];
   const sandstoneUrl = new URL('../../../../assets/art/runner-sandstone.jpg', import.meta.url);
-  const sandstone = new THREE.TextureLoader().load(sandstoneUrl.href);
+  const sandstone = textureLoader.load(sandstoneUrl.href);
   sandstone.anisotropy = 4;
   const pavingMaterial = new THREE.MeshLambertMaterial({ map: sandstone });
 
@@ -116,7 +127,7 @@ export function createTrackSegments() {
   const trunkGeometry = new THREE.CylinderGeometry(0.16, 0.42, 1, 9, 4);
   const branchGeometry = new THREE.CylinderGeometry(0.07, 0.17, 1, 7);
   const canopyGeometry = createCanopyGeometry();
-  const crownGeometry = new THREE.IcosahedronGeometry(1, 0);
+  const rockGeometry = new THREE.IcosahedronGeometry(1, 0);
   const palmTrunkGeometry = new THREE.CylinderGeometry(0.13, 0.25, 1, 7);
   const frondGeometry = createPalmFrondGeometry();
   const transform = new THREE.Object3D();
@@ -208,16 +219,31 @@ export function createTrackSegments() {
       addInstance(crowns, tree * 3 + 2, x - side * 0.65, height + 1.15, z - 0.45,
         1.62, 1.39, 1.65, leaves[treeTint], index * 0.48);
     }
-    const verge = new THREE.InstancedMesh(crownGeometry, instanceMaterial, 12);
-    verge.receiveShadow = true;
+    const rocks = new THREE.InstancedMesh(rockGeometry, pavingMaterial, 4);
+    const bushes = new THREE.InstancedMesh(canopyGeometry, canopyMaterial, 16);
+    rocks.receiveShadow = true;
+    bushes.receiveShadow = true;
+    rocks.castShadow = true;
+    bushes.castShadow = true;
+    let rockIndex = 0;
+    let bushIndex = 0;
     for (let patch = 0; patch < 12; patch++) {
       const side = patch % 2 ? 1 : -1;
-      const rock = patch % 3 === 0;
       const size = 0.3 + ((index * 3 + patch * 7) % 7) * 0.07;
       const x = side * (trackWidth / 2 + 0.76 + ((index + patch * 5) % 11) * 0.24);
       const z = ((index * 7 + patch * 3) % 19) * 0.5 - 4.5;
-      addInstance(verge, patch, x, size * 0.25, z, size, size * (rock ? 0.64 : 0.45),
-        size * 0.78, rock ? 0x8c8970 : leaves[(index + patch) % leaves.length]);
+      const yaw = index * 0.9 + patch * 0.72;
+      if (patch % 3 === 0) {
+        const rockTint = [0xaaa99c, 0x94968c, 0xb2a085][(index + rockIndex) % 3];
+        addInstance(rocks, rockIndex++, x, size * 0.14, z,
+          size, size * (0.46 + patch % 5 * 0.055), size * 0.78, rockTint, yaw, side * 0.1);
+      } else {
+        const bushTint = jungleLeaves[(index + patch) % jungleLeaves.length];
+        addInstance(bushes, bushIndex++, x, size * 0.22, z,
+          size, size * 0.66, size * 0.78, bushTint, yaw);
+        addInstance(bushes, bushIndex++, x + side * size * 0.52, size * 0.12, z + size * 0.4,
+          size * 0.63, size * 0.5, size * 0.63, bushTint, yaw + 0.65);
+      }
     }
     const palm = new THREE.Mesh(palmTrunkGeometry, barkMaterial);
     const palmSide = index % 2 ? 1 : -1;
@@ -245,7 +271,7 @@ export function createTrackSegments() {
           jungleLeaves[(leaf + fern) % jungleLeaves.length], leaf * Math.PI * 2 / 5 + index * 0.53);
       }
     }
-    group.add(terrain, floor, tiles, trunks, branches, crowns, verge, tufts, palm, fronds);
+    group.add(terrain, floor, tiles, trunks, branches, crowns, rocks, bushes, tufts, palm, fronds);
 
     if (archIndex !== -1) {
       group.add(createRunnerArch(archIndex % 4, trackWidth));
