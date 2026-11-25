@@ -8,22 +8,32 @@ import { COMMON_TEXTS } from '../../../content/common/texts.js';
 
 export function setupFullscreenButton() {
   const btn = document.getElementById('fullscreen-btn');
+  const buttons = [btn];
+  for (const dialog of document.querySelectorAll('#home-credits-dialog, #coaching-muscle-dialog')) {
+    const control = btn.cloneNode(true);
+    control.removeAttribute('id');
+    control.classList.add('fullscreen-dialog-button');
+    dialog.append(control);
+    buttons.push(control);
+  }
 
   function setLabel(label) {
-    btn.setAttribute('aria-label', label);
-    btn.title = label;
+    for (const button of buttons) {
+      button.setAttribute('aria-label', label);
+      button.title = label;
+    }
   }
 
   function updateLabel() {
     const fullscreen = Boolean(document.fullscreenElement);
-    btn.toggleAttribute('data-fullscreen', fullscreen);
+    for (const button of buttons) button.toggleAttribute('data-fullscreen', fullscreen);
     setLabel(fullscreen
       ? COMMON_TEXTS.hud.fullscreenExit
       : COMMON_TEXTS.hud.fullscreenEnter);
   }
   updateLabel();
 
-  btn.addEventListener('click', async () => {
+  async function toggleFullscreen() {
     try {
       if (document.fullscreenElement) {
         await document.exitFullscreen();
@@ -33,7 +43,8 @@ export function setupFullscreenButton() {
     } catch {
       setLabel(COMMON_TEXTS.hud.fullscreenUnavailable);
     }
-  });
+  }
+  buttons.forEach(button => button.addEventListener('click', toggleFullscreen));
 
   document.addEventListener('fullscreenchange', updateLabel);
 }

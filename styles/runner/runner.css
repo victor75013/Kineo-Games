@@ -39,6 +39,8 @@
 }
 
 #runner-wardrobe {
+  position: fixed;
+  z-index: 2;
   box-sizing: border-box;
   inset: 0 clamp(16px, 4vw, 56px) 0 auto;
   width: min(23rem, calc(100% - 24px));

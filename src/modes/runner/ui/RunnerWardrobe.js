@@ -99,7 +99,8 @@ export function createRunnerWardrobe({ onChange, onAppearance, onStart, onConfir
     onStart();
   };
 
-  dialog.addEventListener('cancel', event => {
+  dialog.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
     event.preventDefault();
     if (!panel.hidden) {
       returnToEntry();
@@ -112,7 +113,8 @@ export function createRunnerWardrobe({ onChange, onAppearance, onStart, onConfir
   return {
     show() {
       setAppearance(false);
-      dialog.showModal();
+      dialog.show();
+      playButton.focus();
       // Play menu music when wardrobe opens (if not already playing)
       // We'll dispatch a custom event that the runner mode can listen to
       window.dispatchEvent(new CustomEvent('runner-wardrobe-show'));

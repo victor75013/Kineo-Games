@@ -87,7 +87,19 @@ button:hover { background: var(--accent-hover); }
 .fullscreen-icon i:nth-child(3) { --corner-angle: -90deg; }
 .fullscreen-icon i:nth-child(4) { --corner-angle: 180deg; }
 
-#fullscreen-btn[data-fullscreen] { --fullscreen-angle: 180deg; }
+button[data-fullscreen] { --fullscreen-angle: 180deg; }
+
+:is(#home-credits-dialog, #coaching-muscle-dialog) .fullscreen-dialog-button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text-dark);
+}
 
 #home-credits-btn {
   background: var(--menu-bg);

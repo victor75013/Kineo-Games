@@ -44,8 +44,7 @@
 
 #home-screen.runner-intro .home-header,
 #home-screen.runner-intro .choice-card span,
-#home-screen.runner-intro #coaching-btn::before,
-body:has(#home-screen.runner-intro) .game-toolbar {
+#home-screen.runner-intro #coaching-btn::before {
   visibility: hidden;
 }
 
