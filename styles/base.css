@@ -52,11 +52,13 @@ button:hover { background: var(--accent-hover); }
   pointer-events: auto;
 }
 
-#fullscreen-btn {
+#fullscreen-btn,
+#home-credits-btn {
   background: var(--menu-bg);
 }
 
-#fullscreen-btn:hover {
+#fullscreen-btn:hover,
+#home-credits-btn:hover {
   background: var(--text-light);
 }
 

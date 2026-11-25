@@ -15,7 +15,6 @@ export const COMMON_TEXTS = {
   },
 
   home: {
-    modeTitle: 'Choix du mode',
     runnerButton: 'Endless Runner',
     coachingButton: 'Coaching contraction'
   }

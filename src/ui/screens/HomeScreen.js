@@ -16,9 +16,8 @@ export function createHomeScreen() {
   const hudElement = document.getElementById('hud');
 
   document.getElementById('home-title').textContent = COMMON_TEXTS.pageTitle;
-  document.getElementById('home-mode-title').textContent = COMMON_TEXTS.home.modeTitle;
-  runnerButton.textContent = COMMON_TEXTS.home.runnerButton;
-  coachingButton.textContent = COMMON_TEXTS.home.coachingButton;
+  runnerButton.querySelector('span').textContent = COMMON_TEXTS.home.runnerButton;
+  coachingButton.querySelector('span').textContent = COMMON_TEXTS.home.coachingButton;
   document.getElementById('home-credits-btn').onclick = () => creditsDialog.showModal();
 
   return {

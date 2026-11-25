@@ -8,14 +8,14 @@ import * as THREE from '../../../core/three.js';
 
 export const RUNNER_LIGHTS_CONFIG = {
   hemisphere: {
-    sky: 0xffffff,
-    ground: 0x445566,
+    sky: 0xd6f2e9,
+    ground: 0x6b704b,
     intensity: 0.9
   },
   directional: {
-    color: 0xffffff,
-    intensity: 0.8,
-    position: [5, 10, 5]
+    color: 0xffe4ac,
+    intensity: 1,
+    position: [-5, 10, 5]
   }
 };
 

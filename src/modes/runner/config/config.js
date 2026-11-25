@@ -24,8 +24,6 @@ export const RUNNER_CONFIG = {
   segmentCount: 14,
   trackWidth: 8,
   trackHeight: 0.4,
-  linePositionsX: [-1.25, 1.25],
-  pillarPositionsX: [-5.5, 5.5],
 
   // Obstacles
   spawnDistanceMin: 14,

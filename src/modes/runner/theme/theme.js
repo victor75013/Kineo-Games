@@ -5,31 +5,36 @@
 -------------------------------------------------- */
 
 export const RUNNER_THEME = {
-  background: 0x8ec9ff,
+  background: 0x91d5cd,
 
   fog: {
-    color: 0x8ec9ff,
-    near: 30,
+    color: 0x91d5cd,
+    near: 24,
     far: 110
   },
 
   track: {
-    floorA: 0x555a66,
-    floorB: 0x484d58,
-    line: 0xdddddd,
-    pillar: 0x8a7a68
+    mortar: 0x75634d,
+    paving: [0xd9aa74, 0xe5bc84, 0xc79765, 0xdbc394],
+    grass: 0x7c973d,
+    bark: 0x66513a,
+    leaves: [0x376744, 0x588347, 0x7e9c4a, 0xa1b553],
+    arch: 0x788678
   },
 
   player: {
-    body: 0x2ecc71,
-    head: 0xffe0b2
+    body: 0xb48138,
+    pants: 0x28494b,
+    head: 0xdca775,
+    hair: 0x503827
   },
 
   obstacles: {
-    low: 0xe53935,
-    high: 0xff7043,
-    block: 0xb71c1c,
-    post: 0x666666
+    low: 0x99502d,
+    high: 0xba6336,
+    block: 0x8b5739,
+    post: 0x533c2b,
+    stripe: 0xf2d5a5
   }
 };
 
