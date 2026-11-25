@@ -27,7 +27,7 @@ export const AUDIO_MANIFEST = {
 
   // === EFFETS SONORES UI ===
   'sfx:ui:click': {
-    url: './assets/audio/sfx/ui/click.mp3',
+    url: './assets/audio/sfx/ui/click.wav',
     type: 'sfx',
     defaultVolume: 0.6
   },
