@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": [],
+    "allowJs": false,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true
+  },
+  "include": [
+    "src/shared/config/schema.ts",
+    "src/shared/errors/ble-errors.ts",
+    "src/shared/types/connection.ts",
+    "src/shared/utils/buffer.ts",
+    "src/shared/utils/event-emitter.ts",
+    "src/shared/utils/retry.ts",
+    "src/shared/types/ble.ts",
+    "src/shared/types/imu.ts",
+    "src/features/ble/model/connection-fsm.ts"
+  ]
+}
