@@ -15,7 +15,7 @@ import { createRunnerWardrobe } from './modes/runner/ui/RunnerWardrobe.js';
 import { createCoachingMode } from './modes/coaching/bootstrap.js';
 
 // Initialisation du rendu Three.js
-const { scene, camera, renderer } = createRenderer();
+const { scene, camera, renderer, adjustRenderScale, updateShadowCadence } = createRenderer();
 
 // Initialisation des boutons globaux et écrans
 setupFullscreenButton();
@@ -79,5 +79,7 @@ startEngineLoop({
   renderer,
   scene,
   camera,
+  adjustRenderScale,
+  updateShadowCadence,
   getActiveMode: () => activeMode
 });

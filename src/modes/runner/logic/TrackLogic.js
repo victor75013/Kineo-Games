@@ -31,6 +31,11 @@ export function createTrackLogic(scene) {
     setVisible(visible) {
       segments.forEach(segment => { segment.visible = visible; });
     },
+    cullBehindFog(cameraZ, fogFar) {
+      // Allow for tilted camera depth and scenery extending past a section's center.
+      const cutoff = cameraZ - fogFar - 2 * RUNNER_CONFIG.segmentLength;
+      for (const segment of segments) segment.visible = segment.position.z >= cutoff;
+    },
 
     update(distance, dt) {
       segments.forEach(segment => {

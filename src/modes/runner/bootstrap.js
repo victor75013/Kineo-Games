@@ -147,6 +147,7 @@ export function createRunnerMode({ scene, camera, onHome }) {
       }
       player.updateContactShadow(platforms.getGroundHeight(player.object.position.z, player.object.position.x), dt);
       weather.update(dt, camera.position);
+      if (runnerGame.isPlaying() && scene.fog) track.cullBehindFog(camera.position.z, scene.fog.far);
     }
   }
 

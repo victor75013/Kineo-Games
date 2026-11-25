@@ -6,19 +6,29 @@
 
 import * as THREE from './three.js';
 
-export function startEngineLoop({ renderer, scene, camera, getActiveMode }) {
+export function startEngineLoop({ renderer, scene, camera, getActiveMode, adjustRenderScale, updateShadowCadence }) {
   const clock = new THREE.Clock();
+  let needsRender = true;
+  let previousMode = null;
 
   function loop() {
     requestAnimationFrame(loop);
-    const dt = Math.min(clock.getDelta(), 0.05);
+    const frameTime = clock.getDelta();
 
     const activeMode = getActiveMode();
     if (activeMode && activeMode.update) {
-      activeMode.update(dt);
+      activeMode.update(Math.min(frameTime, 0.05));
     }
 
-    renderer.render(scene, camera);
+    if (activeMode || needsRender) {
+      updateShadowCadence(activeMode?.isPlaying?.());
+      renderer.render(scene, camera);
+    }
+    if (activeMode && activeMode === previousMode && !document.hidden) {
+      adjustRenderScale(Math.min(frameTime, 0.25));
+    }
+    needsRender = Boolean(activeMode);
+    previousMode = activeMode;
   }
 
   loop();
