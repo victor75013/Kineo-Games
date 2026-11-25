@@ -9,7 +9,7 @@ import { createTrackSegments } from '../entities/TrackMesh.js';
 import { createRunnerFires } from '../entities/RunnerFires.js';
 
 export function createTrackLogic(scene) {
-  const segments = createTrackSegments();
+  const { segments, setSnow } = createTrackSegments();
   const fires = createRunnerFires(scene, segments, RUNNER_CONFIG.trackWidth / 2);
   const animatedScenery = segments.flatMap(segment =>
     segment.children.filter(child => child.userData.updateScenery).map(child => ({
@@ -25,6 +25,7 @@ export function createTrackLogic(scene) {
   });
 
   return {
+    setSnow,
     setNight: fires.setEnabled,
     updateFires: fires.update,
     setVisible(visible) {

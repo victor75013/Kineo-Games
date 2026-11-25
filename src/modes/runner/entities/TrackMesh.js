@@ -113,6 +113,20 @@ export function createTrackSegments() {
   canopyTexture.repeat.set(2, 1.5);
   canopyTexture.anisotropy = 4;
   const canopyMaterial = new THREE.MeshLambertMaterial({ map: canopyTexture, vertexColors: true });
+  const snowCover = { value: 0 };
+  canopyMaterial.onBeforeCompile = shader => {
+    shader.uniforms.snowCover = snowCover;
+    shader.vertexShader = 'varying float runnerCanopyHeight;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nrunnerCanopyHeight = position.y;'
+    );
+    shader.fragmentShader = 'varying float runnerCanopyHeight;\nuniform float snowCover;\n' +
+      shader.fragmentShader.replace('#include <color_fragment>', `
+        #include <color_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.89, 0.93, 0.96),
+          snowCover * smoothstep(0.12, 0.74, runnerCanopyHeight));
+      `);
+  };
   const tuftMaterial = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   const frondMaterial = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   const jungleLeaves = [0x416b3b, 0x66883f, 0x879c47, 0x577a48];
@@ -174,7 +188,7 @@ export function createTrackSegments() {
     return x;
   }
 
-  return Array.from({ length: segmentCount }, (_, index) => {
+  const segments = Array.from({ length: segmentCount }, (_, index) => {
     const archIndex = archSegments.indexOf(index);
     const group = new THREE.Group();
     group.position.z = segmentLength - index * segmentLength;
@@ -317,4 +331,11 @@ export function createTrackSegments() {
 
     return group;
   });
+  return {
+    segments,
+    setSnow(enabled) {
+      grassMaterial.color.setHex(enabled ? 0xe4e9ed : grass);
+      snowCover.value = Number(enabled);
+    }
+  };
 }

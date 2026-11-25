@@ -26,8 +26,69 @@ const weatherOptions = [
       directional: { color: 0xa9c7f4, intensity: 0.44, position: [14, 25, -28] }
     },
     night: true
+  },
+  {
+    sky: 'runner-horizon-snow.jpg',
+    snow: true,
+    background: 0xa6bdce,
+    fog: { color: 0xa8bdce, near: 19, far: 88 },
+    lighting: {
+      hemisphere: { sky: 0xe3edf5, ground: 0xa1b6c3, intensity: 0.88 },
+      directional: { color: 0xd6e5ff, intensity: 0.38, shadows: false }
+    }
   }
 ];
+
+function createSnowfall(scene) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 32;
+  const context = canvas.getContext('2d');
+  const gradient = context.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gradient.addColorStop(0, '#fff');
+  gradient.addColorStop(0.58, '#fff');
+  gradient.addColorStop(1, 'rgba(255,255,255,0)');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 32, 32);
+
+  const flakeCount = 420;
+  const flakes = Array.from({ length: flakeCount }, () => ({
+    x: Math.random() * 30 - 15,
+    y: Math.random() * 14,
+    z: Math.random() * 38 - 32,
+    speed: 0.7 + Math.random() * 1.1,
+    phase: Math.random() * Math.PI * 2
+  }));
+  const positions = new THREE.BufferAttribute(new Float32Array(flakeCount * 3), 3);
+  positions.setUsage(THREE.DynamicDrawUsage);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', positions);
+  const snow = new THREE.Points(geometry, new THREE.PointsMaterial({
+    map: new THREE.CanvasTexture(canvas), color: 0xf6fbff, size: 0.14,
+    transparent: true, opacity: 0.86, depthWrite: false
+  }));
+  snow.visible = false;
+  snow.frustumCulled = false;
+  scene.add(snow);
+  let time = 0;
+
+  return {
+    setVisible(visible) { snow.visible = visible; },
+    update(dt, cameraPosition) {
+      if (!snow.visible) return;
+      time += dt;
+      snow.position.set(cameraPosition.x, 0, cameraPosition.z);
+      flakes.forEach((flake, index) => {
+        flake.y -= flake.speed * dt;
+        if (flake.y < 0) {
+          flake.y += 14;
+          flake.z = (flake.z + 32 + 12.3) % 38 - 32;
+        }
+        positions.setXYZ(index, flake.x + Math.sin(time * 0.85 + flake.phase) * 0.55, flake.y, flake.z);
+      });
+      positions.needsUpdate = true;
+    }
+  };
+}
 
 function createRain(scene) {
   const width = 28;
@@ -74,6 +135,7 @@ function createRain(scene) {
 
 export function createRunnerWeather(scene, lights, track) {
   const rain = createRain(scene);
+  const snow = createSnowfall(scene);
   const moonSky = new THREE.Mesh(
     new THREE.SphereGeometry(150, 48, 24),
     new THREE.MeshBasicMaterial({
@@ -119,15 +181,20 @@ export function createRunnerWeather(scene, lights, track) {
       showSky();
       track.setNight(Boolean(active.night));
       rain.setVisible(raining);
+      track.setSnow(Boolean(active.snow));
+      snow.setVisible(Boolean(active.snow));
     },
     hide() {
       active = undefined;
       moonSky.visible = false;
       track.setNight(false);
       rain.setVisible(false);
+      track.setSnow(false);
+      snow.setVisible(false);
     },
     update(dt, cameraPosition) {
       rain.update(dt, cameraPosition);
+      snow.update(dt, cameraPosition);
       if (active?.night) {
         moonSky.position.copy(cameraPosition);
         track.updateFires(dt, cameraPosition.z);
