@@ -1,0 +1,11 @@
+/* Couleurs générales de l'interface (menus, boutons). Modifier ici pour changer la DA 2D globale. */
+:root {
+  --page-bg: #111;
+  --text-light: #fff;
+  --menu-bg: #e8d5b5;
+  --menu-surface: radial-gradient(ellipse at 50% 12%, #f8ecd7, var(--menu-bg) 75%);
+  --text-dark: #2f261c;
+  --accent: #ff5533;
+  --accent-hover: #ff6e50;
+  --font-main: system-ui, sans-serif;
+}

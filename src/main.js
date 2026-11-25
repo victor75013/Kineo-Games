@@ -1,48 +1,69 @@
-import { createScene } from './scene.js';
-import { createTrack } from './track.js';
-import { createPlayer } from './player.js';
-import { createObstacles } from './obstacles.js';
-import { createHud } from './hud.js';
-import { createGame } from './game.js';
-import { registerInput } from './input.js';
-import { startLoop } from './loop.js';
-import { createCoachingMode } from './coaching.js';
-import { registerCoachingInput } from './coachingInput.js';
+/* --------------------------------------------------
+   Fichier : src/main.js
+   Rôle    : Point d'entrée & assembleur immutable.
+             Sélectionne et orchestre les modes sans jamais contenir de logique de jeu,
+             ni couleur, ni texte, ni dimension.
+   Qui le modifie : Architecte / Intégrateur Système
+-------------------------------------------------- */
 
-const { scene, camera, renderer, showRunnerBackground, showCoachingBackground } = createScene();
-const track = createTrack(scene);
-const player = createPlayer(scene);
-const obstacles = createObstacles(scene);
-const hud = createHud();
-const game = createGame({ track, player, obstacles, hud });
-const coaching = createCoachingMode(scene, hud, () => {
-  coaching.resetVisual();
-  showRunnerBackground();
-  game.home(startCoaching);
-});
+import { createRenderer } from './core/renderer.js';
+import { startEngineLoop } from './core/loop.js';
+import { createHomeScreen } from './ui/screens/HomeScreen.js';
+import { setupFullscreenButton } from './ui/screens/FullscreenButton.js';
+import { createRunnerMode } from './modes/runner/bootstrap.js';
+import { createCoachingMode } from './modes/coaching/bootstrap.js';
 
-function startRunner() {
-  coaching.resetVisual();
-  showRunnerBackground();
-  game.start();
+// Initialisation du rendu Three.js
+const { scene, camera, renderer } = createRenderer();
+
+// Initialisation des boutons globaux et écrans
+setupFullscreenButton();
+const homeScreen = createHomeScreen();
+
+let activeMode = null;
+
+function returnHome() {
+  if (activeMode && activeMode.stop) {
+    activeMode.stop();
+  }
+  activeMode = null;
+  scene.background = null;
+  scene.fog = null;
+
+  homeScreen.show({
+    onRunnerStart: () => {
+      homeScreen.hide();
+      activeMode = runner;
+      runner.start();
+    },
+    onCoachingStart: () => {
+      homeScreen.hide();
+      activeMode = coaching;
+      coaching.start();
+    }
+  });
 }
 
-function startCoaching() {
-  coaching.resetVisual();
-  game.home(startCoaching);
-  showCoachingBackground();
-  coaching.start();
-}
-
-game.home(startCoaching);
-hud.onPause(game.pause);
-registerInput({
-  onStart: startRunner,
-  onLeft: player.moveLeft,
-  onRight: player.moveRight,
-  onJump: player.jump,
-  onSlide: player.slide,
-  isPlaying: game.isPlaying
+// Initialisation des modes indépendants
+const runner = createRunnerMode({
+  scene,
+  camera,
+  onHome: returnHome
 });
-registerCoachingInput(coaching);
-startLoop({ game, coaching, scene, camera, renderer, player });
+
+const coaching = createCoachingMode({
+  scene,
+  camera,
+  onHome: returnHome
+});
+
+// Par défaut au démarrage : on affiche l'écran d'accueil
+returnHome();
+
+// Démarrage de la boucle de rendu
+startEngineLoop({
+  renderer,
+  scene,
+  camera,
+  getActiveMode: () => activeMode
+});

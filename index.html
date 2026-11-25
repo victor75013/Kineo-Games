@@ -1,28 +1,90 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Endless Runner 3D</title>
-  <link rel="stylesheet" href="./styles.css">
+  <title>Kineo Games</title>
+  <link rel="stylesheet" href="./styles/theme.css">
+  <link rel="stylesheet" href="./styles/base.css">
+  <link rel="stylesheet" href="./styles/menus.css">
+  <link rel="stylesheet" href="./styles/runner/variables.css">
+  <link rel="stylesheet" href="./styles/runner/runner.css">
+  <link rel="stylesheet" href="./styles/coaching/variables.css">
+  <link rel="stylesheet" href="./styles/coaching/coaching.css">
 </head>
+
 <body>
-  <div id="hud">0 m</div>
-  <button id="fullscreen-btn" type="button">Plein écran</button>
-  <button id="pause-btn" type="button">Pause</button>
-  <div id="overlay">
-    <h1>CHOISIS TON MODE</h1>
-    <div class="mode-actions">
-      <button id="runner-btn" type="button">Endless Runner</button>
-      <button id="coaching-btn" type="button">Coaching contraction</button>
+  <header class="game-toolbar">
+    <div id="hud">0 m</div>
+    <div id="runner-gold" role="group" aria-label="Pièces d’or" hidden>
+      <span id="runner-gold-count">0</span>
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="./assets/art/runner-gold-icon.png">
+        <img src="./assets/art/runner-gold-icon.gif" width="28" height="28" alt="">
+      </picture>
     </div>
-  </div>
+    <div class="game-toolbar-actions">
+      <button id="pause-btn" type="button" aria-label="Pause" title="Pause">
+        <span class="pause-icon" aria-hidden="true"></span>
+      </button>
+      <button id="fullscreen-btn" type="button" aria-label="Plein écran" title="Plein écran">
+        <span class="fullscreen-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      </button>
+    </div>
+  </header>
+  <main id="home-screen" aria-label="Accueil">
+    <header class="home-header">
+      <button id="home-credits-btn" type="button" aria-haspopup="dialog">Crédits</button>
+    </header>
+    <section class="home-mode-picker" aria-label="Modes de jeu">
+      <button id="home-device-btn" type="button"><span>Connecter l’appareil</span></button>
+      <div class="home-trail-runner" aria-hidden="true"><span></span></div>
+      <div class="choice-grid">
+        <button id="runner-btn" class="choice-card" type="button"><span>Course Rééducative</span></button>
+        <button id="coaching-btn" class="choice-card" type="button"><span><span class="coaching-title">Rééducation Statique</span></span></button>
+      </div>
+    </section>
+    <dialog id="home-credits-dialog" aria-labelledby="home-credits-title">
+      <h2 id="home-credits-title">Crédits</h2>
+      <p>Contributions au jeu</p>
+      <ul>
+        <li>Marwan</li>
+        <li>victor75013</li>
+      </ul>
+      <p>
+        Modèles des muscles adaptés d’<a href="https://github.com/Charleeh/ecorche">Écorché (Charleeh)</a>
+        et de BodyParts3D, © The Database Center for Life Science.
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a>.
+      </p>
+      <form method="dialog">
+        <button type="submit">Fermer</button>
+      </form>
+    </dialog>
+  </main>
+  <div id="overlay"></div>
+  <dialog id="coaching-muscle-dialog" aria-labelledby="coaching-muscle-title">
+    <h2 id="coaching-muscle-title">Choisis ton muscle</h2>
+    <div class="choice-grid">
+      <button class="choice-card" type="button" data-muscle="quadriceps">
+        <canvas class="muscle-preview" width="256" height="256" aria-hidden="true" hidden></canvas>
+        <span>Quadriceps</span>
+      </button>
+      <button class="choice-card choice-card--warm" type="button" data-muscle="ischio-jambiers">
+        <canvas class="muscle-preview" width="256" height="256" aria-hidden="true" hidden></canvas>
+        <span>Ischio-jambiers</span>
+      </button>
+    </div>
+    <button id="coaching-muscle-cancel" type="button">Retour</button>
+  </dialog>
   <div id="coaching-ui" aria-live="polite">
-    <p id="coaching-reps">Répétition 1 / 10</p>
-    <h1 id="coaching-phase">Contracte !</h1>
-    <div id="coaching-gauge"><div id="coaching-gauge-fill"></div></div>
+    <p id="coaching-muscle"></p>
+    <h1 id="coaching-phase"></h1>
+    <p id="coaching-reps"></p>
+    <div id="coaching-gauge"></div>
     <button id="coaching-home-btn" type="button">Accueil</button>
   </div>
   <script type="module" src="./src/main.js"></script>
 </body>
+
 </html>

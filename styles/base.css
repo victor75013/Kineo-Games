@@ -1,0 +1,107 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--page-bg);
+  font-family: var(--font-main);
+  color: var(--text-light);
+}
+
+canvas { display: block; }
+
+button {
+  margin-top: 18px;
+  padding: 12px 28px;
+  font-size: 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--text-light);
+  cursor: pointer;
+}
+
+button:hover { background: var(--accent-hover); }
+
+.game-toolbar {
+  position: absolute;
+  inset: clamp(8px, 2vw, 20px) clamp(8px, 2vw, 20px) auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.game-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.game-toolbar-actions button {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: 600 clamp(13px, 2vw, 15px)/1.2 var(--font-main);
+  color: var(--text-dark);
+  pointer-events: auto;
+}
+
+.game-toolbar-actions :is(#pause-btn, #fullscreen-btn) {
+  width: 44px;
+  padding: 0;
+  background: transparent;
+  color: #fff;
+}
+
+.pause-icon {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 20px;
+  height: 24px;
+  border-inline: 6px solid currentColor;
+  vertical-align: middle;
+}
+
+.fullscreen-icon {
+  display: inline-grid;
+  grid-template-columns: repeat(2, 11px);
+  gap: 4px;
+  vertical-align: middle;
+}
+
+.fullscreen-icon i {
+  box-sizing: border-box;
+  height: 11px;
+  border-top: 3px solid currentColor;
+  border-left: 3px solid currentColor;
+  transform: rotate(calc(var(--corner-angle, 0deg) + var(--fullscreen-angle, 0deg)));
+}
+
+.fullscreen-icon i:nth-child(2) { --corner-angle: 90deg; }
+.fullscreen-icon i:nth-child(3) { --corner-angle: -90deg; }
+.fullscreen-icon i:nth-child(4) { --corner-angle: 180deg; }
+
+#fullscreen-btn[data-fullscreen] { --fullscreen-angle: 180deg; }
+
+#home-credits-btn {
+  background: var(--menu-bg);
+}
+
+#home-credits-btn:hover {
+  background: var(--text-light);
+}
+
+.game-toolbar-actions button:focus-visible {
+  outline: 2px solid var(--text-light);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--page-bg);
+}
+
+/* Évite un bouton vide visible avant l'application des textes (content/common/texts.js) */
+button:empty { visibility: hidden; }

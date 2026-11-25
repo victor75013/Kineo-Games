@@ -1,0 +1,8 @@
+/* Variables de couleurs de l'interface Coaching */
+:root {
+  --coaching-bg: #e8d5b5;
+  --coaching-text: #2f261c;
+  --coaching-gauge-bg: #f7ead5;
+  --coaching-gauge-fill: #d97745;
+}
+
