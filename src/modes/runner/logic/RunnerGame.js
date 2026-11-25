@@ -13,7 +13,22 @@ function easePhase(progress, start, end) {
   return t * t * (3 - 2 * t);
 }
 
-export function createRunnerGame({ track, player, obstacles, coins, platforms, eagle, hud, pauseScreen, gameOverScreen, onStart, onHome }) {
+export function createRunnerGame({
+  track,
+  player,
+  obstacles,
+  coins,
+  platforms,
+  eagle,
+  hud,
+  pauseScreen,
+  gameOverScreen,
+  onStart,
+  onPause,
+  onResume,
+  onGameOver,
+  onHome
+}) {
   let state = 'ready';
   let speed = RUNNER_CONFIG.speedStart;
   let time = 0;
@@ -56,6 +71,7 @@ export function createRunnerGame({ track, player, obstacles, coins, platforms, e
     if (state !== 'playing') return;
     state = 'paused';
     pauseButton.style.display = 'none';
+    onPause?.();
     pauseScreen.show({
       onResume: resume,
       onRestart: start,
@@ -68,11 +84,13 @@ export function createRunnerGame({ track, player, obstacles, coins, platforms, e
     state = 'playing';
     pauseScreen.hide();
     pauseButton.style.display = 'block';
+    onResume?.();
   }
 
   function gameOver() {
     state = 'over';
     pauseButton.style.display = 'none';
+    onGameOver?.();
     const score = Math.floor(distance);
     if (score > best) {
       best = score;

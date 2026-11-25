@@ -35,16 +35,20 @@ function returnHome() {
     onRunnerStart: async () => {
       if (activeMode) return;
       activeMode = runner;
+      runner.playMenu();
       await homeScreen.enterRunner(runner.preview);
       homeScreen.hide();
       runnerWardrobe.show();
     },
     onCoachingStart: () => {
+      runner.stopAudio();
       homeScreen.hide();
       activeMode = coaching;
       coaching.start();
     }
   });
+
+  runner.playMenu();
 }
 
 // Initialisation des modes indépendants

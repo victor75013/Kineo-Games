@@ -113,6 +113,9 @@ export function createRunnerWardrobe({ onChange, onAppearance, onStart, onConfir
     show() {
       setAppearance(false);
       dialog.showModal();
+      // Play menu music when wardrobe opens (if not already playing)
+      // We'll dispatch a custom event that the runner mode can listen to
+      window.dispatchEvent(new CustomEvent('runner-wardrobe-show'));
     }
   };
 }

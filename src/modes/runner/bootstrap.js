@@ -18,11 +18,11 @@ import { createHudRunner } from './ui/HudRunner.js';
 import { createPauseScreen } from './ui/PauseScreen.js';
 import { createGameOverScreen } from './ui/GameOverScreen.js';
 import { registerRunnerInput } from './input/RunnerInput.js';
+import { createAudioManager } from './audio/AudioManager.js';
 
 export function createRunnerMode({ scene, camera, onHome }) {
   let isModeActive = false;
   let isAppearancePreview = false;
-  let turnElapsed = null;
   let weatherPrepared = false;
 
   const runnerLights = setupRunnerLights(scene);
@@ -36,6 +36,7 @@ export function createRunnerMode({ scene, camera, onHome }) {
   const hud = createHudRunner();
   const pauseScreen = createPauseScreen();
   const gameOverScreen = createGameOverScreen();
+  const audio = createAudioManager();
 
   const runnerGame = createRunnerGame({
     track,
@@ -50,6 +51,16 @@ export function createRunnerMode({ scene, camera, onHome }) {
     onStart: () => {
       if (!weatherPrepared) weather.pick();
       weatherPrepared = false;
+      audio.playRun().catch(() => { });
+    },
+    onPause: () => {
+      audio.pause().catch(() => { });
+    },
+    onResume: () => {
+      audio.resume().catch(() => { });
+    },
+    onGameOver: () => {
+      audio.stop().catch(() => { });
     },
     onHome: () => {
       deactivate();
@@ -68,15 +79,21 @@ export function createRunnerMode({ scene, camera, onHome }) {
     onSlide: () => player.slide()
   });
 
+  // Play menu music when wardrobe opens
+  window.addEventListener('runner-wardrobe-show', () => {
+    if (isModeActive) {
+      audio.playMenu().catch(() => { });
+    }
+  });
+
   function activate() {
     isModeActive = true;
     runnerLights.enable();
+    audio.playMenu().catch(() => { });
   }
 
   function start() {
     isAppearancePreview = false;
-    turnElapsed = null;
-    runnerLights.setAppearanceFill(0);
     activate();
     runnerGame.start();
   }
@@ -84,10 +101,10 @@ export function createRunnerMode({ scene, camera, onHome }) {
   function deactivate() {
     isModeActive = false;
     isAppearancePreview = false;
-    turnElapsed = null;
     weatherPrepared = false;
     weather.hide();
     runnerLights.disable();
+    audio.stop().catch(() => { });
   }
 
   function stop() {
@@ -96,23 +113,13 @@ export function createRunnerMode({ scene, camera, onHome }) {
   }
 
   function update(dt) {
-    if (!isModeActive) return;
-
-    if (turnElapsed !== null) {
-      turnElapsed += dt;
-      const progress = Math.min(1, turnElapsed / 0.58);
-      const frame = progress < 0.14 ? 0 : progress < 0.35 ? 1 : progress < 0.67 ? 2 : 3;
-      player.showAppearance(frame);
-      updateRunnerAppearanceCamera(camera, progress);
-      runnerLights.setAppearanceFill(1 - progress);
-      if (progress === 1) start();
-    } else {
+    if (isModeActive) {
       runnerGame.update(dt);
+      player.updateContactShadow(platforms.getGroundHeight(player.object.position.z, player.object.position.x));
       if (isAppearancePreview) updateRunnerAppearanceCamera(camera);
       else updateRunnerCamera(camera, player.object.position.x);
+      weather.update(dt, camera.position);
     }
-    player.updateContactShadow(platforms.getGroundHeight(player.object.position.z, player.object.position.x), dt);
-    weather.update(dt, camera.position);
   }
 
   return {
@@ -125,27 +132,26 @@ export function createRunnerMode({ scene, camera, onHome }) {
       player.reset();
       player.setVisible(true);
       updateRunnerCamera(camera, player.object.position.x);
+      audio.playMenu().catch(() => { });
+    },
+    playMenu() {
+      audio.playMenu().catch(() => { });
+    },
+    stopAudio() {
+      audio.stop().catch(() => { });
     },
     refreshOutfit: player.refreshOutfit,
     setAppearancePreview(visible) {
       isAppearancePreview = visible;
-      runnerLights.setAppearanceFill(Number(visible));
-      if (visible) player.showAppearance(0);
-      else player.reset();
-    },
-    startFromAppearance() {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        start();
-        return;
-      }
-      isAppearancePreview = false;
-      turnElapsed = 0;
     },
     start,
     stop,
     update,
     isPlaying: () => runnerGame.isPlaying(),
-    isActive: () => isModeActive
+    isActive: () => isModeActive,
+    // Expose audio for external control if needed
+    setMuted: audio.setMuted,
+    getMuted: audio.getMuted
   };
 }
 
