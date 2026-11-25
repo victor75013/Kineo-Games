@@ -96,6 +96,13 @@ export function createRunnerMode({ scene, camera, onHome }) {
 
   return {
     activate,
+    preview() {
+      activate();
+      track.setVisible(true);
+      player.reset();
+      player.setVisible(true);
+      updateRunnerCamera(camera, player.object.position.x);
+    },
     start,
     stop,
     update,

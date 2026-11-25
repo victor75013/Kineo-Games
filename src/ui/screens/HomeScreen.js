@@ -29,6 +29,37 @@ export function createHomeScreen() {
       runnerButton.onclick = onRunnerStart;
       coachingButton.onclick = onCoachingStart;
     },
+    async enterRunner(onReveal) {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        onReveal();
+        return;
+      }
+
+      homeScreen.inert = true;
+      homeScreen.classList.add('runner-intro');
+      const approach = homeScreen.animate([
+        { transform: 'scale(1)', opacity: 1 },
+        { transform: 'scale(1.045)', opacity: 1 }
+      ], { duration: 240, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+      let reveal;
+      try {
+        await approach.finished;
+        onReveal();
+        reveal = homeScreen.animate([
+          { transform: 'scale(1.045)', opacity: 1, '--runner-reveal': '0%' },
+          { transform: 'scale(1.11)', opacity: 1, '--runner-reveal': '72%', offset: 0.67 },
+          { transform: 'scale(1.12)', opacity: 0, '--runner-reveal': '110%' }
+        ], { duration: 760, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+        approach.cancel();
+        await reveal.finished;
+      } finally {
+        homeScreen.hidden = true;
+        approach.cancel();
+        reveal?.cancel();
+        homeScreen.classList.remove('runner-intro');
+        homeScreen.inert = false;
+      }
+    },
     hide() {
       if (creditsDialog.open) creditsDialog.close();
       homeScreen.hidden = true;

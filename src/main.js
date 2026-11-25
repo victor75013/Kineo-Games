@@ -31,10 +31,12 @@ function returnHome() {
   scene.fog = null;
 
   homeScreen.show({
-    onRunnerStart: () => {
-      homeScreen.hide();
+    onRunnerStart: async () => {
+      if (activeMode) return;
       activeMode = runner;
-      runner.start();
+      runner.preview();
+      await homeScreen.enterRunner(runner.start);
+      homeScreen.hide();
     },
     onCoachingStart: () => {
       homeScreen.hide();

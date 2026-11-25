@@ -104,7 +104,6 @@ export function createTrackSegments() {
   canopyTexture.repeat.set(2, 1.5);
   canopyTexture.anisotropy = 4;
   const canopyMaterial = new THREE.MeshLambertMaterial({ map: canopyTexture, vertexColors: true });
-  const jointMaterial = material(0x849448);
   const tuftMaterial = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   const frondMaterial = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   const jungleLeaves = [0x416b3b, 0x66883f, 0x879c47, 0x577a48];
@@ -114,14 +113,24 @@ export function createTrackSegments() {
   const pavingMaterial = new THREE.MeshLambertMaterial({ map: sandstone });
 
   const floorGeometry = new THREE.BoxGeometry(trackWidth, trackHeight, segmentLength);
-  const grassGeometry = new THREE.PlaneGeometry(216, segmentLength);
+  const terrainWidth = 216;
+  const grassGeometry = new THREE.PlaneGeometry(terrainWidth, segmentLength);
   const tileGeometry = createFlagstoneGeometry();
   const tileRows = 10;
   const tileLength = segmentLength / tileRows;
   const joints = lanes.slice(1).map((lane, index) => (lanes[index] + lane) / 2);
   const laneEdges = [-trackWidth / 2, ...joints, trackWidth / 2];
-  const jointGeometry = new THREE.PlaneGeometry(0.105, segmentLength);
-  jointGeometry.rotateX(-Math.PI / 2);
+  const jointWidth = 0.105;
+  const jointGeometries = joints.map(joint => {
+    const geometry = new THREE.PlaneGeometry(jointWidth, segmentLength);
+    geometry.rotateX(-Math.PI / 2);
+    const uv = geometry.getAttribute('uv');
+    for (let index = 0; index < uv.count; index++) {
+      const x = joint + (uv.getX(index) - 0.5) * jointWidth;
+      uv.setX(index, 0.5 + x / terrainWidth);
+    }
+    return geometry;
+  });
   const tuftGeometry = createGrassTuftGeometry();
   const tuftsPerJoint = 7;
   const trunkGeometry = new THREE.CylinderGeometry(0.16, 0.42, 1, 9, 4);
@@ -172,7 +181,7 @@ export function createTrackSegments() {
     const tufts = new THREE.InstancedMesh(tuftGeometry, tuftMaterial, joints.length * tuftsPerJoint);
     tufts.receiveShadow = true;
     joints.forEach((joint, jointIndex) => {
-      const strip = new THREE.Mesh(jointGeometry, jointMaterial);
+      const strip = new THREE.Mesh(jointGeometries[jointIndex], grassMaterial);
       strip.position.set(joint, -0.028, 0);
       strip.receiveShadow = true;
       group.add(strip);
