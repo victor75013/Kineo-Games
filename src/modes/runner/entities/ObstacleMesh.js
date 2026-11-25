@@ -129,10 +129,12 @@ export function buildObstacleMesh(type, materials, variant = 0) {
     hitbox = { minY: highCfg.minY, maxY: highCfg.maxY, hz: highCfg.hz, hx: highCfg.hx };
   } else {
     const blockCfg = RUNNER_CONFIG.obstacles.block;
+    const topCrate = buildCrate(style, materials.post, 0, crateHeight * 1.5);
+    group.userData.topCrate = topCrate;
     group.add(
       buildCrate(style, materials.post, -crateWidth / 2, crateHeight / 2),
       buildCrate(style, materials.post, crateWidth / 2, crateHeight / 2),
-      buildCrate(style, materials.post, 0, crateHeight * 1.5)
+      topCrate
     );
     hitbox = { minY: blockCfg.minY, maxY: blockCfg.maxY, hz: blockCfg.hz, hx: blockCfg.hx };
   }

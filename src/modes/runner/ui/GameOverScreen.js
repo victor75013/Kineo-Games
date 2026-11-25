@@ -10,20 +10,21 @@ export function createGameOverScreen() {
   const overlay = document.getElementById('overlay');
 
   return {
-    show({ score, gold, bestScore, onRestart, onHome }) {
-      overlay.innerHTML = `<h1>${RUNNER_TEXTS.gameOver.title}</h1>
-        <p>${RUNNER_TEXTS.gameOver.score(score)}</p><p>${RUNNER_TEXTS.gameOver.record(bestScore)}</p>
-        <p>${RUNNER_TEXTS.gold(gold)}</p>
-        <div class="overlay-actions">
-          <button id="replay-btn">${RUNNER_TEXTS.gameOver.replay}</button>
-          <button id="home-btn">${RUNNER_TEXTS.gameOver.home}</button>
+    show({ onRestart, onHome }) {
+      overlay.innerHTML = `<div class="overlay-actions" role="group" aria-label="${RUNNER_TEXTS.gameOver.title}">
+          <button id="replay-btn" type="button">${RUNNER_TEXTS.gameOver.replay}</button>
+          <button id="home-btn" type="button">${RUNNER_TEXTS.gameOver.home}</button>
         </div>`;
+      overlay.classList.add('runner-end-overlay');
       overlay.style.display = 'flex';
-      document.getElementById('replay-btn').onclick = onRestart;
+      const replay = document.getElementById('replay-btn');
+      replay.onclick = onRestart;
       document.getElementById('home-btn').onclick = onHome;
+      replay.focus({ preventScroll: true });
     },
     hide() {
       overlay.style.display = 'none';
+      overlay.classList.remove('runner-end-overlay');
     }
   };
 }

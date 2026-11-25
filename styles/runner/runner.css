@@ -38,3 +38,35 @@
   display: none;
 }
 
+#overlay.runner-end-overlay {
+  justify-content: flex-end;
+  box-sizing: border-box;
+  padding: 0 12px max(24px, 7vh);
+  background: transparent;
+  pointer-events: none;
+}
+
+.runner-end-overlay button {
+  margin: 0;
+  min-height: 44px;
+  padding: 10px clamp(16px, 4vw, 28px);
+  background: var(--menu-bg);
+  color: var(--text-dark);
+  font-weight: 700;
+  pointer-events: auto;
+}
+
+.runner-end-overlay button:hover {
+  background: var(--text-light);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .runner-end-overlay .overlay-actions {
+    animation: runner-end-fade 240ms cubic-bezier(.23, 1, .32, 1);
+  }
+}
+
+@keyframes runner-end-fade {
+  from { opacity: 0; }
+}
+

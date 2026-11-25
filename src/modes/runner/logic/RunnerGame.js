@@ -8,6 +8,11 @@ import { RUNNER_CONFIG } from '../config/config.js';
 import { checkPlayerObstacleCollision } from './CollisionLogic.js';
 import { loadBestScore, saveBestScore } from '../../../core/storage.js';
 
+function easePhase(progress, start, end) {
+  const t = Math.max(0, Math.min((progress - start) / (end - start), 1));
+  return t * t * (3 - 2 * t);
+}
+
 export function createRunnerGame({ track, player, obstacles, coins, hud, pauseScreen, gameOverScreen, onHome }) {
   let state = 'ready';
   let speed = RUNNER_CONFIG.speedStart;
@@ -16,6 +21,7 @@ export function createRunnerGame({ track, player, obstacles, coins, hud, pauseSc
   let gold = 0;
   let spawnTimer = RUNNER_CONFIG.initialSpawnTimer;
   let best = loadBestScore();
+  let crash = null;
 
   const pauseButton = document.getElementById('pause-btn');
 
@@ -27,6 +33,7 @@ export function createRunnerGame({ track, player, obstacles, coins, hud, pauseSc
     time = 0;
     distance = 0;
     gold = 0;
+    crash = null;
     spawnTimer = RUNNER_CONFIG.initialSpawnTimer;
     state = 'playing';
 
@@ -66,17 +73,84 @@ export function createRunnerGame({ track, player, obstacles, coins, hud, pauseSc
       best = score;
       saveBestScore(best);
     }
-    gameOverScreen.show({
-      score,
-      gold,
-      bestScore: best,
-      onRestart: start,
-      onHome: goToHome
-    });
+    gameOverScreen.show({ onRestart: start, onHome: goToHome });
+  }
+
+  function beginCrash(obstacle, playerHalfDepth) {
+    const { x, y, z } = player.object.position;
+    const side = Math.sign(x - obstacle.mesh.position.x) || (x > 0 ? -1 : 1);
+    obstacle.mesh.position.z = Math.min(obstacle.mesh.position.z, -obstacle.hz - playerHalfDepth);
+    crash = { obstacle, elapsed: 0, x, y, z, side, obstacleZ: obstacle.mesh.position.z };
+    state = 'crashing';
+    pauseButton.style.display = 'none';
+    hud.showScore(distance, gold);
+    updateCrash(0);
+  }
+
+  function updateCrash(dt) {
+    crash.elapsed += dt;
+    const progress = Math.min(crash.elapsed / 0.8, 1);
+    const movement = 1 - (1 - progress) ** 3;
+    const frame = progress < 0.17 ? 0 : progress < 0.4 ? 1 : progress < 0.7 ? 2 : 3;
+    const { obstacle, x, y, z, side, obstacleZ } = crash;
+    const tripped = obstacle.type === 'low';
+    const hitBeam = obstacle.type === 'high';
+    if (tripped) {
+      obstacle.mesh.position.z = obstacleZ - 0.19 * movement;
+      obstacle.mesh.rotation.x = -0.14 * movement;
+    } else if (hitBeam) {
+      obstacle.mesh.rotation.x = Math.sin(progress * Math.PI * 3) * (1 - progress) * 0.1;
+    }
+
+    const forwardReach = player.showCrash(frame, -side, obstacle.type);
+    const obstacleFront = obstacle.mesh.position.z + obstacle.hz + 0.16;
+    if (tripped) {
+      const catchFoot = easePhase(progress, 0, 0.22);
+      const tipOver = easePhase(progress, 0.18, 0.41);
+      const crossLog = easePhase(progress, 0.4, 0.72);
+      const land = easePhase(progress, 0.72, 0.98);
+      const nearSide = obstacleFront + 0.18;
+      const farSide = obstacle.mesh.position.z - obstacle.hz - 0.2;
+      const lift = Math.max(y, obstacle.maxY + 0.16);
+      player.object.position.set(
+        x + side * movement * 0.22,
+        (y + (lift - y) * tipOver) * (1 - land) + 0.48 * crossLog * (1 - crossLog),
+        z + (nearSide - z) * catchFoot + (farSide - nearSide) * crossLog - 0.28 * land
+      );
+    } else if (hitBeam) {
+      player.object.position.set(
+        x + side * movement * 0.12,
+        y * (1 - movement),
+        Math.max(z + movement * 1.05, obstacleFront + forwardReach)
+      );
+    } else {
+      const lowerHeight = obstacle.maxY / 2;
+      const slide = easePhase(progress, 0.05, 0.56);
+      const drop = easePhase(progress, 0.56, 0.96);
+      const top = obstacle.mesh.userData.topCrate;
+      const angle = 0.64 * drop * (1 - drop);
+      const halfHeight = lowerHeight / 2;
+      const verticalExtent = halfHeight * Math.cos(angle) + obstacle.hz * Math.sin(angle);
+      top.rotation.x = -angle;
+      top.position.y = verticalExtent + lowerHeight * (1 - drop);
+      top.position.z = -(obstacle.hz * 2 + 0.17) * slide;
+
+      const brace = easePhase(progress, 0.32, 0.72);
+      const protectedZ = Math.max(z, obstacleFront + forwardReach);
+      const supportedZ = obstacle.mesh.position.z + obstacle.hz + forwardReach * 0.64;
+      player.object.position.set(
+        x + (obstacle.mesh.position.x - x) * brace * 0.65,
+        y * (1 - brace) + lowerHeight * 0.30 * brace,
+        protectedZ + (supportedZ - protectedZ) * brace
+      );
+    }
+
+    if (progress === 1) gameOver();
   }
 
   function stop() {
     state = 'ready';
+    crash = null;
     obstacles.reset();
     coins.reset();
     player.reset();
@@ -112,6 +186,11 @@ export function createRunnerGame({ track, player, obstacles, coins, hud, pauseSc
     },
 
     update(dt) {
+      if (state === 'crashing') {
+        updateCrash(dt);
+        return;
+      }
+      if (state !== 'playing') return;
       time += dt;
       speed = Math.min(RUNNER_CONFIG.speedMax, RUNNER_CONFIG.speedStart + time * RUNNER_CONFIG.speedGain);
       distance += speed * dt;
@@ -131,16 +210,18 @@ export function createRunnerGame({ track, player, obstacles, coins, hud, pauseSc
       const playerBox = player.getCollisionBox();
       const activeObstacles = obstacles.getActive();
       for (const obstacle of activeObstacles) {
+        const currentZ = obstacle.mesh.position.z;
+        const previousZ = obstacle.previousZ ?? currentZ;
         const obstacleBox = {
           x: obstacle.mesh.position.x,
-          z: obstacle.mesh.position.z,
+          z: Math.max(previousZ, Math.min(0, currentZ)),
           minY: obstacle.minY,
           maxY: obstacle.maxY,
           hx: obstacle.hx,
           hz: obstacle.hz
         };
         if (checkPlayerObstacleCollision(playerBox, obstacleBox)) {
-          gameOver();
+          beginCrash(obstacle, playerBox.halfZ);
           return;
         }
       }

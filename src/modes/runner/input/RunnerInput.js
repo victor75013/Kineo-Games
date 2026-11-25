@@ -22,7 +22,7 @@ export function registerRunnerInput({
 
     if (!isPlaying()) {
       // Autoriser le démarrage rapide uniquement si permis (ex: après un Game Over)
-      if (canQuickStart()) {
+      if (canQuickStart() && !(e.target instanceof HTMLButtonElement)) {
         if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
           e.preventDefault();
           onStart();

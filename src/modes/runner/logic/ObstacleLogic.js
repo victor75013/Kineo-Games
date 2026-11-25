@@ -18,7 +18,7 @@ export function createObstacleLogic(scene) {
     nextVariant[type] = (variant + 1) % materials[type].length;
     mesh.position.set(RUNNER_CONFIG.lanes[laneIdx], 0, RUNNER_CONFIG.spawnZ);
     scene.add(mesh);
-    obstacles.push({ mesh, ...hitbox });
+    obstacles.push({ type, mesh, ...hitbox });
   }
 
   return {
@@ -43,6 +43,7 @@ export function createObstacleLogic(scene) {
     update(distance) {
       for (let i = obstacles.length - 1; i >= 0; i--) {
         const obstacle = obstacles[i];
+        obstacle.previousZ = obstacle.mesh.position.z;
         obstacle.mesh.position.z += distance;
         if (obstacle.mesh.position.z > RUNNER_CONFIG.despawnZ) {
           scene.remove(obstacle.mesh);

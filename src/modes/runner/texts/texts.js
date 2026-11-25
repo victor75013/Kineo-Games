@@ -16,9 +16,7 @@ export const RUNNER_TEXTS = {
   },
 
   gameOver: {
-    title: 'GAME OVER',
-    score: score => `Score : <b>${score} m</b>`,
-    record: best => `Record : ${best} m`,
+    title: 'Fin de la course',
     replay: 'Rejouer',
     home: 'Accueil'
   }

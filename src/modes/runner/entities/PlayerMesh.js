@@ -8,6 +8,30 @@ import * as THREE from '../../../core/three.js';
 import { RUNNER_CONFIG } from '../config/config.js';
 import { RUNNER_THEME } from '../theme/theme.js';
 
+const crashPoses = {
+  low: {
+    image: 'runner-crash.png',
+    tilts: [-0.04, -0.12, -0.57, -0.71],
+    heights: [0.92, 0.84, 0.76, 0.65],
+    lightCompensation: [0.99, 0.96, 0.84, 0.77]
+  },
+  high: {
+    image: 'runner-crash-barrier.png',
+    // The atlas already shows the backward fall from the game camera angle.
+    tilts: [0, 0, 0, 0],
+    heights: [0.94, 0.86, 0.75, 0.65],
+    baselines: [0.945, 0.90, 0.925, 0.90],
+    scales: [1, 0.94, 0.83, 0.73]
+  },
+  block: {
+    image: 'runner-crash-crates-bent.png',
+    tilts: [-0.04, -0.29, -0.72, -0.88],
+    heights: [0.97, 0.90, 0.85, 0.81],
+    baselines: [0.985, 0.97, 0.97, 0.98],
+    lightCompensation: [0.99, 0.94, 0.83, 0.79]
+  }
+};
+
 function createSprite(texture, size, baseline, center, width = size) {
   const options = { map: texture, alphaTest: 0.45 };
   const sprite = new THREE.Mesh(
@@ -77,6 +101,7 @@ export function createPlayerMesh() {
   let pose = 'run';
   let frame = 0;
   let direction = 1;
+  let impactType = 'low';
   const atlas = loader.load(new URL('../../../../assets/art/runner-run.png', import.meta.url).href, () => {
     runReady = true;
     updateVisibility();
@@ -95,6 +120,17 @@ export function createPlayerMesh() {
   });
   sidestepAtlas.repeat.set(0.5, 0.5);
 
+  const loadedCrashes = new Set();
+  const crashAtlases = Object.fromEntries(Object.entries(crashPoses).map(([type, settings]) => {
+    const url = new URL(`../../../../assets/art/${settings.image}`, import.meta.url);
+    const texture = loader.load(url.href, () => {
+      loadedCrashes.add(type);
+      updateVisibility();
+    });
+    texture.repeat.set(0.5, 0.5);
+    return [type, texture];
+  }));
+
   const slideTexture = loader.load(new URL('../../../../assets/art/runner-slide.png', import.meta.url).href, () => {
     slideReady = true;
     updateVisibility();
@@ -106,7 +142,8 @@ export function createPlayerMesh() {
   slideAtlas.repeat.set(0.5, 0.5);
 
   const visualHeight = RUNNER_CONFIG.player.height * 1.28;
-  const runSprite = createSprite(atlas, visualHeight / 0.88, 0.95, 0.5);
+  const runSize = visualHeight / 0.88;
+  const runSprite = createSprite(atlas, runSize, 0.95, 0.5);
   const slideHeight = visualHeight * RUNNER_CONFIG.slideScaleTarget * 1.14;
   const slideSize = slideHeight / 0.64;
   const slideWidth = slideSize * 1.26;
@@ -119,12 +156,25 @@ export function createPlayerMesh() {
   function updateVisibility() {
     const useJump = pose === 'jump' && jumpReady;
     const useSidestep = pose === 'sidestep' && sidestepReady;
-    const texture = useJump ? jumpAtlas : useSidestep ? sidestepAtlas : atlas;
+    const crashType = loadedCrashes.has(impactType) ? impactType : 'low';
+    const useCrash = pose === 'crash' && loadedCrashes.has(crashType);
+    const texture = useCrash ? crashAtlases[crashType] : useJump ? jumpAtlas : useSidestep ? sidestepAtlas : atlas;
     texture.offset.set((frame % 2) * 0.5, frame < 2 ? 0.5 : 0);
     runSprite.material.map = texture;
+    // As the low impact sprite tilts toward the sun, offset the extra direct light.
+    const light = useCrash ? (crashPoses[crashType].lightCompensation?.[frame] ?? 1) : 1;
+    runSprite.material.color.setRGB(light, light, light);
     runSprite.customDepthMaterial.map = texture;
-    runSprite.scale.x = useSidestep ? direction : 1;
-    runSprite.visible = pose !== 'slide' && (runReady || useJump || useSidestep);
+    const scale = useCrash ? (crashPoses[crashType].scales?.[frame] ?? 1) : 1;
+    runSprite.scale.x = (useSidestep || useCrash ? direction : 1) * scale;
+    runSprite.scale.y = scale;
+    const tilt = useCrash ? crashPoses[crashType].tilts[frame] : 0;
+    const baseline = (useCrash && crashPoses[crashType].baselines?.[frame]) || 0.95;
+    const footAnchor = runSize * (baseline - 0.5) * scale;
+    runSprite.rotation.x = tilt;
+    runSprite.position.y = Math.cos(tilt) * footAnchor;
+    runSprite.position.z = Math.sin(tilt) * footAnchor;
+    runSprite.visible = pose !== 'slide' && (runReady || useJump || useSidestep || useCrash);
     const useSlideAtlas = pose === 'slide' && slideAtlasReady && (frame !== 2 || !slideReady);
     slideSprite.visible = pose === 'slide' && slideReady && !useSlideAtlas;
     slideTransition.visible = useSlideAtlas;
@@ -138,11 +188,16 @@ export function createPlayerMesh() {
     fallback.visible = !runSprite.visible && !slideSprite.visible && !slideTransition.visible;
   }
 
-  function setFrame(nextFrame, nextPose = 'run', nextDirection = 1) {
+  function setFrame(nextFrame, nextPose = 'run', nextDirection = 1, nextImpactType = 'low') {
     pose = nextPose;
     frame = nextFrame;
     direction = nextDirection;
+    impactType = nextImpactType;
     updateVisibility();
+    // Distance from the foot anchor to the furthest visible part of the falling sprite.
+    if (pose !== 'crash') return 0;
+    const settings = crashPoses[loadedCrashes.has(impactType) ? impactType : 'low'];
+    return Math.max(0, -Math.sin(settings.tilts[frame])) * runSize * settings.heights[frame] * (settings.scales?.[frame] ?? 1);
   }
 
   setFrame(0);

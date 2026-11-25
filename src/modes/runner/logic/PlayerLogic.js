@@ -27,6 +27,10 @@ export function createPlayerLogic(scene) {
       player.visible = visible;
     },
 
+    showCrash(frame, direction, obstacleType) {
+      return setFrame(frame, 'crash', direction, obstacleType);
+    },
+
     reset() {
       lane = 1;
       vy = 0;

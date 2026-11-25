@@ -86,10 +86,8 @@ export function createRunnerMode({ scene, camera, onHome }) {
   }
 
   function update(dt) {
-    if (runnerGame.isPlaying()) {
-      runnerGame.update(dt);
-    }
     if (isModeActive) {
+      runnerGame.update(dt);
       updateRunnerCamera(camera, player.object.position.x);
     }
   }
