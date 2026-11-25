@@ -31,10 +31,11 @@ export function createObstacleLogic(scene) {
       obstacles.length = 0;
     },
 
-    spawnRow() {
+    spawnRow(canSpawnInLane = () => true) {
       const types = ['low', 'high', 'block'];
-      const lanes = [0, 1, 2].sort(() => Math.random() - 0.5);
-      const count = Math.random() < RUNNER_CONFIG.doubleSpawnChance ? 2 : 1;
+      const lanes = RUNNER_CONFIG.lanes.map((_, index) => index)
+        .filter(index => canSpawnInLane(RUNNER_CONFIG.lanes[index])).sort(() => Math.random() - 0.5);
+      const count = Math.min(lanes.length, Math.random() < RUNNER_CONFIG.doubleSpawnChance ? 2 : 1);
       for (let i = 0; i < count; i++) {
         makeObstacle(types[Math.floor(Math.random() * types.length)], lanes[i]);
       }

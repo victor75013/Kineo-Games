@@ -11,6 +11,14 @@ import { createRunnerFires } from '../entities/RunnerFires.js';
 export function createTrackLogic(scene) {
   const segments = createTrackSegments();
   const fires = createRunnerFires(scene, segments, RUNNER_CONFIG.trackWidth / 2);
+  const animatedScenery = segments.flatMap(segment =>
+    segment.children.filter(child => child.userData.updateScenery).map(child => ({
+      segment,
+      update: child.userData.updateScenery
+    }))
+  );
+  const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let sceneryTime = 0;
   segments.forEach(seg => {
     seg.visible = false;
     scene.add(seg);
@@ -23,13 +31,19 @@ export function createTrackLogic(scene) {
       segments.forEach(segment => { segment.visible = visible; });
     },
 
-    update(distance) {
+    update(distance, dt) {
       segments.forEach(segment => {
         segment.position.z += distance;
         if (segment.position.z > RUNNER_CONFIG.segmentLength) {
           segment.position.z -= RUNNER_CONFIG.segmentLength * RUNNER_CONFIG.segmentCount;
         }
       });
+      if (!reducedMotion?.matches) {
+        sceneryTime += dt;
+        for (const { segment, update } of animatedScenery) {
+          if (segment.position.z > -100) update(sceneryTime);
+        }
+      }
     }
   };
 }

@@ -1,0 +1,143 @@
+import * as THREE from '../../../core/three.js';
+import { RUNNER_CONFIG } from '../config/config.js';
+import { getRunnerTexture } from '../theme/materials.js';
+
+const entryPositions = [-72, RUNNER_CONFIG.spawnZ - 9];
+const obstacleClearance = 6;
+const rampLength = 3.4;
+const deckWidth = RUNNER_CONFIG.lanes[1] - RUNNER_CONFIG.lanes[0] - 0.14;
+const plankThickness = 0.11;
+const board = new THREE.BoxGeometry(1, 1, 1);
+const deckStyles = [
+  { length: 18, rise: 0.76, colors: [0xa3734d, 0xb58354, 0x936745] },
+  { length: 23, rise: 1.02, colors: [0x93633e, 0xad7950, 0x815838] }
+];
+
+function surfaceHeight(style, distanceOnDeck) {
+  return style.rise * Math.max(0, Math.min(1, distanceOnDeck / rampLength,
+    (style.length - distanceOnDeck) / rampLength));
+}
+
+function buildDeck(style, plankMaterial, beamMaterial) {
+  const mesh = new THREE.Group();
+  const sections = [
+    { start: 0, length: rampLength, slope: Math.atan2(style.rise, rampLength) },
+    { start: rampLength, length: style.length - 2 * rampLength, slope: 0 },
+    { start: style.length - rampLength, length: rampLength, slope: -Math.atan2(style.rise, rampLength) }
+  ];
+  const rows = sections.map(section => Math.ceil(section.length / 0.65));
+  const planks = new THREE.InstancedMesh(board, plankMaterial, rows.reduce((total, count) => total + count, 0));
+  const transform = new THREE.Object3D();
+  const color = new THREE.Color();
+  let plankIndex = 0;
+  sections.forEach(({ start, length, slope }, section) => {
+    const rowLength = length / rows[section];
+    for (let row = 0; row < rows[section]; row++) {
+      const distance = start + (row + 0.5) * rowLength;
+      transform.position.set(0, surfaceHeight(style, distance) - plankThickness * Math.cos(slope) / 2,
+        -distance - plankThickness * Math.sin(slope) / 2);
+      transform.rotation.set(slope, 0, 0);
+      transform.scale.set(deckWidth, plankThickness, (rowLength - 0.032) / Math.cos(slope));
+      transform.updateMatrix();
+      planks.setMatrixAt(plankIndex, transform.matrix);
+      planks.setColorAt(plankIndex, color.setHex(style.colors[(row + section) % style.colors.length]));
+      plankIndex++;
+    }
+  });
+  planks.castShadow = true;
+  planks.receiveShadow = true;
+  mesh.add(planks);
+
+  function beam(x, y, z, width, height, length, rotation = 0) {
+    const support = new THREE.Mesh(board, beamMaterial);
+    support.position.set(x, y, z);
+    support.scale.set(width, height, length);
+    support.rotation.x = rotation;
+    support.castShadow = true;
+    support.receiveShadow = true;
+    mesh.add(support);
+  }
+
+  const side = deckWidth / 2 - 0.16;
+  for (const x of [-side, side]) {
+    for (const { start, length, slope } of sections) {
+      const distance = start + length / 2;
+      beam(x, surfaceHeight(style, distance) - 0.18, -distance,
+        0.22, 0.20, length / Math.cos(slope), slope);
+    }
+    for (let distance = rampLength; distance <= style.length - rampLength + 0.01; distance += 2.8) {
+      beam(x, (style.rise - 0.1) / 2, -distance, 0.25, style.rise + 0.1, 0.29);
+    }
+  }
+  mesh.visible = false;
+  return mesh;
+}
+
+export function createPlatformLogic(scene) {
+  const wood = getRunnerTexture('wood');
+  const plankMaterial = new THREE.MeshLambertMaterial({ map: wood });
+  const beamMaterial = new THREE.MeshLambertMaterial({ map: wood, color: 0x6e4a31 });
+  const decks = deckStyles.map(style => {
+    const mesh = buildDeck(style, plankMaterial, beamMaterial);
+    scene.add(mesh);
+    return { style, mesh };
+  });
+  let remaining = 0;
+
+  function inDeckRange(z, deck, margin = 0) {
+    const front = deck.mesh.position.z;
+    return z <= front + margin && z >= front - deck.style.length - margin;
+  }
+
+  function canPlaceDeck(style, z, x, obstacles) {
+    const farEnd = z - style.length;
+    return obstacles.every(({ mesh, hz }) =>
+      mesh.position.x !== x || mesh.position.z - hz > z + obstacleClearance ||
+      mesh.position.z + hz < farEnd - obstacleClearance
+    ) && decks.every(({ mesh, style: otherStyle }) =>
+      !mesh.visible || mesh.position.z - otherStyle.length > z + obstacleClearance ||
+      mesh.position.z < farEnd - obstacleClearance
+    );
+  }
+
+  return {
+    reset() {
+      decks.forEach(({ mesh }) => { mesh.visible = false; });
+      remaining = 8 + Math.random() * 18;
+    },
+
+    blocksObstacleAt(z, x) {
+      return decks.some(deck =>
+        deck.mesh.visible && deck.mesh.position.x === x && inDeckRange(z, deck, obstacleClearance));
+    },
+
+    getGroundHeight(z, x) {
+      const deck = decks.find(candidate => candidate.mesh.visible &&
+        Math.abs(candidate.mesh.position.x - x) <= deckWidth / 2 && inDeckRange(z, candidate));
+      return deck ? surfaceHeight(deck.style, deck.mesh.position.z - z) : 0;
+    },
+
+    update(distance, obstacles) {
+      for (const deck of decks) {
+        if (!deck.mesh.visible) continue;
+        deck.mesh.position.z += distance;
+        if (deck.mesh.position.z - deck.style.length > RUNNER_CONFIG.despawnZ) deck.mesh.visible = false;
+      }
+
+      remaining -= distance;
+      if (remaining > 0) return;
+      for (const z of entryPositions) {
+        const available = decks.filter(({ mesh }) => !mesh.visible).flatMap(deck =>
+          RUNNER_CONFIG.lanes.filter(x => canPlaceDeck(deck.style, z, x, obstacles)).map(x => ({ deck, x }))
+        );
+        if (!available.length) continue;
+        const { deck, x } = available[Math.floor(Math.random() * available.length)];
+        deck.mesh.position.set(x, 0, z);
+        deck.mesh.visible = true;
+        remaining = 72 + Math.random() * 53;
+        return;
+      }
+      remaining = 7 + Math.random() * 5;
+    }
+  };
+}

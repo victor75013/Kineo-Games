@@ -17,7 +17,7 @@ export function createCoinLogic(scene) {
   const coins = [];
   let remaining = 0;
 
-  function spawnCoin(obstacles) {
+  function spawnCoin(obstacles, groundHeightAt) {
     const safeLanes = RUNNER_CONFIG.lanes.filter(x => obstacles.every(({ mesh, hz }) =>
       mesh.position.x !== x || Math.abs(mesh.position.z - spawnZ) > hz + 4
     ));
@@ -25,7 +25,7 @@ export function createCoinLogic(scene) {
     const x = safeLanes[Math.floor(Math.random() * safeLanes.length)];
 
     const coin = new THREE.Group();
-    coin.position.set(x, coinY, spawnZ);
+    coin.position.set(x, coinY + groundHeightAt(spawnZ, x), spawnZ);
     coin.add(new THREE.Mesh(coinGeometry, gold));
     for (const side of [-1, 1]) {
       const rim = new THREE.Mesh(rimGeometry, highlight);
@@ -46,7 +46,7 @@ export function createCoinLogic(scene) {
       remaining = 0;
     },
 
-    update(dt, distance, playerBox, obstacles) {
+    update(dt, distance, playerBox, obstacles, groundHeightAt = () => 0) {
       let collected = 0;
       for (let index = coins.length - 1; index >= 0; index--) {
         const coin = coins[index];
@@ -57,8 +57,8 @@ export function createCoinLogic(scene) {
         const pickedUp = checkPlayerObstacleCollision(playerBox, {
           x: coin.position.x,
           z: nearestZ,
-          minY: coinY - radius,
-          maxY: coinY + radius,
+          minY: coin.position.y - radius,
+          maxY: coin.position.y + radius,
           hx: radius + 0.1,
           hz: radius
         });
@@ -71,7 +71,7 @@ export function createCoinLogic(scene) {
 
       remaining -= distance;
       if (remaining <= 0) {
-        spawnCoin(obstacles);
+        spawnCoin(obstacles, groundHeightAt);
         remaining = 17 + Math.random() * 19;
       }
       return collected;

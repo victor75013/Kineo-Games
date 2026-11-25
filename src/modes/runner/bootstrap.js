@@ -11,6 +11,7 @@ import { createTrackLogic } from './logic/TrackLogic.js';
 import { createPlayerLogic } from './logic/PlayerLogic.js';
 import { createObstacleLogic } from './logic/ObstacleLogic.js';
 import { createCoinLogic } from './logic/CoinLogic.js';
+import { createPlatformLogic } from './logic/PlatformLogic.js';
 import { createEagleFlight } from './entities/EagleFlight.js';
 import { createRunnerGame } from './logic/RunnerGame.js';
 import { createHudRunner } from './ui/HudRunner.js';
@@ -29,6 +30,7 @@ export function createRunnerMode({ scene, camera, onHome }) {
   const player = createPlayerLogic(scene);
   const obstacles = createObstacleLogic(scene);
   const coins = createCoinLogic(scene);
+  const platforms = createPlatformLogic(scene);
   const eagle = createEagleFlight(scene);
   const hud = createHudRunner();
   const pauseScreen = createPauseScreen();
@@ -39,6 +41,7 @@ export function createRunnerMode({ scene, camera, onHome }) {
     player,
     obstacles,
     coins,
+    platforms,
     eagle,
     hud,
     pauseScreen,
@@ -91,7 +94,7 @@ export function createRunnerMode({ scene, camera, onHome }) {
   function update(dt) {
     if (isModeActive) {
       runnerGame.update(dt);
-      player.updateContactShadow();
+      player.updateContactShadow(platforms.getGroundHeight(player.object.position.z, player.object.position.x));
       if (isAppearancePreview) updateRunnerAppearanceCamera(camera);
       else updateRunnerCamera(camera, player.object.position.x);
       weather.update(dt, camera.position);

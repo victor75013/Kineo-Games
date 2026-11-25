@@ -16,6 +16,7 @@ export function createPlayerLogic(scene) {
   let lane = 1;
   let vy = 0;
   let jumpY = 0;
+  let grounded = true;
   let slideT = 0;
   let queuedSlide = false;
   let time = 0;
@@ -37,6 +38,7 @@ export function createPlayerLogic(scene) {
       lane = 1;
       vy = 0;
       jumpY = 0;
+      grounded = true;
       slideT = 0;
       queuedSlide = false;
       time = 0;
@@ -55,14 +57,15 @@ export function createPlayerLogic(scene) {
     },
 
     jump() {
-      if (jumpY === 0) {
+      if (grounded) {
+        grounded = false;
         vy = RUNNER_CONFIG.jumpVelocity;
         slideT = 0;
       }
     },
 
     slide() {
-      if (jumpY === 0) {
+      if (grounded) {
         slideT = RUNNER_CONFIG.slideTime;
       } else {
         vy = RUNNER_CONFIG.slideDownwardVelocity;
@@ -70,17 +73,28 @@ export function createPlayerLogic(scene) {
       }
     },
 
-    update(dt) {
+    update(dt, groundHeightAt = () => 0) {
       time += dt;
-      const lateralOffset = RUNNER_CONFIG.lanes[lane] - player.position.x;
-      player.position.x += lateralOffset * Math.min(1, dt * RUNNER_CONFIG.laneLerpSpeed);
+      const currentX = player.position.x;
+      const lateralOffset = RUNNER_CONFIG.lanes[lane] - currentX;
+      const nextX = currentX + lateralOffset * Math.min(1, dt * RUNNER_CONFIG.laneLerpSpeed);
+      const currentGround = groundHeightAt(currentX);
+      const targetGround = groundHeightAt(nextX);
+      const crossingHeight = Math.max(targetGround, groundHeightAt((currentX + nextX) / 2));
+      const blockedBySide = crossingHeight > currentGround + 0.045 && jumpY + 0.045 < crossingHeight;
+      if (!blockedBySide) player.position.x = nextX;
+      const groundY = blockedBySide ? currentGround : targetGround;
+      if (grounded && currentGround > groundY + 0.045) grounded = false;
 
-      if (jumpY > 0 || vy > 0) {
+      if (grounded) {
+        jumpY = groundY;
+      } else {
         vy -= RUNNER_CONFIG.gravity * dt;
         jumpY += vy * dt;
-        if (jumpY <= 0) {
-          jumpY = 0;
+        if (jumpY <= groundY) {
+          jumpY = groundY;
           vy = 0;
+          grounded = true;
           if (queuedSlide) {
             slideT = RUNNER_CONFIG.slideTime;
             queuedSlide = false;
@@ -92,15 +106,15 @@ export function createPlayerLogic(scene) {
       if (slideT > 0) slideT -= dt;
       const targetScale = slideT > 0 ? RUNNER_CONFIG.slideScaleTarget : 1;
       rig.scale.y += (targetScale - rig.scale.y) * Math.min(1, dt * RUNNER_CONFIG.slideScaleSpeed);
-      if (jumpY === 0 && slideT <= 0) {
+      if (grounded && slideT <= 0) {
         const remaining = Math.abs(lateralOffset) / laneWidth;
-        if (remaining > 0.035) {
+        if (remaining > 0.035 && !blockedBySide) {
           const sidestepFrame = remaining > 0.72 ? 0 : remaining > 0.32 ? 1 : remaining > 0.12 ? 2 : 3;
           setFrame(sidestepFrame, 'sidestep', Math.sign(lateralOffset));
         } else {
           const stride = time / 0.16;
           const stridePhase = (stride % 2) / 2;
-          player.position.y = Math.sin(Math.PI * stridePhase) ** 2 * 0.035;
+          player.position.y = jumpY + Math.sin(Math.PI * stridePhase) ** 2 * 0.035;
           setFrame(Math.floor(stride) % 4);
         }
       } else if (slideT > 0) {

@@ -13,7 +13,7 @@ function easePhase(progress, start, end) {
   return t * t * (3 - 2 * t);
 }
 
-export function createRunnerGame({ track, player, obstacles, coins, eagle, hud, pauseScreen, gameOverScreen, onStart, onHome }) {
+export function createRunnerGame({ track, player, obstacles, coins, platforms, eagle, hud, pauseScreen, gameOverScreen, onStart, onHome }) {
   let state = 'ready';
   let speed = RUNNER_CONFIG.speedStart;
   let time = 0;
@@ -24,11 +24,14 @@ export function createRunnerGame({ track, player, obstacles, coins, eagle, hud, 
   let crash = null;
 
   const pauseButton = document.getElementById('pause-btn');
+  const groundHeightAt = x => platforms.getGroundHeight(0, x);
+  const canSpawnInLane = x => !platforms.blocksObstacleAt(RUNNER_CONFIG.spawnZ, x);
 
   function start() {
     onStart();
     obstacles.reset();
     coins.reset();
+    platforms.reset();
     eagle.reset();
     player.reset();
     speed = RUNNER_CONFIG.speedStart;
@@ -155,6 +158,7 @@ export function createRunnerGame({ track, player, obstacles, coins, eagle, hud, 
     crash = null;
     obstacles.reset();
     coins.reset();
+    platforms.reset();
     eagle.reset();
     player.reset();
     track.setVisible(false);
@@ -199,12 +203,13 @@ export function createRunnerGame({ track, player, obstacles, coins, eagle, hud, 
       distance += speed * dt;
       const dz = speed * dt;
 
-      track.update(dz);
-      player.update(dt);
+      track.update(dz, dt);
+      platforms.update(dz, obstacles.getActive());
+      player.update(dt, groundHeightAt);
 
       spawnTimer -= dz;
       if (spawnTimer <= 0) {
-        obstacles.spawnRow();
+        obstacles.spawnRow(canSpawnInLane);
         spawnTimer = RUNNER_CONFIG.spawnDistanceMin + Math.random() * (RUNNER_CONFIG.spawnDistanceMax - RUNNER_CONFIG.spawnDistanceMin);
       }
 
@@ -228,7 +233,7 @@ export function createRunnerGame({ track, player, obstacles, coins, eagle, hud, 
           return;
         }
       }
-      gold += coins.update(dt, dz, playerBox, activeObstacles);
+      gold += coins.update(dt, dz, playerBox, activeObstacles, platforms.getGroundHeight);
       eagle.update(dt);
       hud.showScore(distance, gold);
     }

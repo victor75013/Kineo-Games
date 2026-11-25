@@ -247,9 +247,9 @@ export function createPlayerMesh() {
     legs.material.color.setHex(pantsColor ?? RUNNER_THEME.player.pants);
   }
 
-  function updateContactShadow() {
-    const height = Math.max(0, root.position.y);
-    contactShadow.position.y = 0.013 - height;
+  function updateContactShadow(groundY = 0) {
+    const height = Math.max(0, root.position.y - groundY);
+    contactShadow.position.y = groundY + 0.013 - root.position.y;
     const spread = 1 + height * 0.32;
     contactShadow.scale.set(spread, spread, 1);
     contactShadow.material.opacity = 1 / (1 + height * 2.6);
