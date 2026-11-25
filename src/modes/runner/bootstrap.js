@@ -24,6 +24,9 @@ export function createRunnerMode({ scene, camera, onHome }) {
   let isModeActive = false;
   let isAppearancePreview = false;
   let turnElapsed = null;
+  const entryDistance = 3;
+  let entryOffset = 0;
+  let entry = null;
   let weatherPrepared = false;
 
   const runnerLights = setupRunnerLights(scene);
@@ -105,6 +108,9 @@ export function createRunnerMode({ scene, camera, onHome }) {
     isModeActive = false;
     isAppearancePreview = false;
     turnElapsed = null;
+    entryOffset = 0;
+    entry?.finish();
+    entry = null;
     weatherPrepared = false;
     weather.hide();
     runnerLights.disable();
@@ -127,7 +133,16 @@ export function createRunnerMode({ scene, camera, onHome }) {
         if (progress === 1) start();
       } else {
         runnerGame.update(dt);
-        if (isAppearancePreview) updateRunnerAppearanceCamera(camera);
+        if (entry) {
+          entry.elapsed += dt;
+          const progress = Math.min(entry.elapsed / 0.6, 1);
+          entryOffset = entryDistance * (1 - progress) ** 2;
+          if (progress === 1) {
+            entry.finish();
+            entry = null;
+          }
+        }
+        if (isAppearancePreview) updateRunnerAppearanceCamera(camera, 0, entryOffset);
         else updateRunnerCamera(camera, player.object.position.x);
       }
       player.updateContactShadow(platforms.getGroundHeight(player.object.position.z, player.object.position.x), dt);
@@ -137,15 +152,24 @@ export function createRunnerMode({ scene, camera, onHome }) {
 
   return {
     activate,
-    preview() {
+    preview(approaching = false) {
       activate();
       weather.pick();
       weatherPrepared = true;
       track.setVisible(true);
       player.reset();
       player.setVisible(true);
-      updateRunnerCamera(camera, player.object.position.x);
+      isAppearancePreview = true;
+      player.showAppearance(0);
+      runnerLights.setAppearanceFill(1);
+      entryOffset = approaching ? entryDistance : 0;
+      updateRunnerAppearanceCamera(camera, 0, entryOffset);
       audio.playMenu().catch(() => { });
+    },
+    enterPreview() {
+      return new Promise(finish => {
+        entry = { elapsed: 0, finish };
+      });
     },
     playMenu() {
       audio.playMenu().catch(() => { });
@@ -154,12 +178,6 @@ export function createRunnerMode({ scene, camera, onHome }) {
       audio.stop().catch(() => { });
     },
     refreshOutfit: player.refreshOutfit,
-    setAppearancePreview(visible) {
-      isAppearancePreview = visible;
-      runnerLights.setAppearanceFill(Number(visible));
-      if (visible) player.showAppearance(0);
-      else player.reset();
-    },
     startFromAppearance() {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         start();

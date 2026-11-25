@@ -23,13 +23,13 @@ export function updateRunnerCamera(camera, playerX) {
   camera.lookAt(playerX * RUNNER_CAMERA_CONFIG.lookAtMultiplierX, RUNNER_CAMERA_CONFIG.lookAtY, RUNNER_CAMERA_CONFIG.lookAtZ);
 }
 
-export function updateRunnerAppearanceCamera(camera, progress = 0) {
+export function updateRunnerAppearanceCamera(camera, progress = 0, entryDistance = 0) {
   const blend = progress * progress * (3 - 2 * progress);
   const portrait = camera.aspect < 1;
   const previewDistance = portrait ? 4.2 : 3.15;
   const previewTargetY = portrait ? 0.48 : 0.95;
   camera.position.set(0, 2.15 + (RUNNER_CAMERA_CONFIG.height - 2.15) * blend,
-    previewDistance + (RUNNER_CAMERA_CONFIG.distanceZ - previewDistance) * blend);
+    previewDistance + (RUNNER_CAMERA_CONFIG.distanceZ - previewDistance) * blend + entryDistance);
   camera.lookAt(0, previewTargetY + (RUNNER_CAMERA_CONFIG.lookAtY - previewTargetY) * blend,
     RUNNER_CAMERA_CONFIG.lookAtZ * blend);
 }

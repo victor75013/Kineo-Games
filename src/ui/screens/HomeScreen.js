@@ -29,33 +29,27 @@ export function createHomeScreen() {
       runnerButton.onclick = onRunnerStart;
       coachingButton.onclick = onCoachingStart;
     },
-    async enterRunner(onReveal) {
+    async enterRunner(prepare, enter) {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        onReveal();
+        prepare();
         return;
       }
 
       homeScreen.inert = true;
       homeScreen.classList.add('runner-intro');
-      const approach = homeScreen.animate([
-        { transform: 'scale(1)', opacity: 1 },
-        { transform: 'scale(1.045)', opacity: 1 }
-      ], { duration: 240, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
-      let reveal;
+      let approach;
       try {
+        prepare(true);
+        approach = homeScreen.animate([
+          { transform: 'scale(1)' },
+          { transform: 'scale(2.6)' }
+        ], { duration: 720, easing: 'ease-in', fill: 'forwards' });
         await approach.finished;
-        onReveal();
-        reveal = homeScreen.animate([
-          { transform: 'scale(1.045)', opacity: 1, '--runner-reveal': '0%' },
-          { transform: 'scale(1.11)', opacity: 1, '--runner-reveal': '72%', offset: 0.67 },
-          { transform: 'scale(1.12)', opacity: 0, '--runner-reveal': '110%' }
-        ], { duration: 760, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
-        approach.cancel();
-        await reveal.finished;
+        homeScreen.hidden = true;
+        await enter();
       } finally {
         homeScreen.hidden = true;
-        approach.cancel();
-        reveal?.cancel();
+        approach?.cancel();
         homeScreen.classList.remove('runner-intro');
         homeScreen.inert = false;
       }

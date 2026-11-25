@@ -6,7 +6,7 @@ const characters = RUNNER_WARDROBE.character.flatMap(({ name }, character) =>
   RUNNER_WARDROBE.profile.map((_, profile) => ({ name: `${name} ${profile + 1}`, character, profile }))
 );
 
-export function createRunnerWardrobe({ onChange, onAppearance, onStart, onConfirm, onBack }) {
+export function createRunnerWardrobe({ onChange, onStart, onBack }) {
   const dialog = document.getElementById('runner-wardrobe');
   const entry = document.getElementById('runner-entry-actions');
   const panel = document.getElementById('runner-appearance-panel');
@@ -74,7 +74,6 @@ export function createRunnerWardrobe({ onChange, onAppearance, onStart, onConfir
     entry.hidden = visible;
     panel.hidden = !visible;
     dialog.toggleAttribute('data-appearance', visible);
-    onAppearance(visible);
   }
 
   appearanceButton.onclick = () => {
@@ -90,14 +89,13 @@ export function createRunnerWardrobe({ onChange, onAppearance, onStart, onConfir
   }
 
   backButton.onclick = returnToEntry;
-  document.getElementById('runner-wardrobe-confirm').onclick = () => {
-    dialog.close();
-    onConfirm();
-  };
-  playButton.onclick = () => {
+  function startRun() {
     dialog.close();
     onStart();
-  };
+  }
+
+  document.getElementById('runner-wardrobe-confirm').onclick = startRun;
+  playButton.onclick = startRun;
 
   dialog.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;

@@ -36,7 +36,8 @@ function returnHome() {
       if (activeMode) return;
       activeMode = runner;
       runner.playMenu();
-      await homeScreen.enterRunner(runner.preview);
+      await homeScreen.enterRunner(runner.preview, runner.enterPreview);
+      if (activeMode !== runner) return;
       homeScreen.hide();
       runnerWardrobe.show();
     },
@@ -60,9 +61,7 @@ const runner = createRunnerMode({
 
 const runnerWardrobe = createRunnerWardrobe({
   onChange: runner.refreshOutfit,
-  onAppearance: runner.setAppearancePreview,
-  onStart: runner.start,
-  onConfirm: runner.startFromAppearance,
+  onStart: runner.startFromAppearance,
   onBack: returnHome
 });
 

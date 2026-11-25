@@ -27,19 +27,10 @@
   color: var(--text-dark);
 }
 
-@property --runner-reveal {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: 0%;
-}
-
 #home-screen.runner-intro {
   --arch-x: calc(50% - max(100vw, 177.58vh) * .026);
   --arch-y: calc(50% + max(100vh, 56.31vw) * .065);
   transform-origin: var(--arch-x) var(--arch-y);
-  mask-image: radial-gradient(ellipse 90% 115% at var(--arch-x) var(--arch-y),
-    transparent calc(var(--runner-reveal, 0%) - 16%),
-    #000 var(--runner-reveal, 0%));
 }
 
 #home-screen.runner-intro .home-header,
