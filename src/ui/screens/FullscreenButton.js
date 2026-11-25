@@ -9,10 +9,17 @@ import { COMMON_TEXTS } from '../../../content/common/texts.js';
 export function setupFullscreenButton() {
   const btn = document.getElementById('fullscreen-btn');
 
+  function setLabel(label) {
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+  }
+
   function updateLabel() {
-    btn.textContent = document.fullscreenElement
+    const fullscreen = Boolean(document.fullscreenElement);
+    btn.toggleAttribute('data-fullscreen', fullscreen);
+    setLabel(fullscreen
       ? COMMON_TEXTS.hud.fullscreenExit
-      : COMMON_TEXTS.hud.fullscreenEnter;
+      : COMMON_TEXTS.hud.fullscreenEnter);
   }
   updateLabel();
 
@@ -24,7 +31,7 @@ export function setupFullscreenButton() {
         await document.documentElement.requestFullscreen();
       }
     } catch {
-      btn.textContent = COMMON_TEXTS.hud.fullscreenUnavailable;
+      setLabel(COMMON_TEXTS.hud.fullscreenUnavailable);
     }
   });
 

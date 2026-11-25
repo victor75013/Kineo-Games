@@ -15,7 +15,6 @@ export function createHomeScreen() {
   const coachingUi = document.getElementById('coaching-ui');
   const hudElement = document.getElementById('hud');
 
-  document.getElementById('home-title').textContent = COMMON_TEXTS.pageTitle;
   runnerButton.querySelector('span').textContent = COMMON_TEXTS.home.runnerButton;
   coachingButton.querySelector('span').textContent = COMMON_TEXTS.home.coachingButton;
   document.getElementById('home-credits-btn').onclick = () => creditsDialog.showModal();

@@ -5,7 +5,6 @@
 -------------------------------------------------- */
 
 export const COMMON_TEXTS = {
-  pageTitle: 'Kineo Games',
 
   hud: {
     fullscreenEnter: 'Plein écran',

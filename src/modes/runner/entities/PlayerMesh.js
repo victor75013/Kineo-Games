@@ -8,9 +8,27 @@ import * as THREE from '../../../core/three.js';
 import { RUNNER_CONFIG } from '../config/config.js';
 import { RUNNER_THEME } from '../theme/theme.js';
 
+function createSprite(texture, size, baseline, center, width = size) {
+  const options = { map: texture, alphaTest: 0.45 };
+  const sprite = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, size),
+    new THREE.MeshLambertMaterial(options)
+  );
+  sprite.position.set(width * (0.5 - center), size * (baseline - 0.5), 0);
+  sprite.visible = false;
+  sprite.castShadow = true;
+  sprite.receiveShadow = true;
+  sprite.customDepthMaterial = new THREE.MeshDepthMaterial({
+    ...options,
+    depthPacking: THREE.RGBADepthPacking
+  });
+  return sprite;
+}
+
 export function createPlayerMesh() {
   const root = new THREE.Group();
   const rig = new THREE.Group();
+  const fallback = new THREE.Group();
   const [width, height, depth] = RUNNER_CONFIG.player.bodyDimensions;
 
   const body = new THREE.Mesh(
@@ -43,9 +61,91 @@ export function createPlayerMesh() {
   hair.position.y += 0.08;
   hair.position.z += 0.045;
 
-  rig.add(legs, body, head, hair);
-  root.add(rig);
+  for (const part of [legs, body, head, hair]) {
+    part.castShadow = true;
+    part.receiveShadow = true;
+    fallback.add(part);
+  }
+  rig.add(fallback);
 
-  return { root, rig };
+  const loader = new THREE.TextureLoader();
+  let runReady = false;
+  let jumpReady = false;
+  let slideReady = false;
+  let slideAtlasReady = false;
+  let sidestepReady = false;
+  let pose = 'run';
+  let frame = 0;
+  let direction = 1;
+  const atlas = loader.load(new URL('../../../../assets/art/runner-run.png', import.meta.url).href, () => {
+    runReady = true;
+    updateVisibility();
+  });
+  atlas.repeat.set(0.5, 0.5);
+
+  const jumpAtlas = loader.load(new URL('../../../../assets/art/runner-jump.png', import.meta.url).href, () => {
+    jumpReady = true;
+    updateVisibility();
+  });
+  jumpAtlas.repeat.set(0.5, 0.5);
+
+  const sidestepAtlas = loader.load(new URL('../../../../assets/art/runner-sidestep.png', import.meta.url).href, () => {
+    sidestepReady = true;
+    updateVisibility();
+  });
+  sidestepAtlas.repeat.set(0.5, 0.5);
+
+  const slideTexture = loader.load(new URL('../../../../assets/art/runner-slide.png', import.meta.url).href, () => {
+    slideReady = true;
+    updateVisibility();
+  });
+  const slideAtlas = loader.load(new URL('../../../../assets/art/runner-slide-frames.png', import.meta.url).href, () => {
+    slideAtlasReady = true;
+    updateVisibility();
+  });
+  slideAtlas.repeat.set(0.5, 0.5);
+
+  const visualHeight = RUNNER_CONFIG.player.height * 1.28;
+  const runSprite = createSprite(atlas, visualHeight / 0.88, 0.95, 0.5);
+  const slideHeight = visualHeight * RUNNER_CONFIG.slideScaleTarget * 1.14;
+  const slideSize = slideHeight / 0.64;
+  const slideWidth = slideSize * 1.26;
+  const slideSprite = createSprite(slideTexture, slideSize, 0.84, 0.46, slideWidth);
+  const transitionSize = slideSize * 0.85;
+  const transitionWidth = slideWidth * 0.85;
+  const slideTransition = createSprite(slideAtlas, transitionSize, 0.91, 0.46, transitionWidth);
+  root.add(rig, runSprite, slideSprite, slideTransition);
+
+  function updateVisibility() {
+    const useJump = pose === 'jump' && jumpReady;
+    const useSidestep = pose === 'sidestep' && sidestepReady;
+    const texture = useJump ? jumpAtlas : useSidestep ? sidestepAtlas : atlas;
+    texture.offset.set((frame % 2) * 0.5, frame < 2 ? 0.5 : 0);
+    runSprite.material.map = texture;
+    runSprite.customDepthMaterial.map = texture;
+    runSprite.scale.x = useSidestep ? direction : 1;
+    runSprite.visible = pose !== 'slide' && (runReady || useJump || useSidestep);
+    const useSlideAtlas = pose === 'slide' && slideAtlasReady && (frame !== 2 || !slideReady);
+    slideSprite.visible = pose === 'slide' && slideReady && !useSlideAtlas;
+    slideTransition.visible = useSlideAtlas;
+    if (useSlideAtlas) {
+      slideAtlas.offset.set((frame % 2) * 0.5, frame < 2 ? 0.5 : 0);
+      // Mirror the entry poses so the same hand leads throughout the slide.
+      slideTransition.scale.x = frame < 2 ? -1 : 1;
+      slideTransition.position.x = slideTransition.scale.x * transitionWidth * 0.04;
+      slideTransition.position.y = transitionSize * ([0.89, 0.92, 0.91, 0.91][frame] - 0.5);
+    }
+    fallback.visible = !runSprite.visible && !slideSprite.visible && !slideTransition.visible;
+  }
+
+  function setFrame(nextFrame, nextPose = 'run', nextDirection = 1) {
+    pose = nextPose;
+    frame = nextFrame;
+    direction = nextDirection;
+    updateVisibility();
+  }
+
+  setFrame(0);
+  return { root, rig, setFrame };
 }
 

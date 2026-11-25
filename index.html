@@ -17,15 +17,25 @@
 <body>
   <header class="game-toolbar">
     <div id="hud">0 m</div>
+    <div id="runner-gold" role="group" aria-label="Pièces d’or" hidden>
+      <span id="runner-gold-count">0</span>
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="./assets/art/runner-gold-icon.png">
+        <img src="./assets/art/runner-gold-icon.gif" width="28" height="28" alt="">
+      </picture>
+    </div>
     <div class="game-toolbar-actions">
-      <button id="pause-btn" type="button">Pause</button>
-      <button id="fullscreen-btn" type="button">Plein écran</button>
+      <button id="pause-btn" type="button" aria-label="Pause" title="Pause">
+        <span class="pause-icon" aria-hidden="true"></span>
+      </button>
+      <button id="fullscreen-btn" type="button" aria-label="Plein écran" title="Plein écran">
+        <span class="fullscreen-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      </button>
     </div>
   </header>
-  <main id="home-screen" aria-labelledby="home-title">
+  <main id="home-screen" aria-label="Accueil">
     <header class="home-header">
       <button id="home-credits-btn" type="button" aria-haspopup="dialog">Crédits</button>
-      <h1 id="home-title">Kineo Games</h1>
     </header>
     <section class="home-mode-picker" aria-label="Modes de jeu">
       <div class="choice-grid">

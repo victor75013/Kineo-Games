@@ -8,11 +8,12 @@ import { RUNNER_CONFIG } from '../config/config.js';
 import { checkPlayerObstacleCollision } from './CollisionLogic.js';
 import { loadBestScore, saveBestScore } from '../../../core/storage.js';
 
-export function createRunnerGame({ track, player, obstacles, hud, pauseScreen, gameOverScreen, onHome }) {
+export function createRunnerGame({ track, player, obstacles, coins, hud, pauseScreen, gameOverScreen, onHome }) {
   let state = 'ready';
   let speed = RUNNER_CONFIG.speedStart;
   let time = 0;
   let distance = 0;
+  let gold = 0;
   let spawnTimer = RUNNER_CONFIG.initialSpawnTimer;
   let best = loadBestScore();
 
@@ -20,16 +21,19 @@ export function createRunnerGame({ track, player, obstacles, hud, pauseScreen, g
 
   function start() {
     obstacles.reset();
+    coins.reset();
     player.reset();
     speed = RUNNER_CONFIG.speedStart;
     time = 0;
     distance = 0;
+    gold = 0;
     spawnTimer = RUNNER_CONFIG.initialSpawnTimer;
     state = 'playing';
 
     track.setVisible(true);
     player.setVisible(true);
     obstacles.setVisible(true);
+    hud.showScore(distance, gold);
     hud.setVisible(true);
     pauseScreen.hide();
     gameOverScreen.hide();
@@ -64,6 +68,7 @@ export function createRunnerGame({ track, player, obstacles, hud, pauseScreen, g
     }
     gameOverScreen.show({
       score,
+      gold,
       bestScore: best,
       onRestart: start,
       onHome: goToHome
@@ -73,6 +78,7 @@ export function createRunnerGame({ track, player, obstacles, hud, pauseScreen, g
   function stop() {
     state = 'ready';
     obstacles.reset();
+    coins.reset();
     player.reset();
     track.setVisible(false);
     player.setVisible(false);
@@ -123,7 +129,8 @@ export function createRunnerGame({ track, player, obstacles, hud, pauseScreen, g
       obstacles.update(dz);
 
       const playerBox = player.getCollisionBox();
-      for (const obstacle of obstacles.getActive()) {
+      const activeObstacles = obstacles.getActive();
+      for (const obstacle of activeObstacles) {
         const obstacleBox = {
           x: obstacle.mesh.position.x,
           z: obstacle.mesh.position.z,
@@ -137,7 +144,8 @@ export function createRunnerGame({ track, player, obstacles, hud, pauseScreen, g
           return;
         }
       }
-      hud.showScore(distance);
+      gold += coins.update(dt, dz, playerBox, activeObstacles);
+      hud.showScore(distance, gold);
     }
   };
 }

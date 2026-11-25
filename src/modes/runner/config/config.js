@@ -49,7 +49,6 @@ export const RUNNER_CONFIG = {
   obstacles: {
     low: {
       geo: [2, 0.9, 0.8],
-      posY: 0.45,
       minY: 0,
       maxY: 0.9,
       hz: 0.4,
@@ -58,9 +57,9 @@ export const RUNNER_CONFIG = {
     high: {
       barGeo: [2.2, 0.8, 0.8],
       barPosY: 1.4,
-      postGeo: [0.15, 1.8, 0.15],
+      postGeo: [0.24, 1.8, 0.84],
       postPosY: 0.9,
-      postPositionsX: [-1.05, 1.05],
+      postPositionsX: [-1.01, 1.01],
       minY: 1.0,
       maxY: 1.8,
       hz: 0.4,
@@ -68,7 +67,6 @@ export const RUNNER_CONFIG = {
     },
     block: {
       geo: [2, 2.2, 1.2],
-      posY: 1.1,
       minY: 0,
       maxY: 2.2,
       hz: 0.6,

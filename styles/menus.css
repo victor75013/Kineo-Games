@@ -33,25 +33,10 @@ body:has(#home-screen:not([hidden])) .game-toolbar {
 }
 
 .home-header {
-  --home-header-side: clamp(70px, 12vw, 120px);
-  display: grid;
-  grid-template-columns: var(--home-header-side) minmax(0, 1fr) var(--home-header-side);
-  align-items: start;
-  gap: 6px;
-}
-
-.home-header h1 {
-  align-self: center;
-  margin: 0;
-  font-size: clamp(1.35rem, 5.5vw, 4.5rem);
-  line-height: 1;
-  font-weight: 800;
-  letter-spacing: -0.045em;
-  text-align: center;
+  display: flex;
 }
 
 #home-credits-btn {
-  justify-self: start;
   margin: 0;
   min-height: 44px;
   padding: 8px clamp(10px, 2vw, 18px);
@@ -120,6 +105,7 @@ body:has(#home-screen:not([hidden])) .game-toolbar {
   #runner-btn::before {
     content: '';
     position: fixed;
+    --runner-start: translate(calc(var(--image-width) * .01), calc(var(--image-height) * .035)) scale(.72);
     /* The far end of the path sits slightly left of the image center. */
     left: calc(50% - var(--image-width) * .026);
     top: calc(50% + var(--image-height) * .085);
@@ -127,7 +113,7 @@ body:has(#home-screen:not([hidden])) .game-toolbar {
     aspect-ratio: 1;
     translate: -50% -95%;
     transform-origin: 50% 95%;
-    transform: scale(.32);
+    transform: var(--runner-start);
     background: url('../assets/art/runner-run.png') 0 0 / 200% 200% no-repeat;
     pointer-events: none;
   }
@@ -190,12 +176,8 @@ body:has(#home-screen:not([hidden])) .game-toolbar {
 
   #runner-btn::before {
     animation:
-      runner-stride .64s step-end 5,
-      runner-recede 3.2s cubic-bezier(.23, 1, .32, 1);
-  }
-
-  #runner-btn:hover::before {
-    animation-iteration-count: infinite;
+      runner-stride .64s step-end infinite,
+      runner-recede 3.2s linear infinite;
   }
 }
 
@@ -208,11 +190,15 @@ body:has(#home-screen:not([hidden])) .game-toolbar {
 
 @keyframes runner-recede {
   from {
-    transform: translate(calc(var(--image-width) * .016), calc(var(--image-height) * .065));
+    transform: var(--runner-start);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(.23, 1, .32, 1);
+  }
+  12%, 68% { opacity: 1; }
+  92%, to {
+    transform: scale(.09);
     opacity: 0;
   }
-  12% { opacity: 1; }
-  to { transform: scale(.32); }
 }
 
 @keyframes coaching-exercises {

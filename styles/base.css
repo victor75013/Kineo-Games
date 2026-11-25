@@ -52,12 +52,47 @@ button:hover { background: var(--accent-hover); }
   pointer-events: auto;
 }
 
-#fullscreen-btn,
+.game-toolbar-actions :is(#pause-btn, #fullscreen-btn) {
+  width: 44px;
+  padding: 0;
+  background: transparent;
+  color: #fff;
+}
+
+.pause-icon {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 20px;
+  height: 24px;
+  border-inline: 6px solid currentColor;
+  vertical-align: middle;
+}
+
+.fullscreen-icon {
+  display: inline-grid;
+  grid-template-columns: repeat(2, 11px);
+  gap: 4px;
+  vertical-align: middle;
+}
+
+.fullscreen-icon i {
+  box-sizing: border-box;
+  height: 11px;
+  border-top: 3px solid currentColor;
+  border-left: 3px solid currentColor;
+  transform: rotate(calc(var(--corner-angle, 0deg) + var(--fullscreen-angle, 0deg)));
+}
+
+.fullscreen-icon i:nth-child(2) { --corner-angle: 90deg; }
+.fullscreen-icon i:nth-child(3) { --corner-angle: -90deg; }
+.fullscreen-icon i:nth-child(4) { --corner-angle: 180deg; }
+
+#fullscreen-btn[data-fullscreen] { --fullscreen-angle: 180deg; }
+
 #home-credits-btn {
   background: var(--menu-bg);
 }
 
-#fullscreen-btn:hover,
 #home-credits-btn:hover {
   background: var(--text-light);
 }

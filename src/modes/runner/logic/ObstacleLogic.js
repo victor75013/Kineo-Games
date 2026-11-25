@@ -10,9 +10,12 @@ import { createObstacleMaterials, buildObstacleMesh } from '../entities/Obstacle
 export function createObstacleLogic(scene) {
   const obstacles = [];
   const materials = createObstacleMaterials();
+  const nextVariant = { low: 0, high: 0, block: 0 };
 
   function makeObstacle(type, laneIdx) {
-    const { mesh, hitbox } = buildObstacleMesh(type, materials);
+    const variant = nextVariant[type];
+    const { mesh, hitbox } = buildObstacleMesh(type, materials, variant);
+    nextVariant[type] = (variant + 1) % materials[type].length;
     mesh.position.set(RUNNER_CONFIG.lanes[laneIdx], 0, RUNNER_CONFIG.spawnZ);
     scene.add(mesh);
     obstacles.push({ mesh, ...hitbox });

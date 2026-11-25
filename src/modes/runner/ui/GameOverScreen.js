@@ -10,9 +10,10 @@ export function createGameOverScreen() {
   const overlay = document.getElementById('overlay');
 
   return {
-    show({ score, bestScore, onRestart, onHome }) {
+    show({ score, gold, bestScore, onRestart, onHome }) {
       overlay.innerHTML = `<h1>${RUNNER_TEXTS.gameOver.title}</h1>
         <p>${RUNNER_TEXTS.gameOver.score(score)}</p><p>${RUNNER_TEXTS.gameOver.record(bestScore)}</p>
+        <p>${RUNNER_TEXTS.gold(gold)}</p>
         <div class="overlay-actions">
           <button id="replay-btn">${RUNNER_TEXTS.gameOver.replay}</button>
           <button id="home-btn">${RUNNER_TEXTS.gameOver.home}</button>

@@ -10,12 +10,12 @@ export const RUNNER_LIGHTS_CONFIG = {
   hemisphere: {
     sky: 0xd6f2e9,
     ground: 0x6b704b,
-    intensity: 0.9
+    intensity: 0.77
   },
   directional: {
     color: 0xffe4ac,
-    intensity: 1,
-    position: [-5, 10, 5]
+    intensity: 1.15,
+    position: [-19, 28, 1]
   }
 };
 
@@ -30,19 +30,27 @@ export function setupRunnerLights(scene) {
     RUNNER_LIGHTS_CONFIG.directional.intensity
   );
   sun.position.set(...RUNNER_LIGHTS_CONFIG.directional.position);
+  sun.target.position.set(0, 0, -14);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, {
+    left: -17, right: 17, top: 25, bottom: -16, near: 1, far: 64
+  });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.normalBias = 0.035;
 
   let isAdded = false;
 
   return {
     enable() {
       if (!isAdded) {
-        scene.add(hemi, sun);
+        scene.add(hemi, sun, sun.target);
         isAdded = true;
       }
     },
     disable() {
       if (isAdded) {
-        scene.remove(hemi, sun);
+        scene.remove(hemi, sun, sun.target);
         isAdded = false;
       }
     }
