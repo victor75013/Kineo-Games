@@ -34,8 +34,8 @@ export function createPlayerLogic(scene) {
       return setFrame(frame, 'crash', direction, obstacleType);
     },
 
-    showAppearance(frame) {
-      setFrame(frame, 'appearance');
+    showAppearance(frame, preview = false) {
+      setFrame(frame, preview ? 'preview' : 'appearance');
     },
 
     reset() {

@@ -3,6 +3,14 @@ export function applyOutfitShader(material, colors, isAtlas) {
   material.onBeforeCompile = shader => {
     shader.uniforms.runnerShirt = colors.shirt;
     shader.uniforms.runnerPants = colors.pants;
+    shader.uniforms.runnerPreview = colors.preview;
+    shader.uniforms.runnerPreviewMask = colors.previewMask;
+    shader.uniforms.runnerPreviewTints = colors.previewTints;
+    shader.uniforms.runnerOutfitDetails = colors.outfitDetails;
+    shader.uniforms.runnerOutfitDetailsEnabled = colors.outfitDetailsEnabled;
+    shader.uniforms.runnerOutfitCell = colors.outfitCell;
+    shader.uniforms.runnerOutfitStyle = colors.outfitStyle;
+    shader.uniforms.runnerExposedSkin = colors.exposedSkin;
     shader.uniforms.runnerAppearance = colors.appearance;
     shader.uniforms.runnerSkin = colors.skin;
     shader.uniforms.runnerHair = colors.hair;
@@ -18,7 +26,12 @@ export function applyOutfitShader(material, colors, isAtlas) {
       `
 #ifdef USE_MAP
   vec4 texelColor = texture2D(map, vUv);
-  if (runnerShirt.a + runnerPants.a + runnerSkin.a + runnerHair.a + runnerHaircut > 0.0) {
+  if (runnerPreview) {
+    vec2 clothes = texture2D(runnerPreviewMask, vUv).rg * runnerPreviewTints;
+    float light = dot(texelColor.rgb, vec3(0.299, 0.587, 0.114));
+    texelColor.rgb = mix(texelColor.rgb, runnerShirt.rgb * clamp(light / 0.40, 0.40, 1.65), clothes.r);
+    texelColor.rgb = mix(texelColor.rgb, runnerPants.rgb * clamp(light / 0.28, 0.40, 1.65), clothes.g);
+  } else if (runnerShirt.a + runnerPants.a + runnerSkin.a + runnerHair.a + runnerHaircut > 0.0) {
     vec3 originalColor = texelColor.rgb;
     vec2 localUv = ${isAtlas ? 'fract(vUv * 2.0)' : 'vUv'};
     float localV = localUv.y;
@@ -67,6 +80,16 @@ export function applyOutfitShader(material, colors, isAtlas) {
     vec3 hair = runnerHair.rgb * clamp(luminance / 0.31, 0.32, 1.45);
     texelColor.rgb = mix(texelColor.rgb, skin, skinMask * runnerSkin.a);
     texelColor.rgb = mix(texelColor.rgb, hair, hairMask * runnerHair.a);
+
+    if (runnerOutfitDetailsEnabled) {
+      vec2 detailsUv = (runnerOutfitCell + clamp(localUv, vec2(0.004), vec2(0.996))) / vec2(16.0, 8.0);
+      vec3 details = texture2D(runnerOutfitDetails, detailsUv).rgb * runnerOutfitStyle;
+      vec3 legSkin = runnerExposedSkin * clamp(0.62 + luminance, 0.67, 1.22);
+      texelColor.rgb = mix(texelColor.rgb, legSkin, details.r);
+      texelColor.rgb = mix(texelColor.rgb, runnerShirt.rgb * clamp(luminance / 0.57, 0.42, 1.28), details.g);
+      vec3 trim = mix(runnerShirt.rgb, vec3(0.87, 0.81, 0.65), 0.78) * clamp(luminance / 0.48, 0.53, 1.3);
+      texelColor.rgb = mix(texelColor.rgb, trim, details.b);
+    }
 
     if (runnerHaircut > 0.0) {
       vec2 uv = runnerHairPlacement.xy + hairPoint * runnerHairPlacement.zw;
@@ -125,6 +148,14 @@ export function applyOutfitShader(material, colors, isAtlas) {
     shader.fragmentShader = `
 uniform vec4 runnerShirt;
 uniform vec4 runnerPants;
+uniform bool runnerPreview;
+uniform sampler2D runnerPreviewMask;
+uniform vec2 runnerPreviewTints;
+uniform sampler2D runnerOutfitDetails;
+uniform bool runnerOutfitDetailsEnabled;
+uniform vec2 runnerOutfitCell;
+uniform vec3 runnerOutfitStyle;
+uniform vec3 runnerExposedSkin;
 uniform float runnerAppearance;
 uniform vec4 runnerSkin;
 uniform vec4 runnerHair;

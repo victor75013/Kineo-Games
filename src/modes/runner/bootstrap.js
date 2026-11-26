@@ -161,7 +161,7 @@ export function createRunnerMode({ scene, camera, onHome }) {
       player.reset();
       player.setVisible(true);
       isAppearancePreview = true;
-      player.showAppearance(0);
+      player.showAppearance(0, true);
       runnerLights.setAppearanceFill(1);
       entryOffset = approaching ? entryDistance : 0;
       updateRunnerAppearanceCamera(camera, 0, entryOffset);

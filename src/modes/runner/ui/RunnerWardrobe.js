@@ -1,10 +1,4 @@
 import { getRunnerOutfit, RUNNER_WARDROBE, RUNNER_WARDROBE_LABELS, saveRunnerOutfit } from '../theme/wardrobe.js';
-import { RUNNER_THEME } from '../theme/theme.js';
-
-const profileCount = RUNNER_WARDROBE.profile.length;
-const characters = RUNNER_WARDROBE.character.flatMap(({ name }, character) =>
-  RUNNER_WARDROBE.profile.map((_, profile) => ({ name: `${name} ${profile + 1}`, character, profile }))
-);
 
 export function createRunnerWardrobe({ onChange, onStart, onBack }) {
   const dialog = document.getElementById('runner-wardrobe');
@@ -15,23 +9,43 @@ export function createRunnerWardrobe({ onChange, onStart, onBack }) {
   const backButton = document.getElementById('runner-wardrobe-back');
   const controls = panel.querySelector('.wardrobe-colors');
   const outputs = {};
-  const originalColors = { shirt: RUNNER_THEME.player.body, pants: RUNNER_THEME.player.pants };
+  const characterField = document.createElement('fieldset');
+  characterField.className = 'wardrobe-characters';
+  const characterLabel = document.createElement('legend');
+  characterLabel.textContent = 'Personnage';
+  const picker = document.createElement('div');
+  picker.className = 'wardrobe-portraits';
+  const portraits = RUNNER_WARDROBE.character.map(({ name }, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    const portrait = document.createElement('span');
+    portrait.className = 'wardrobe-portrait';
+    portrait.setAttribute('aria-hidden', 'true');
+    portrait.style.backgroundPositionX = `${index * 100 / 3}%`;
+    button.append(portrait, name);
+    button.onclick = () => {
+      saveRunnerOutfit({ character: index });
+      displayOutfit();
+      onChange();
+    };
+    picker.append(button);
+    return button;
+  });
+  characterField.append(characterLabel, picker);
+  controls.append(characterField);
 
-  function displayOption(item, index) {
-    const { name, color, swatch } = optionsFor(item)[index];
-    const output = outputs[item];
-    const sample = color ?? swatch ?? originalColors[item];
-    output.textContent = name;
-    output.toggleAttribute('data-swatch', sample !== undefined);
-    if (sample !== undefined) output.style.setProperty('--swatch', '#' + sample.toString(16).padStart(6, '0'));
-  }
-
-  function optionsFor(item) {
-    return item === 'character' ? characters : RUNNER_WARDROBE[item];
-  }
-
-  function selectedIndex(item, outfit) {
-    return item === 'character' ? outfit.character * profileCount + outfit.profile : outfit[item];
+  function displayOutfit() {
+    const outfit = getRunnerOutfit();
+    const avatar = RUNNER_WARDROBE.character[outfit.character];
+    portraits.forEach((button, index) =>
+      button.setAttribute('aria-pressed', String(index === outfit.character)));
+    for (const [item, output] of Object.entries(outputs)) {
+      const { name, color } = RUNNER_WARDROBE[item][outfit[item]];
+      const sample = color ?? avatar[item];
+      output.textContent = name;
+      output.toggleAttribute('data-swatch', sample !== undefined);
+      if (sample !== undefined) output.style.setProperty('--swatch', '#' + sample.toString(16).padStart(6, '0'));
+    }
   }
 
   for (const [item, label] of Object.entries(RUNNER_WARDROBE_LABELS)) {
@@ -51,15 +65,10 @@ export function createRunnerWardrobe({ onChange, onStart, onBack }) {
       button.setAttribute('aria-label', `${label}, choix ${direction}`);
       button.onclick = () => {
         const outfit = getRunnerOutfit();
-        const options = optionsFor(item);
-        const next = (selectedIndex(item, outfit) + step + options.length) % options.length;
-        if (item === 'character') {
-          const { character, profile } = options[next];
-          saveRunnerOutfit({ ...outfit, character, profile });
-        } else {
-          saveRunnerOutfit({ ...outfit, [item]: next });
-        }
-        displayOption(item, next);
+        const count = RUNNER_WARDROBE[item].length;
+        const next = (outfit[item] + step + count) % count;
+        saveRunnerOutfit({ [item]: next });
+        displayOutfit();
         onChange();
       };
       return button;
@@ -77,8 +86,7 @@ export function createRunnerWardrobe({ onChange, onStart, onBack }) {
   }
 
   appearanceButton.onclick = () => {
-    const outfit = getRunnerOutfit();
-    for (const item of Object.keys(outputs)) displayOption(item, selectedIndex(item, outfit));
+    displayOutfit();
     setAppearance(true);
     panel.querySelector('button').focus();
   };

@@ -103,7 +103,7 @@ export function createRunnerGame({
     const { x, y, z } = player.object.position;
     const side = Math.sign(x - obstacle.mesh.position.x) || (x > 0 ? -1 : 1);
     obstacle.mesh.position.z = Math.min(obstacle.mesh.position.z, -obstacle.hz - playerHalfDepth);
-    crash = { obstacle, elapsed: 0, x, y, z, side, obstacleZ: obstacle.mesh.position.z };
+    crash = { obstacle, elapsed: 0, x, y, z, side, obstacleZ: obstacle.mesh.position.z, playerHalfDepth };
     state = 'crashing';
     pauseButton.style.display = 'none';
     hud.showScore(distance, gold);
@@ -115,7 +115,7 @@ export function createRunnerGame({
     const progress = Math.min(crash.elapsed / 0.8, 1);
     const movement = 1 - (1 - progress) ** 3;
     const frame = progress < 0.17 ? 0 : progress < 0.4 ? 1 : progress < 0.7 ? 2 : 3;
-    const { obstacle, x, y, z, side, obstacleZ } = crash;
+    const { obstacle, x, y, z, side, obstacleZ, playerHalfDepth } = crash;
     const tripped = obstacle.type === 'low';
     const hitBeam = obstacle.type === 'high';
     if (tripped) {
@@ -135,10 +135,14 @@ export function createRunnerGame({
       const nearSide = obstacleFront + 0.18;
       const farSide = obstacle.mesh.position.z - obstacle.hz - 0.2;
       const lift = Math.max(y, obstacle.maxY + 0.16);
+      const fallZ = z + (nearSide - z) * catchFoot + (farSide - nearSide) * crossLog - 0.28 * land;
+      // Covers the widest visible log-crash pose for either avatar, including mirrored poses.
+      const fallHalfWidth = 0.94;
       player.object.position.set(
-        x + side * movement * 0.22,
+        platforms.keepFallBesideDeck(x + side * movement * 0.22, obstacle.mesh.position.x,
+          fallZ - Math.max(forwardReach, playerHalfDepth), fallZ + playerHalfDepth, fallHalfWidth),
         (y + (lift - y) * tipOver) * (1 - land) + 0.48 * crossLog * (1 - crossLog),
-        z + (nearSide - z) * catchFoot + (farSide - nearSide) * crossLog - 0.28 * land
+        fallZ
       );
     } else if (hitBeam) {
       player.object.position.set(

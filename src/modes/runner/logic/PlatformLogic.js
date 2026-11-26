@@ -117,6 +117,17 @@ export function createPlatformLogic(scene) {
       return deck ? surfaceHeight(deck.style, deck.mesh.position.z - z) : 0;
     },
 
+    keepFallBesideDeck(x, laneX, frontZ, backZ, halfWidth) {
+      for (const { mesh, style } of decks) {
+        if (!mesh.visible || frontZ > mesh.position.z || backZ < mesh.position.z - style.length) continue;
+        const clearance = deckWidth / 2 + halfWidth;
+        if (Math.abs(x - mesh.position.x) >= clearance) continue;
+        const side = Math.sign(laneX - mesh.position.x);
+        x = mesh.position.x + side * clearance;
+      }
+      return x;
+    },
+
     update(distance, obstacles) {
       for (const deck of decks) {
         if (!deck.mesh.visible) continue;

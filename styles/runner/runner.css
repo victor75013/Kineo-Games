@@ -110,6 +110,46 @@
   font-weight: 700;
 }
 
+.wardrobe-characters {
+  grid-column: 1 / -1;
+}
+
+.wardrobe-portraits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.wardrobe-portraits button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px;
+  border: 2px solid #cfb994;
+  background-color: #eee0c8;
+  color: var(--text-dark);
+  font-size: .78rem;
+  text-align: start;
+}
+
+.wardrobe-portrait {
+  flex: 0 0 34px;
+  height: 42px;
+  background: url('../../assets/art/runner-portraits.png') no-repeat 0 0 / 400% 100%;
+}
+
+.wardrobe-portraits button[aria-pressed='true'] {
+  border-color: var(--text-dark);
+  background-color: #dac4a2;
+}
+
+.wardrobe-portraits button:focus-visible {
+  outline: 2px solid var(--text-dark);
+  outline-offset: 2px;
+}
+
 .wardrobe-cycle {
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr) 36px;
