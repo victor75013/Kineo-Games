@@ -38,6 +38,12 @@ export function createPlayerLogic(scene) {
       setFrame(frame, 'sidestep', direction, undefined, lean);
     },
 
+    showKangarooStumble(elapsed, direction) {
+      const progress = Math.min(elapsed / 0.48, 1);
+      const lean = direction * 0.32 * Math.sin(Math.PI * 3 * progress) * (1 - progress);
+      setFrame(Math.min(3, Math.floor(progress * 4)), 'sidestep', direction, undefined, lean);
+    },
+
     showWaterFall(frame) {
       setFrame(frame, 'jump');
     },
@@ -157,6 +163,7 @@ export function createPlayerLogic(scene) {
     getCollisionBox() {
       return {
         x: player.position.x,
+        grounded,
         minY: jumpY,
         maxY: jumpY + RUNNER_CONFIG.player.height * rig.scale.y,
         halfW: RUNNER_CONFIG.player.halfWidth,

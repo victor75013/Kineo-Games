@@ -5,7 +5,7 @@ import { RUNNER_CONFIG } from '../config/config.js';
 import { RUNNER_THEME } from '../theme/theme.js';
 import { getRunnerTexture } from '../theme/materials.js';
 import { createRunnerArch } from './RunnerArch.js';
-import { createRunnerScenery, createWinterAnimals } from './RunnerScenery.js';
+import { createKangaroo, createRunnerScenery, createWinterAnimals } from './RunnerScenery.js';
 
 function createFlagstoneGeometry() {
   const outline = new THREE.Shape();
@@ -172,6 +172,34 @@ export function createTrackSegments() {
     color: 0x267d9e, emissive: 0x05202b, shininess: 90, transparent: true, opacity: 0.69, depthWrite: false
   });
   const riverTime = { value: 0 };
+  const puddleGeometry = new THREE.PlaneGeometry(2, 2);
+  puddleGeometry.rotateX(-Math.PI / 2);
+  const puddleMaterial = new THREE.MeshPhongMaterial({
+    color: 0x30434a, specular: 0xb7cbd7, shininess: 110,
+    transparent: true, opacity: 0.77, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1
+  });
+  puddleMaterial.onBeforeCompile = shader => {
+    shader.uniforms.puddleTime = riverTime;
+    shader.vertexShader = 'varying vec2 puddlePosition;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\npuddlePosition = position.xz;'
+    );
+    shader.fragmentShader = 'varying vec2 puddlePosition;\nuniform float puddleTime;\n' +
+      shader.fragmentShader.replace('#include <color_fragment>', `
+        #include <color_fragment>
+        float angle = atan(puddlePosition.y, puddlePosition.x + 0.0001);
+        float edge = length(puddlePosition) + 0.09 * sin(angle * 3.0) + 0.06 * cos(angle * 5.0) + 0.025 * sin(angle * 12.0);
+        float haze = 0.5 + 0.5 * sin(puddlePosition.x * 5.0 + sin(puddlePosition.y * 7.0));
+        float grazing = pow(1.0 - abs(normalize(vViewPosition).y), 3.0);
+        float rim = smoothstep(0.72, 0.83, edge) * (1.0 - smoothstep(0.86, 0.97, edge));
+        float phase = fract(puddleTime * 1.55);
+        float radius = length(puddlePosition - vec2(-0.18, 0.12));
+        float ripple = (1.0 - smoothstep(0.012, 0.045, abs(radius - phase * 0.75))) * (1.0 - phase);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.48, 0.56, 0.61),
+          grazing * (0.24 + haze * 0.19) + rim * 0.20 + ripple * 0.12);
+        diffuseColor.a *= (1.0 - smoothstep(0.84, 1.0, edge)) * (0.76 + grazing * 0.24);
+      `);
+  };
+  const rainPuddles = [];
   waterMaterial.onBeforeCompile = shader => {
     shader.uniforms.riverTime = riverTime;
     shader.vertexShader = 'varying vec2 riverPosition;\n' + shader.vertexShader.replace(
@@ -429,6 +457,27 @@ export function createTrackSegments() {
       return z < 0 ? Math.min(z, near - 1) : Math.max(z, far + 1);
     }
 
+    const puddles = new THREE.InstancedMesh(puddleGeometry, puddleMaterial, 7);
+    group.userData.trackPuddles = [];
+    for (let puddle = 0; puddle < puddles.count; puddle++) {
+      const onTrack = puddle < 3;
+      const side = (index + puddle) % 2 ? 1 : -1;
+      const x = onTrack ? lanes[(index + puddle) % lanes.length] + (puddle - 1) * 0.28 :
+        side * (trackWidth / 2 + 1.1 + ((index + puddle * 3) % 8) * 0.8);
+      const offset = ((index * 13 + puddle * 11) % 19 - 9) * 0.45;
+      const z = hasWaterGap && onTrack ? side * (waterGapHalfLength + 1.4) : bankPosition(x, offset);
+      const size = 0.24 + ((index * 3 + puddle * 5) % 7) * 0.052;
+      const y = onTrack ? 0.014 : -0.093;
+      const width = size * 1.55;
+      const yaw = (index + puddle) * 0.71;
+      addInstance(puddles, puddle, x, y, z, width, 1, size, 0xffffff, yaw);
+      if (onTrack) group.userData.trackPuddles.push({ x, y, z, width, depth: size, yaw });
+    }
+    puddles.visible = false;
+    puddles.receiveShadow = true;
+    rainPuddles.push(puddles);
+    group.add(puddles);
+
     const tiles = new THREE.InstancedMesh(tileGeometry, pavingMaterial,
       (hasWaterGap ? 2 * Math.round(bankLength / tileLength) : tileRows) * lanes.length);
     tiles.receiveShadow = true;
@@ -609,6 +658,9 @@ export function createTrackSegments() {
       const scenery = createRunnerScenery(landmark.kind, landmark.side);
       scenery.position.set(landmark.x * landmark.side, -0.1, 0);
       if (landmark.kind === 'tapirs') {
+        const kangaroo = createKangaroo(trackWidth / 2);
+        group.userData.kangaroo = kangaroo;
+        group.add(kangaroo.group);
         const winterAnimals = createWinterAnimals(landmark.side, landmark.x, trackWidth / 2);
         winterAnimals.position.copy(scenery.position);
         summerScenery.add(scenery);
@@ -617,6 +669,7 @@ export function createTrackSegments() {
         group.userData.penguins = winterAnimals;
       } else {
         landmarkSnow.push(scenery.userData.snowLayer);
+        if (scenery.userData.nightLantern) group.userData.nightLantern = scenery.userData.nightLantern;
         group.add(scenery);
       }
     }
@@ -629,6 +682,9 @@ export function createTrackSegments() {
     waterGapHalfLength,
     bridgeHalfWidth: bridgeWidth / 2,
     updateRiver(time) { riverTime.value = time; },
+    setRain(enabled) {
+      for (const puddles of rainPuddles) puddles.visible = enabled;
+    },
     setSnow(enabled) {
       snowCover.value = Number(enabled);
       tuftMaterial.visible = !enabled;

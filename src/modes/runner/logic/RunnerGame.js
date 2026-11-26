@@ -39,6 +39,7 @@ export function createRunnerGame({
   let spawnTimer = RUNNER_CONFIG.initialSpawnTimer;
   let character;
   let crash = null;
+  let kangarooStumble = null;
 
   const pauseButton = document.getElementById('pause-btn');
   const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -59,6 +60,7 @@ export function createRunnerGame({
     gold = 0;
     character = RUNNER_CHARACTERS[getRunnerCharacter()].name;
     crash = null;
+    kangarooStumble = null;
     spawnTimer = RUNNER_CONFIG.initialSpawnTimer;
     state = 'playing';
 
@@ -122,6 +124,23 @@ export function createRunnerGame({
     pauseButton.style.display = 'none';
     hud.showScore(distance, gold);
     updateCrash(0);
+  }
+
+  function updateKangarooStumble(dt) {
+    const duration = 0.48;
+    const { direction, stopZ, letPass } = kangarooStumble;
+    const step = Math.min(dt, duration - kangarooStumble.elapsed);
+    kangarooStumble.elapsed += step;
+    const { elapsed } = kangarooStumble;
+    const settle = easePhase(elapsed, 0.30, duration);
+    const recoil = reducedMotion?.matches ? 0 : 0.32 * Math.sin(Math.PI * easePhase(elapsed, 0, 0.30));
+    player.object.position.z = stopZ * (1 - settle) + recoil;
+    if (!reducedMotion?.matches) player.showKangarooStumble(elapsed, direction);
+    letPass(step);
+    if (elapsed === duration) {
+      player.object.position.z = 0;
+      kangarooStumble = null;
+    }
   }
 
   function updateCrash(dt) {
@@ -224,6 +243,7 @@ export function createRunnerGame({
   function stop() {
     state = 'ready';
     crash = null;
+    kangarooStumble = null;
     obstacles.reset();
     coins.reset();
     platforms.reset();
@@ -265,6 +285,10 @@ export function createRunnerGame({
         return;
       }
       if (state !== 'playing') return;
+      if (kangarooStumble) {
+        updateKangarooStumble(dt);
+        return;
+      }
       time += dt;
       speed = Math.min(RUNNER_CONFIG.speedMax, RUNNER_CONFIG.speedStart + time * RUNNER_CONFIG.speedGain);
       distance += speed * dt;
@@ -295,6 +319,7 @@ export function createRunnerGame({
         return;
       }
       track.hitPenguins(playerBox, previousBox, dz);
+      track.splashThroughPuddle(playerBox, previousBox, dz);
       const activeObstacles = obstacles.getActive();
       for (const obstacle of activeObstacles) {
         const currentZ = obstacle.mesh.position.z;
@@ -311,6 +336,11 @@ export function createRunnerGame({
           beginCrash(obstacle, playerBox.halfZ);
           return;
         }
+      }
+      const kangarooImpact = track.hitKangaroo(playerBox, previousBox, dz);
+      if (kangarooImpact) {
+        kangarooStumble = { ...kangarooImpact, elapsed: 0 };
+        updateKangarooStumble(0);
       }
       gold += coins.update(dt, dz, playerBox, activeObstacles, platforms.getGroundHeight, track.hasWaterBetween);
       eagle.update(dt);

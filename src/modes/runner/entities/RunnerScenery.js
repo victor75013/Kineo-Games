@@ -159,6 +159,15 @@ function buildTower(group, material, side) {
   piece(group, towerWall, material.stone, 0, 3.28, 0, 3.2, 5.9, 3.2);
   piece(group, towerWall, material.stoneTrim, 0, 6.19, 0, 3.77, 0.56, 3.77);
   piece(group, box, material.dark, 0, 4.88, 1.43, 0.25, 0.86, 0.07);
+  const lantern = new THREE.Group();
+  lantern.visible = false;
+  piece(lantern, box, new THREE.MeshBasicMaterial({ color: 0xffca78 }),
+    0, 4.88, 1.47, 0.19, 0.72, 0.025).castShadow = false;
+  const light = new THREE.PointLight(0xffb65c, 1.75, 20, 1.35);
+  light.position.set(-side * 0.18, 4.85, 2.02);
+  lantern.add(light);
+  group.add(lantern);
+  group.userData.nightLantern = lantern;
   piece(group, box, material.cloth, 0.54, 5.23, 1.56, 0.65, 1.38, 0.035);
   const snow = addSnowLayer(group);
   addSnowPatch(snow, 0, 6.48, 0.12, 1.48, 0.09, 1.36);
@@ -184,6 +193,167 @@ function buildTapir(group, material) {
       piece(group, box, material.tapir, x, 0.32, z, 0.17, 0.64, 0.16);
     }
   }
+}
+
+export function createNightWolf(halfTrack) {
+  const group = new THREE.Group();
+  const coat = new THREE.MeshLambertMaterial({ color: 0x687381 });
+  const back = new THREE.MeshLambertMaterial({ color: 0x3d4652 });
+  const face = new THREE.MeshLambertMaterial({ color: 0x909ba3 });
+  const eye = new THREE.MeshBasicMaterial({ color: 0xc4ad70 });
+  piece(group, round, coat, 0, 0.78, 0.05, 0.27, 0.31, 0.72);
+  piece(group, round, back, 0, 0.94, 0.02, 0.26, 0.17, 0.64);
+  piece(group, round, coat, 0, 0.92, -0.48, 0.22, 0.34, 0.26).rotation.x = -0.42;
+  piece(group, round, coat, 0, 1.1, -0.69, 0.19, 0.19, 0.25);
+  piece(group, round, face, 0, 1.01, -0.9, 0.135, 0.105, 0.22);
+  piece(group, round, back, 0, 1.03, -1.09, 0.09, 0.065, 0.06);
+  const tail = piece(group, round, back, 0, 0.63, 0.91, 0.115, 0.12, 0.39);
+  tail.rotation.x = 0.35;
+  const legs = [];
+  for (const side of [-1, 1]) {
+    piece(group, round, back, side * 0.125, 1.30, -0.59, 0.077, 0.18, 0.085).rotation.z = -side * 0.21;
+    piece(group, round, eye, side * 0.167, 1.13, -0.795, 0.023, 0.025, 0.041);
+    for (const z of [-0.42, 0.48]) {
+      const leg = new THREE.Group();
+      leg.position.set(side * 0.15, 0.71, z);
+      piece(leg, round, coat, 0, -0.18, 0, 0.086, 0.26, 0.115);
+      piece(leg, round, back, 0, -0.48, 0.038, 0.065, 0.23, 0.07);
+      piece(leg, round, face, 0, -0.64, -0.04, 0.083, 0.061, 0.13);
+      group.add(leg);
+      legs.push({ leg, phase: (side > 0 ? 0.45 : 0) + (z > 0 ? 1.18 : 0) });
+    }
+  }
+  let enabled = false;
+  let elapsed = 0;
+  group.visible = false;
+  return {
+    group,
+    reset() {
+      elapsed = 0;
+      group.visible = false;
+    },
+    setEnabled(value) {
+      enabled = value;
+      this.reset();
+    },
+    update(dt, distanceToRiver, reducedMotion) {
+      if (!enabled) return;
+      elapsed += dt;
+      const cycle = elapsed % 13;
+      group.visible = cycle >= 0.6 && cycle < 6.4;
+      if (!group.visible) return;
+      const progress = (cycle - 0.6) / 5.8;
+      const side = Math.floor(elapsed / 13) % 2 ? -1 : 1;
+      const z = 6 - 30 * progress;
+      const stride = reducedMotion ? 0 : cycle * Math.PI * 7;
+      const leap = Math.max(0, 1 - (distanceToRiver(z) / 3.7) ** 2);
+      const bob = reducedMotion ? 0 : (1 - Math.cos(stride)) * 0.065;
+      group.position.set(side * (halfTrack + 1.7 + 0.38 * Math.sin(progress * Math.PI)), -0.08 + bob + leap * 0.95, z);
+      group.rotation.x = reducedMotion ? 0 : Math.sin(stride) * 0.073;
+      tail.rotation.y = reducedMotion ? 0 : Math.sin(stride * 0.5) * 0.21;
+      for (const { leg, phase } of legs) leg.rotation.x = reducedMotion ? 0 : Math.sin(stride + phase) * 0.64;
+    }
+  };
+}
+
+export function createKangaroo(halfTrack) {
+  const group = new THREE.Group();
+  const fur = new THREE.MeshLambertMaterial({ color: 0xa7683d });
+  const belly = new THREE.MeshLambertMaterial({ color: 0xd9a570 });
+  const paws = new THREE.MeshLambertMaterial({ color: 0x694534 });
+  const { dark } = getMaterials();
+  const torso = piece(group, round, fur, 0, 0.88, -0.07, 0.30, 0.54, 0.35);
+  torso.rotation.x = 0.24;
+  piece(group, round, belly, 0, 0.94, 0.17, 0.22, 0.42, 0.15);
+  piece(group, round, fur, 0, 1.28, 0.19, 0.17, 0.31, 0.18).rotation.x = 0.38;
+  piece(group, round, fur, 0, 1.53, 0.35, 0.16, 0.19, 0.22);
+  piece(group, round, belly, 0, 1.47, 0.52, 0.116, 0.09, 0.16);
+  piece(group, round, dark, 0, 1.49, 0.65, 0.067, 0.046, 0.038);
+  const tail = piece(group, round, fur, 0, 0.45, -0.72, 0.09, 0.11, 0.57);
+  tail.rotation.x = -0.35;
+  const legs = [-1, 1].map(side => {
+    const x = side * 0.19;
+    piece(group, round, fur, side * 0.09, 1.78, 0.29, 0.06, 0.22, 0.075).rotation.z = -side * 0.18;
+    piece(group, round, dark, side * 0.135, 1.56, 0.46, 0.032, 0.032, 0.038);
+    piece(group, round, fur, x, 0.97, 0.36, 0.07, 0.22, 0.085).rotation.x = -0.43;
+    const leg = new THREE.Group();
+    leg.position.set(x, 0.56, -0.08);
+    piece(leg, round, fur, 0, -0.08, 0.07, 0.16, 0.30, 0.24).rotation.x = -0.48;
+    piece(leg, round, paws, 0, -0.42, 0.17, 0.093, 0.08, 0.27);
+    group.add(leg);
+    return leg;
+  });
+  let enabled = false;
+  let scheduled = false;
+  let direction = 1;
+  let crossingOffset = 0;
+  let contacted = false;
+  let previousPosition = null;
+  group.visible = false;
+
+  function update(time, segmentZ, reducedMotion) {
+    previousPosition = group.visible ? { x: group.position.x, y: group.position.y } : null;
+    const progress = (segmentZ + 32 + crossingOffset) / 50;
+    group.visible = enabled && scheduled && progress > 0 && progress < 1;
+    if (!group.visible) return;
+    const phase = (time * 2.4) % 1;
+    const hop = reducedMotion ? 0 : 4 * phase * (1 - phase);
+    const x = direction * (2 * progress - 1) * (halfTrack + 2);
+    group.position.set(x, (Math.abs(x) < halfTrack ? 0 : -0.08) + hop * 0.48, 0.9);
+    group.rotation.set(-0.09 * hop, direction * Math.PI / 2, 0);
+    tail.rotation.x = -0.35 + hop * 0.22;
+    for (const leg of legs) leg.rotation.x = -hop * 0.58;
+  }
+
+  return {
+    group,
+    setEnabled(value) {
+      enabled = value;
+      group.visible = false;
+    },
+    reset() {
+      scheduled = enabled && Math.random() < 0.65;
+      contacted = false;
+      group.visible = false;
+      if (scheduled) {
+        direction = Math.random() < 0.5 ? -1 : 1;
+        crossingOffset = Math.random() * 18 - 15;
+      }
+    },
+    update,
+    hit(playerBox, previousBox, segmentZ, distance) {
+      if (contacted || !group.visible) return null;
+      const { x, y, z: localZ } = group.position;
+      const z = segmentZ + localZ;
+      const previous = previousPosition ?? { x, y };
+      const halfDepth = playerBox.halfZ + 0.32;
+      const halfWidth = playerBox.halfW + 0.59;
+      const entryX = previous.x - previousBox.x;
+      const exitX = x - playerBox.x;
+      const bounds = [
+        [halfWidth - entryX, halfWidth - exitX],
+        [halfWidth + entryX, halfWidth + exitX],
+        [halfDepth - (z - distance), halfDepth - z],
+        [halfDepth + (z - distance), halfDepth + z],
+        [previousBox.maxY - previous.y, playerBox.maxY - y],
+        [previous.y + 1.78 - previousBox.minY, y + 1.78 - playerBox.minY]
+      ];
+      let entry = 0;
+      let exit = 1;
+      for (const [start, end] of bounds) {
+        if (start < 0 && end < 0) return null;
+        if (start < 0) entry = Math.max(entry, -start / (end - start));
+        if (end < 0) exit = Math.min(exit, start / (start - end));
+      }
+      if (entry > exit) return null;
+      contacted = true;
+      return { direction, stopZ: Math.max(0, z + halfDepth + 0.06) };
+    },
+    movePastPlayer(dt, time, segmentZ, reducedMotion) {
+      crossingOffset += dt * 25;
+      update(time, segmentZ, reducedMotion);
+    }
+  };
 }
 
 export function createWinterAnimals(side, offset, halfTrack) {

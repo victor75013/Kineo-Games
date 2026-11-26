@@ -7,13 +7,20 @@
 import { RUNNER_CONFIG } from '../config/config.js';
 import { createTrackSegments } from '../entities/TrackMesh.js';
 import { createRunnerFires } from '../entities/RunnerFires.js';
+import { createNightWolf } from '../entities/RunnerScenery.js';
+import { createPuddleSplashes } from '../entities/PuddleSplashes.js';
 
 export function createTrackLogic(scene) {
-  const { segments, setSnow, waterGaps, waterGapHalfLength, bridgeHalfWidth, updateRiver } = createTrackSegments();
+  const { segments, setSnow, setRain, waterGaps, waterGapHalfLength, bridgeHalfWidth, updateRiver } = createTrackSegments();
   const { segmentLength, segmentCount, lanes } = RUNNER_CONFIG;
   const gapSegments = new Set(waterGaps);
+  const kangaroos = segments.filter(segment => segment.userData.kangaroo);
   const loopLength = segmentLength * segmentCount;
   const fires = createRunnerFires(scene, segments, RUNNER_CONFIG.trackWidth / 2, waterGaps);
+  const wolf = createNightWolf(RUNNER_CONFIG.trackWidth / 2);
+  const splashes = createPuddleSplashes(scene);
+  const towerLanterns = segments.flatMap(segment => segment.userData.nightLantern ? [segment.userData.nightLantern] : []);
+  scene.add(wolf.group);
   const animatedScenery = segments.flatMap(segment =>
     segment.children.filter(child => child.userData.updateScenery).map(child => ({
       segment,
@@ -23,6 +30,8 @@ export function createTrackLogic(scene) {
   );
   const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   let sceneryTime = 0;
+  let raining = false;
+  let splashCooldown = 0;
   segments.forEach(seg => {
     seg.visible = false;
     scene.add(seg);
@@ -35,14 +44,62 @@ export function createTrackLogic(scene) {
     if (bridge.visible) bridge.position.x = lanes[lane];
   }
 
+  function distanceToRiver(z) {
+    return Math.min(...waterGaps.map(gap => Math.abs(gap.position.z - z)));
+  }
+
   return {
     setSnow,
+    setRain(enabled) {
+      raining = enabled;
+      setRain(enabled);
+      if (!enabled) splashes.reset();
+    },
+    setSunny(enabled) {
+      for (const segment of kangaroos) {
+        const kangaroo = segment.userData.kangaroo;
+        kangaroo.setEnabled(enabled);
+        kangaroo.reset();
+      }
+    },
     reset() {
       segments.forEach((segment, index) => {
         segment.position.z = segmentLength * (1 - index);
         segment.userData.penguins?.userData.resetPenguins();
+        segment.userData.kangaroo?.reset();
       });
       waterGaps.forEach(chooseBridge);
+      wolf.reset();
+      splashCooldown = 0;
+      splashes.reset();
+    },
+    splashThroughPuddle(playerBox, previousBox, distance) {
+      if (!raining || splashCooldown > 0 || !playerBox.grounded || playerBox.minY > 0.045) return;
+      for (const segment of segments) {
+        if (Math.abs(segment.position.z) > segmentLength / 2 + distance + 1) continue;
+        for (const puddle of segment.userData.trackPuddles) {
+          const z = segment.position.z + puddle.z;
+          if (z < -1 || z > distance + 1) continue;
+          const cos = Math.cos(puddle.yaw);
+          const sin = Math.sin(puddle.yaw);
+          const startX = previousBox.x - puddle.x;
+          const startZ = distance - z;
+          const deltaX = playerBox.x - previousBox.x;
+          const x = (startX * cos - startZ * sin) / puddle.width;
+          const y = (startX * sin + startZ * cos) / puddle.depth;
+          const dx = (deltaX * cos + distance * sin) / puddle.width;
+          const dy = (deltaX * sin - distance * cos) / puddle.depth;
+          const lengthSquared = dx * dx + dy * dy;
+          if (!lengthSquared) continue;
+          const contact = Math.max(0, Math.min(1, -(x * dx + y * dy) / lengthSquared));
+          if ((x + contact * dx) ** 2 + (y + contact * dy) ** 2 > 0.84 ** 2) continue;
+          if (!previousBox.grounded && contact < 0.85) continue;
+
+          splashes.spawn(previousBox.x + contact * deltaX, puddle.y, (1 - contact) * distance, reducedMotion?.matches);
+          splashCooldown = 0.14;
+          return;
+        }
+      }
     },
     hitPenguins(playerBox, previousBox, distance) {
       for (const segment of segments) {
@@ -50,6 +107,23 @@ export function createTrackLogic(scene) {
         if (!animals?.parent.visible || Math.abs(segment.position.z) > distance + segmentLength / 2) continue;
         animals.userData.hitPenguins(playerBox, previousBox, segment.position.z, distance, sceneryTime, reducedMotion?.matches);
       }
+    },
+    hitKangaroo(playerBox, previousBox, distance) {
+      for (const segment of kangaroos) {
+        if (Math.abs(segment.position.z) > distance + 3) continue;
+        const kangaroo = segment.userData.kangaroo;
+        const impact = kangaroo.hit(playerBox, previousBox, segment.position.z, distance);
+        if (impact) {
+          return {
+            ...impact,
+            letPass(dt) {
+              sceneryTime += dt;
+              kangaroo.movePastPlayer(dt, sceneryTime, segment.position.z, reducedMotion?.matches);
+            }
+          };
+        }
+      }
+      return null;
     },
     hasWaterBetween(minZ, maxZ) {
       const center = (minZ + maxZ) / 2;
@@ -79,7 +153,11 @@ export function createTrackLogic(scene) {
         return Math.max(Math.abs(offset + xChange * entry), Math.abs(offset + xChange * exit)) > bridgeHalfWidth;
       });
     },
-    setNight: fires.setEnabled,
+    setNight(enabled) {
+      fires.setEnabled(enabled);
+      for (const lantern of towerLanterns) lantern.visible = enabled;
+      wolf.setEnabled(enabled);
+    },
     updateFires: fires.update,
     setVisible(visible) {
       segments.forEach(segment => { segment.visible = visible; });
@@ -91,12 +169,17 @@ export function createTrackLogic(scene) {
     },
 
     update(distance, dt) {
+      if (raining) {
+        splashCooldown = Math.max(0, splashCooldown - dt);
+        splashes.update(distance, dt);
+      }
       segments.forEach(segment => {
         segment.position.z += distance;
         if (segment.position.z > RUNNER_CONFIG.segmentLength) {
           segment.position.z -= loopLength;
           if (gapSegments.has(segment)) chooseBridge(segment);
           segment.userData.penguins?.userData.resetPenguins();
+          segment.userData.kangaroo?.reset();
         }
       });
       if (!reducedMotion?.matches) {
@@ -106,6 +189,10 @@ export function createTrackLogic(scene) {
           if (child.visible && segment.position.z > -100) update(sceneryTime);
         }
       }
+      for (const segment of kangaroos) {
+        segment.userData.kangaroo.update(sceneryTime, segment.position.z, reducedMotion?.matches);
+      }
+      wolf.update(dt, distanceToRiver, reducedMotion?.matches);
     }
   };
 }

@@ -181,16 +181,20 @@ export function createRunnerWeather(scene, lights, track) {
       showSky();
       track.setNight(Boolean(active.night));
       rain.setVisible(raining);
+      track.setRain(raining);
       track.setSnow(Boolean(active.snow));
       snow.setVisible(Boolean(active.snow));
+      track.setSunny(active === weatherOptions.normal);
     },
     hide() {
       active = undefined;
       moonSky.visible = false;
       track.setNight(false);
       rain.setVisible(false);
+      track.setRain(false);
       track.setSnow(false);
       snow.setVisible(false);
+      track.setSunny(false);
     },
     update(dt, cameraPosition) {
       rain.update(dt, cameraPosition);
