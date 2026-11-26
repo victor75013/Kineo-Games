@@ -65,6 +65,7 @@ export function createRunnerGame({
     pauseScreen.hide();
     gameOverScreen.hide();
     pauseButton.style.display = 'block';
+    if (document.hidden || !document.hasFocus()) pause();
   }
 
   function pause() {
@@ -196,8 +197,6 @@ export function createRunnerGame({
     stop();
     onHome();
   }
-
-  pauseButton.onclick = pause;
 
   return {
     start,

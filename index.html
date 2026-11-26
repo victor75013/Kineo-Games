@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="./styles/theme.css">
   <link rel="stylesheet" href="./styles/base.css">
   <link rel="stylesheet" href="./styles/menus.css">
+  <link rel="stylesheet" href="./styles/credits.css">
   <link rel="stylesheet" href="./styles/runner/variables.css">
   <link rel="stylesheet" href="./styles/runner/runner.css">
   <link rel="stylesheet" href="./styles/coaching/variables.css">
@@ -35,31 +36,94 @@
   </header>
   <main id="home-screen" aria-label="Accueil">
     <header class="home-header">
-      <button id="home-credits-btn" type="button" aria-haspopup="dialog">Crédits</button>
+      <button id="home-credits-btn" class="home-action" type="button" aria-haspopup="dialog">
+        <span class="home-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8m-8 4h8m-8 4h5"/></svg></span>
+        <span class="home-action-label">Crédits</span>
+      </button>
     </header>
+    <div class="home-arena" aria-hidden="true">
+      <img src="./assets/art/home-athletes-lowered.png" width="1122" height="1402" alt="">
+    </div>
     <section class="home-mode-picker" aria-label="Modes de jeu">
-      <div class="choice-grid">
-        <button id="runner-btn" class="choice-card" type="button"><span>Endless Runner</span></button>
-        <button id="coaching-btn" class="choice-card choice-card--warm" type="button"><span>Coaching contraction</span></button>
+      <h1 class="home-title"><span>Kinéo</span> <span>Games</span></h1>
+      <div class="home-actions">
+        <button id="coaching-btn" class="home-action" type="button">
+          <span class="home-action-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M9 2.5h6c-.3 2 1 3.4 1.8 5.4 1.5 3.7.5 6.6-1.4 8.6-.9.9-1.6 1.7-1.6 3.2v1.8h-3.6v-1.8c0-1.5-.7-2.3-1.6-3.2-1.9-2-2.9-4.9-1.4-8.6C8 5.9 9.3 4.5 9 2.5Z"/>
+              <path d="M12 5c-2.1 3.4-2.3 7.7 0 11.8 2.3-4.1 2.1-8.4 0-11.8ZM10.4 19h3.2"/>
+            </svg>
+          </span>
+          <span class="home-action-label">Rééducation statique</span>
+        </button>
+        <button id="runner-btn" class="home-action" type="button">
+          <span class="home-action-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="15.5" cy="4.5" r="2"/>
+              <path d="m5 11 3-3h4.5l4 3.5 4-1M12.5 8l-3 6 4.5 2 2.5 5M9.5 14 6 19H2.5"/>
+            </svg>
+          </span>
+          <span class="home-action-label">Course rééducative</span>
+        </button>
+        <button id="home-device-btn" class="home-action" type="button" aria-describedby="home-device-status">
+          <span class="home-action-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M6 3h12l-1.2 7v4L18 21H6l1.2-7v-4L6 3ZM6.6 6.5h10.8M6.6 17.5h10.8"/>
+              <ellipse cx="12" cy="12" rx="2.6" ry="3.1"/>
+              <path d="M4.5 8.5v7m15-7v7"/>
+            </svg>
+          </span>
+          <span class="home-action-label">Connecter un appareil</span>
+          <span class="home-device-status" aria-hidden="true">
+            <svg viewBox="0 0 16 16">
+              <path class="home-device-disconnected" d="m4 4 8 8m0-8-8 8"/>
+              <path class="home-device-connected" d="m3 8 3.5 3.5L13 5"/>
+            </svg>
+          </span>
+        </button>
+        <span id="home-device-status" class="home-sr-only" role="status">Appareil non connecté</span>
       </div>
     </section>
+    <section id="home-device-screen" class="home-device-screen" aria-labelledby="home-device-title" hidden>
+      <h2 id="home-device-title">Connecter un appareil</h2>
+      <p id="home-device-details" role="status"></p>
+      <button id="home-device-back" class="home-action" type="button">Retour à l’accueil</button>
+    </section>
     <dialog id="home-credits-dialog" aria-labelledby="home-credits-title">
-      <h2 id="home-credits-title">Crédits</h2>
-      <p>Contributions au jeu</p>
-      <ul>
-        <li>Marwan</li>
-        <li>victor75013</li>
-      </ul>
-      <p>
-        Modèles des muscles adaptés d’<a href="https://github.com/Charleeh/ecorche">Écorché (Charleeh)</a>
-        et de BodyParts3D, © The Database Center for Life Science.
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a>.
-      </p>
-      <form method="dialog">
-        <button type="submit">Fermer</button>
+      <div class="credits-header"><h2 id="home-credits-title">Crédits</h2></div>
+      <div class="credits-viewport" tabindex="0" aria-label="Liste des crédits">
+        <div class="credits-roll">
+          <div class="credits-names">
+            <section><h3>Contributions au jeu</h3><p>Marwan<br>victor75013</p></section>
+            <!-- Noms fictifs en attendant la liste officielle des contributeurs. -->
+            <section><h3>Direction artistique</h3><p>Camille Renaud<br>Robin Delmas</p></section>
+            <section><h3>Essais et retours</h3><p>Lina Morel<br>Noé Laurent</p></section>
+            <section><h3>Modèles anatomiques</h3>
+              <p>Adaptés d’<a href="https://github.com/Charleeh/ecorche">Écorché (Charleeh)</a> et de BodyParts3D, © The Database Center for Life Science. <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a>.</p>
+            </section>
+          </div>
+          <div class="credits-gallery" aria-hidden="true">
+            <img src="./assets/art/home-bg.jpeg" alt="" loading="lazy">
+            <img src="./assets/art/home-athletes.png" alt="" loading="lazy">
+          </div>
+        </div>
+      </div>
+      <form class="credits-controls" method="dialog">
+        <span>Maintiens <kbd>Espace</kbd> pour accélérer</span>
+        <button id="credits-scroll-btn" class="home-action" type="button">Suspendre</button>
+        <button class="home-action" type="submit">Fermer</button>
       </form>
     </dialog>
   </main>
+  <div id="scene-transition" hidden></div>
+  <dialog id="pause-menu" aria-labelledby="pause-title">
+    <h2 id="pause-title">Pause</h2>
+    <div class="home-actions">
+      <button id="resume-btn" class="home-action" type="button" autofocus>Reprendre</button>
+      <button id="pause-replay-btn" class="home-action" type="button">Recommencer</button>
+      <button id="pause-home-btn" class="home-action" type="button">Accueil</button>
+    </div>
+  </dialog>
   <dialog id="runner-wardrobe" aria-label="Endless Runner">
     <div id="runner-entry-actions">
       <button id="runner-play" type="button" autofocus>Jouer</button>

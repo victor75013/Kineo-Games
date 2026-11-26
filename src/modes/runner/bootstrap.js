@@ -15,12 +15,11 @@ import { createPlatformLogic } from './logic/PlatformLogic.js';
 import { createEagleFlight } from './entities/EagleFlight.js';
 import { createRunnerGame } from './logic/RunnerGame.js';
 import { createHudRunner } from './ui/HudRunner.js';
-import { createPauseScreen } from './ui/PauseScreen.js';
 import { createGameOverScreen } from './ui/GameOverScreen.js';
 import { registerRunnerInput } from './input/RunnerInput.js';
 import { createAudioManager } from './audio/AudioManager.js';
 
-export function createRunnerMode({ scene, camera, onHome }) {
+export function createRunnerMode({ scene, camera, pauseScreen, onHome }) {
   let isModeActive = false;
   let isAppearancePreview = false;
   let turnElapsed = null;
@@ -38,7 +37,6 @@ export function createRunnerMode({ scene, camera, onHome }) {
   const platforms = createPlatformLogic(scene);
   const eagle = createEagleFlight(scene);
   const hud = createHudRunner();
-  const pauseScreen = createPauseScreen();
   const gameOverScreen = createGameOverScreen();
   const audio = createAudioManager();
 
@@ -189,6 +187,7 @@ export function createRunnerMode({ scene, camera, onHome }) {
     },
     start,
     stop,
+    pause: runnerGame.pause,
     update,
     isPlaying: () => runnerGame.isPlaying(),
     isActive: () => isModeActive,

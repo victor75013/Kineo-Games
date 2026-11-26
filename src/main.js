@@ -8,6 +8,7 @@
 
 import { createRenderer } from './core/renderer.js';
 import { startEngineLoop } from './core/loop.js';
+import { createPauseScreen } from './ui/screens/PauseScreen.js';
 import { createHomeScreen } from './ui/screens/HomeScreen.js';
 import { setupFullscreenButton } from './ui/screens/FullscreenButton.js';
 import { createRunnerMode } from './modes/runner/bootstrap.js';
@@ -21,7 +22,18 @@ const { scene, camera, renderer, adjustRenderScale, updateShadowCadence } = crea
 setupFullscreenButton();
 const homeScreen = createHomeScreen();
 
+const pauseScreen = createPauseScreen();
 let activeMode = null;
+
+function pauseActiveMode() {
+  activeMode?.pause();
+}
+
+document.getElementById('pause-btn').onclick = pauseActiveMode;
+window.addEventListener('blur', pauseActiveMode);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseActiveMode();
+});
 
 function returnHome() {
   if (activeMode && activeMode.stop) {
@@ -56,6 +68,7 @@ function returnHome() {
 const runner = createRunnerMode({
   scene,
   camera,
+  pauseScreen,
   onHome: returnHome
 });
 
@@ -68,6 +81,7 @@ const runnerWardrobe = createRunnerWardrobe({
 const coaching = createCoachingMode({
   scene,
   camera,
+  pauseScreen,
   onHome: returnHome
 });
 
