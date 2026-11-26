@@ -8,13 +8,14 @@ const charredWood = new THREE.MeshLambertMaterial({ color: 0x4e2f22 });
 const ember = new THREE.MeshBasicMaterial({ color: 0xff7431 });
 const flame = new THREE.MeshBasicMaterial({ color: 0xffc65d });
 
-export function createRunnerFires(scene, segments, halfTrack) {
+export function createRunnerFires(scene, segments, halfTrack, waterGaps) {
   const fires = [];
   segments.forEach((segment, index) => {
     if (index % 3 === 2) return;
     const side = index % 2 ? 1 : -1;
     const fire = new THREE.Group();
-    fire.position.set(side * (halfTrack + 0.75), -0.09, index % 3 === 0 ? -1.7 : 1.6);
+    const z = index % 3 === 0 ? -1.7 : 1.6;
+    fire.position.set(side * (halfTrack + 0.75), -0.09, waterGaps.includes(segment) ? Math.sign(z) * 3.5 : z);
     fire.visible = false;
     segment.add(fire);
     for (let stone = 0; stone < 6; stone++) {

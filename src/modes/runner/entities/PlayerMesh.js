@@ -7,7 +7,7 @@
 import * as THREE from '../../../core/three.js';
 import { RUNNER_CONFIG } from '../config/config.js';
 import { RUNNER_THEME } from '../theme/theme.js';
-import { getRunnerOutfit, RUNNER_WARDROBE } from '../theme/wardrobe.js';
+import { getRunnerCharacter, RUNNER_CHARACTERS } from '../theme/wardrobe.js';
 import { applyOutfitShader } from '../theme/outfitShader.js';
 import { getRunnerHairLayer, getRunnerHeadBounds, RUNNER_AVATAR_IMAGES, RUNNER_HAIR_SHEETS } from '../theme/avatarImages.js';
 
@@ -152,6 +152,7 @@ export function createPlayerMesh() {
   const spriteSets = [{}, {}];
   let character = 0;
   let presetIndex = 2;
+  let lateralLean = 0;
   let pose = 'run';
   let frame = 0;
   let haircut = 0;
@@ -176,17 +177,11 @@ export function createPlayerMesh() {
   preloadSprite(1, 'appearanceMedium');
   const artUrl = file => new URL(`../../../../assets/art/${file}`, import.meta.url).href;
   let previewReady = false;
-  let maskReady = false;
   const previewTexture = loader.load(artUrl('runner-appearance-presets.png'), () => {
     previewReady = true;
     updateVisibility();
   });
   previewTexture.repeat.set(0.5, 0.5);
-  const previewMask = loader.load(artUrl('runner-appearance-colors.png'), () => {
-    maskReady = true;
-    updateVisibility();
-  });
-  const previewTints = { value: new THREE.Vector2() };
   const paintedRuns = [];
   const paintedActions = [];
   const actionRows = ['appearance', 'jump', 'slideAtlas', 'low', 'high', 'block', 'sidestep'];
@@ -195,17 +190,11 @@ export function createPlayerMesh() {
     if (sheets[index]) return;
     const sprite = { ready: false };
     sheets[index] = sprite;
-    let remaining = 2;
-    function loaded() {
-      remaining -= 1;
-      if (remaining === 0) {
-        sprite.ready = true;
-        updateVisibility();
-      }
-    }
-    sprite.texture = loader.load(artUrl(`runner-preset-${index + 1}-${suffix}.png`), loaded);
+    sprite.texture = loader.load(artUrl(`runner-preset-${index + 1}-${suffix}.png`), () => {
+      sprite.ready = true;
+      updateVisibility();
+    });
     sprite.texture.repeat.set(1 / columns, 1 / rows);
-    sprite.mask = loader.load(artUrl(`runner-preset-${index + 1}-${suffix}-colors.png`), loaded);
   }
   let outfitDetailsReady = false;
   const outfitDetails = loader.load(artUrl('runner-outfit-details.png'), () => {
@@ -242,8 +231,6 @@ export function createPlayerMesh() {
     const uniforms = {
       ...outfitColors,
       preview: { value: false },
-      previewMask: { value: previewMask },
-      previewTints,
       outfitDetails: { value: outfitDetails },
       outfitDetailsEnabled: { value: false },
       outfitCell: { value: new THREE.Vector2() },
@@ -267,7 +254,7 @@ export function createPlayerMesh() {
   root.add(rig, runSprite, slideSprite, slideTransition, contactShadow);
 
   function showSprite(mesh, uniforms, source, cell) {
-    const preview = (pose === 'preview' || pose === 'appearance' && frame === 0) && previewReady && maskReady;
+    const preview = (pose === 'preview' || pose === 'appearance' && frame === 0) && previewReady;
     const paintedRun = source?.key === 'run' && (pose === 'run' || pose === 'sidestep') &&
       paintedRuns[presetIndex]?.ready ? paintedRuns[presetIndex] : null;
     const isSlide = source?.key === 'slide';
@@ -280,21 +267,18 @@ export function createPlayerMesh() {
       previewTexture.offset.set((presetIndex % 2) * 0.5, presetIndex < 2 ? 0.5 : 0);
       mesh.material.map = previewTexture;
       mesh.customDepthMaterial.map = previewTexture;
-      uniforms.previewMask.value = previewMask;
       return;
     }
     if (paintedAction) {
       paintedAction.texture.offset.set((isSlide ? 2 : cell) / 4, (7 - actionRow) / 8);
       mesh.material.map = paintedAction.texture;
       mesh.customDepthMaterial.map = paintedAction.texture;
-      uniforms.previewMask.value = paintedAction.mask;
       return;
     }
     if (paintedRun) {
       paintedRun.texture.offset.set((cell % 2) * 0.5, cell < 2 ? 0.5 : 0);
       mesh.material.map = paintedRun.texture;
       mesh.customDepthMaterial.map = paintedRun.texture;
-      uniforms.previewMask.value = paintedRun.mask;
       return;
     }
     if (source.key !== 'slide') source.texture.offset.set((cell % 2) * 0.5, cell < 2 ? 0.5 : 0);
@@ -331,7 +315,7 @@ export function createPlayerMesh() {
     const isAppearance = source?.key === 'appearance' || source?.key === 'appearanceMedium';
     const cell = isAppearance && desiredKey !== 'appearance' ? 3 : frame;
     const impact = pose === 'crash' ? crashPoses[impactType] : null;
-    runSprite.visible = pose !== 'slide' && (Boolean(source) || pose === 'preview' && previewReady && maskReady);
+    runSprite.visible = pose !== 'slide' && (Boolean(source) || pose === 'preview' && previewReady);
     if (runSprite.visible) showSprite(runSprite, runUniforms, source, cell);
     const light = impact?.lightCompensation?.[frame] ?? 1;
     runSprite.material.color.setRGB(light, light, light);
@@ -344,8 +328,11 @@ export function createPlayerMesh() {
       runningBaselines[character][cell] : impact?.baselines?.[frame] ?? 0.95;
     const footAnchor = runSize * (baseline - 0.5) * scale;
     runSprite.rotation.x = tilt;
-    runSprite.position.y = Math.cos(tilt) * footAnchor;
-    runSprite.position.z = Math.sin(tilt) * footAnchor;
+    runSprite.rotation.z = lateralLean;
+    runSprite.position.x = -Math.sin(lateralLean) * footAnchor;
+    const verticalAnchor = Math.cos(lateralLean) * footAnchor;
+    runSprite.position.y = Math.cos(tilt) * verticalAnchor;
+    runSprite.position.z = Math.sin(tilt) * verticalAnchor;
     const useSlideAtlas = pose === 'slide' && sprites.slideAtlas?.ready && (frame !== 2 || !sprites.slide?.ready);
     slideSprite.visible = pose === 'slide' && Boolean(sprites.slide?.ready) && !useSlideAtlas;
     slideTransition.visible = Boolean(useSlideAtlas);
@@ -360,7 +347,8 @@ export function createPlayerMesh() {
     fallback.visible = !runSprite.visible && !slideSprite.visible && !slideTransition.visible;
   }
 
-  function setFrame(nextFrame, nextPose = 'run', nextDirection = 1, nextImpactType = 'low') {
+  function setFrame(nextFrame, nextPose = 'run', nextDirection = 1, nextImpactType = 'low', lean = 0) {
+    lateralLean = lean;
     pose = nextPose;
     frame = nextFrame;
     direction = nextDirection;
@@ -373,19 +361,17 @@ export function createPlayerMesh() {
   }
 
   function refreshOutfit() {
-    const outfit = getRunnerOutfit();
-    presetIndex = outfit.character;
+    presetIndex = getRunnerCharacter();
     preloadPaintedSheet(paintedRuns, presetIndex, 'run', 2, 2);
     preloadPaintedSheet(paintedActions, presetIndex, 'actions', 4, 8);
-    const preset = RUNNER_WARDROBE.character[presetIndex];
+    const preset = RUNNER_CHARACTERS[presetIndex];
     character = preset.sprite;
-    previewTints.value.set(Number(outfit.shirt !== 0), Number(outfit.pants !== 0));
     outfitStyle.value.set(Number(preset.shorts), Number(preset.longSleeves), preset.trim);
     exposedSkin.value.setHex(preset.skin ?? 0xe5aa75);
     spriteKeys.forEach(key => preloadSprite(character, key));
     const colors = {
-      shirt: RUNNER_WARDROBE.shirt[outfit.shirt].color ?? preset.shirt,
-      pants: RUNNER_WARDROBE.pants[outfit.pants].color ?? preset.pants,
+      shirt: preset.shirt,
+      pants: preset.pants,
       skin: preset.skin,
       hair: preset.hair
     };

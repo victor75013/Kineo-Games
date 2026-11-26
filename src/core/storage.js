@@ -1,23 +1,33 @@
-/* --------------------------------------------------
-   Fichier : src/core/storage.js
-   Rôle    : Persistance du meilleur score dans le localStorage
-   Qui le modifie : Développeur Outils / Moteur de jeu
--------------------------------------------------- */
+const RUNNER_SCORES_KEY = 'runnerScores';
+let unsavedScores = [];
 
-const BEST_SCORE_KEY = 'runnerBest';
-
-export function loadBestScore() {
+function readSavedScores() {
   try {
-    return Number(localStorage.getItem(BEST_SCORE_KEY)) || 0;
-  } catch (error) {
-    return 0;
+    const scores = JSON.parse(localStorage.getItem(RUNNER_SCORES_KEY));
+    if (Array.isArray(scores)) {
+      return scores.filter(entry =>
+        Number.isSafeInteger(entry?.score) && entry.score >= 0 &&
+        typeof entry.character === 'string' && entry.character.length > 0 &&
+        typeof entry.date === 'string' && Number.isFinite(Date.parse(entry.date)));
+    }
+  } catch {
+    // Keep session results available when browser storage cannot be read.
   }
+  return [];
 }
 
-export function saveBestScore(score) {
+export function loadTopRunnerScores() {
+  return [...readSavedScores(), ...unsavedScores]
+    .sort((a, b) => b.score - a.score || Date.parse(b.date) - Date.parse(a.date))
+    .slice(0, 5);
+}
+
+export function saveRunnerScore(score, character) {
+  unsavedScores.push({ score, character, date: new Date().toISOString() });
   try {
-    localStorage.setItem(BEST_SCORE_KEY, String(score));
-  } catch (error) {
-    // The game remains playable when browser storage is unavailable.
+    localStorage.setItem(RUNNER_SCORES_KEY, JSON.stringify([...readSavedScores(), ...unsavedScores]));
+    unsavedScores = [];
+  } catch {
+    // Keep the results available for this session.
   }
 }

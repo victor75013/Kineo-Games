@@ -19,7 +19,7 @@ import { createGameOverScreen } from './ui/GameOverScreen.js';
 import { registerRunnerInput } from './input/RunnerInput.js';
 import { createAudioManager } from './audio/AudioManager.js';
 
-export function createRunnerMode({ scene, camera, pauseScreen, onHome }) {
+export function createRunnerMode({ scene, camera, pauseScreen, onCustomize, onHome }) {
   let isModeActive = false;
   let isAppearancePreview = false;
   let turnElapsed = null;
@@ -27,6 +27,7 @@ export function createRunnerMode({ scene, camera, pauseScreen, onHome }) {
   let entryOffset = 0;
   let entry = null;
   let weatherPrepared = false;
+  let selectedWeather = 'normal';
 
   const runnerLights = setupRunnerLights(scene);
   const track = createTrackLogic(scene);
@@ -37,7 +38,7 @@ export function createRunnerMode({ scene, camera, pauseScreen, onHome }) {
   const platforms = createPlatformLogic(scene);
   const eagle = createEagleFlight(scene);
   const hud = createHudRunner();
-  const gameOverScreen = createGameOverScreen();
+  const gameOverScreen = createGameOverScreen(onCustomize);
   const audio = createAudioManager();
 
   const runnerGame = createRunnerGame({
@@ -51,7 +52,7 @@ export function createRunnerMode({ scene, camera, pauseScreen, onHome }) {
     pauseScreen,
     gameOverScreen,
     onStart: () => {
-      if (!weatherPrepared) weather.pick();
+      if (!weatherPrepared) weather.pick(selectedWeather);
       weatherPrepared = false;
       audio.playRun().catch(() => { });
     },
@@ -153,7 +154,7 @@ export function createRunnerMode({ scene, camera, pauseScreen, onHome }) {
     activate,
     preview(approaching = false) {
       activate();
-      weather.pick();
+      weather.pick(selectedWeather);
       weatherPrepared = true;
       track.setVisible(true);
       player.reset();
@@ -177,6 +178,11 @@ export function createRunnerMode({ scene, camera, pauseScreen, onHome }) {
       audio.stop().catch(() => { });
     },
     refreshOutfit: player.refreshOutfit,
+    selectWeather(selection) {
+      selectedWeather = selection;
+      weather.pick(selectedWeather);
+      weatherPrepared = true;
+    },
     startFromAppearance() {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         start();

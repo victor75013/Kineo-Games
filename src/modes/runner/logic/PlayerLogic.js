@@ -34,6 +34,24 @@ export function createPlayerLogic(scene) {
       return setFrame(frame, 'crash', direction, obstacleType);
     },
 
+    showPlatformStumble(frame, direction, lean) {
+      setFrame(frame, 'sidestep', direction, undefined, lean);
+    },
+
+    showWaterFall(frame) {
+      setFrame(frame, 'jump');
+    },
+
+    recoverFromPlatformStumble(groundY) {
+      jumpY = groundY;
+      vy = 0;
+      grounded = true;
+      slideT = 0;
+      queuedSlide = false;
+      rig.scale.y = 1;
+      setFrame(0);
+    },
+
     showAppearance(frame, preview = false) {
       setFrame(frame, preview ? 'preview' : 'appearance');
     },
@@ -84,10 +102,14 @@ export function createPlayerLogic(scene) {
       const nextX = currentX + lateralOffset * Math.min(1, dt * RUNNER_CONFIG.laneLerpSpeed);
       const currentGround = groundHeightAt(currentX);
       const targetGround = groundHeightAt(nextX);
-      const crossingHeight = Math.max(targetGround, groundHeightAt((currentX + nextX) / 2));
-      const blockedBySide = crossingHeight > currentGround + 0.045 && jumpY + 0.045 < crossingHeight;
-      if (!blockedBySide) player.position.x = nextX;
-      const groundY = blockedBySide ? currentGround : targetGround;
+      const midpointX = (currentX + nextX) / 2;
+      const midpointGround = groundHeightAt(midpointX);
+      const crossingHeight = Math.max(targetGround, midpointGround);
+      if (crossingHeight > currentGround + 0.045 && jumpY + 0.045 < crossingHeight) {
+        return { contactX: midpointGround > targetGround ? midpointX : nextX, direction: Math.sign(lateralOffset) };
+      }
+      player.position.x = nextX;
+      const groundY = targetGround;
       if (grounded && currentGround > groundY + 0.045) grounded = false;
 
       if (grounded) {
@@ -112,7 +134,7 @@ export function createPlayerLogic(scene) {
       rig.scale.y += (targetScale - rig.scale.y) * Math.min(1, dt * RUNNER_CONFIG.slideScaleSpeed);
       if (grounded && slideT <= 0) {
         const remaining = Math.abs(lateralOffset) / laneWidth;
-        if (remaining > 0.035 && !blockedBySide) {
+        if (remaining > 0.035) {
           const sidestepFrame = remaining > 0.72 ? 0 : remaining > 0.32 ? 1 : remaining > 0.12 ? 2 : 3;
           setFrame(sidestepFrame, 'sidestep', Math.sign(lateralOffset));
         } else {

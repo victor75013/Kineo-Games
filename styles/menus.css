@@ -337,7 +337,56 @@ body:has(#home-screen:not([hidden])) #fullscreen-btn {
   line-height: 1.3;
 }
 
-#home-screen:has(#home-help-screen:not([hidden])) .home-header {
+#home-scores-btn .home-action-icon {
+  background: #a46e0b;
+  color: #fff;
+}
+
+#home-scores-title {
+  color: #d9fff5;
+  font-style: italic;
+  text-shadow: 0 .07em #10314d;
+}
+
+#home-scores-table {
+  width: 100%;
+  margin-block: 1rem;
+  border-spacing: 0 .35rem;
+  color: #10314d;
+  font: 700 clamp(.82rem, 1.6vw, 1rem)/1.3 "Eastman", var(--font-main);
+  text-align: start;
+}
+
+#home-scores-table th,
+#home-scores-table td {
+  padding: .48rem clamp(.35rem, 1.5vw, .8rem);
+  text-align: start;
+}
+
+#home-scores-table th {
+  background: #087079;
+  color: #fff;
+}
+
+#home-scores-table td {
+  background: #f8ffff;
+}
+
+#home-scores-table td:is(:first-child, :last-child) {
+  font-family: var(--font-main);
+  font-variant-numeric: tabular-nums;
+}
+
+#home-scores-table tr > :first-child {
+  border-radius: .7rem 0 0 .24rem;
+}
+
+#home-scores-table tr > :last-child {
+  border-radius: 0 .24rem .7rem 0;
+  white-space: nowrap;
+}
+
+#home-screen:has(:is(#home-help-screen, #home-scores-screen):not([hidden])) .home-header {
   position: static;
   justify-self: start;
   order: 1;

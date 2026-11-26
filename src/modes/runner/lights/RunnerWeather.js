@@ -1,13 +1,13 @@
 import * as THREE from '../../../core/three.js';
 import { RUNNER_THEME } from '../theme/theme.js';
 
-const weatherOptions = [
-  {
+const weatherOptions = {
+  normal: {
     sky: 'runner-horizon.png',
     background: RUNNER_THEME.background,
     fog: RUNNER_THEME.fog
   },
-  {
+  overcast: {
     sky: 'runner-horizon-overcast.jpg',
     canRain: true,
     background: 0x7d898d,
@@ -17,7 +17,7 @@ const weatherOptions = [
       directional: { color: 0xd7e0e9, intensity: 0.34, shadows: false }
     }
   },
-  {
+  night: {
     sky: 'runner-horizon-night-small-moon.jpg',
     background: 0x142848,
     fog: { color: 0x213c51, near: 19, far: 88 },
@@ -27,7 +27,7 @@ const weatherOptions = [
     },
     night: true
   },
-  {
+  snow: {
     sky: 'runner-horizon-snow.jpg',
     snow: true,
     background: 0xa6bdce,
@@ -37,7 +37,7 @@ const weatherOptions = [
       directional: { color: 0xd6e5ff, intensity: 0.38, shadows: false }
     }
   }
-];
+};
 
 function createSnowfall(scene) {
   const canvas = document.createElement('canvas');
@@ -162,7 +162,7 @@ export function createRunnerWeather(scene, lights, track) {
     scene.background = !active.night && texture ? texture : new THREE.Color(active.background);
   }
 
-  for (const option of weatherOptions) {
+  for (const option of Object.values(weatherOptions)) {
     const url = new URL(`../../../../assets/art/${option.sky}`, import.meta.url);
     loader.load(url.href, texture => {
       if (!option.night) texture.mapping = THREE.EquirectangularReflectionMapping;
@@ -172,8 +172,8 @@ export function createRunnerWeather(scene, lights, track) {
   }
 
   return {
-    pick() {
-      active = weatherOptions[Math.floor(Math.random() * weatherOptions.length)];
+    pick(selection) {
+      active = weatherOptions[selection] ?? weatherOptions.normal;
       const raining = Boolean(active.canRain && Math.random() < 0.5);
       lights.setLighting(active.lighting);
       const { color, near, far } = active.fog;

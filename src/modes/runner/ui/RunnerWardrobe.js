@@ -1,82 +1,40 @@
-import { getRunnerOutfit, RUNNER_WARDROBE, RUNNER_WARDROBE_LABELS, saveRunnerOutfit } from '../theme/wardrobe.js';
+import { getRunnerCharacter, RUNNER_CHARACTERS, saveRunnerCharacter } from '../theme/wardrobe.js';
 
-export function createRunnerWardrobe({ onChange, onStart, onBack }) {
+export function createRunnerWardrobe({ onChange, onWeatherChange, onStart, onBack }) {
   const dialog = document.getElementById('runner-wardrobe');
   const entry = document.getElementById('runner-entry-actions');
   const panel = document.getElementById('runner-appearance-panel');
   const playButton = document.getElementById('runner-play');
   const appearanceButton = document.getElementById('runner-appearance');
+  const homeButton = document.getElementById('runner-entry-home');
   const backButton = document.getElementById('runner-wardrobe-back');
-  const controls = panel.querySelector('.wardrobe-colors');
-  const outputs = {};
-  const characterField = document.createElement('fieldset');
-  characterField.className = 'wardrobe-characters';
-  const characterLabel = document.createElement('legend');
-  characterLabel.textContent = 'Personnage';
-  const picker = document.createElement('div');
-  picker.className = 'wardrobe-portraits';
-  const portraits = RUNNER_WARDROBE.character.map(({ name }, index) => {
+  const weatherBack = document.getElementById('runner-weather-back');
+  const weatherControl = entry.querySelector('.runner-weather-control');
+  let restartAfterDefeat = null;
+  weatherControl.addEventListener('change', event => onWeatherChange(event.target.value));
+  const picker = panel.querySelector('.wardrobe-portraits');
+  const portraits = RUNNER_CHARACTERS.map(({ name }, index) => {
     const button = document.createElement('button');
     button.type = 'button';
+    button.className = 'home-action';
     const portrait = document.createElement('span');
     portrait.className = 'wardrobe-portrait';
     portrait.setAttribute('aria-hidden', 'true');
     portrait.style.backgroundPositionX = `${index * 100 / 3}%`;
     button.append(portrait, name);
     button.onclick = () => {
-      saveRunnerOutfit({ character: index });
-      displayOutfit();
+      saveRunnerCharacter(index);
+      syncSelection();
       onChange();
     };
     picker.append(button);
     return button;
   });
-  characterField.append(characterLabel, picker);
-  controls.append(characterField);
 
-  function displayOutfit() {
-    const outfit = getRunnerOutfit();
-    const avatar = RUNNER_WARDROBE.character[outfit.character];
+  function syncSelection() {
+    const character = getRunnerCharacter();
     portraits.forEach((button, index) =>
-      button.setAttribute('aria-pressed', String(index === outfit.character)));
-    for (const [item, output] of Object.entries(outputs)) {
-      const { name, color } = RUNNER_WARDROBE[item][outfit[item]];
-      const sample = color ?? avatar[item];
-      output.textContent = name;
-      output.toggleAttribute('data-swatch', sample !== undefined);
-      if (sample !== undefined) output.style.setProperty('--swatch', '#' + sample.toString(16).padStart(6, '0'));
-    }
-  }
-
-  for (const [item, label] of Object.entries(RUNNER_WARDROBE_LABELS)) {
-    const field = document.createElement('fieldset');
-    const legend = document.createElement('legend');
-    legend.textContent = label;
-    const cycle = document.createElement('div');
-    cycle.className = 'wardrobe-cycle';
-    const output = document.createElement('output');
-    output.setAttribute('aria-live', 'polite');
-    outputs[item] = output;
-
-    function arrow(step, symbol, direction) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = symbol;
-      button.setAttribute('aria-label', `${label}, choix ${direction}`);
-      button.onclick = () => {
-        const outfit = getRunnerOutfit();
-        const count = RUNNER_WARDROBE[item].length;
-        const next = (outfit[item] + step + count) % count;
-        saveRunnerOutfit({ [item]: next });
-        displayOutfit();
-        onChange();
-      };
-      return button;
-    }
-
-    cycle.append(arrow(-1, '‹', 'précédent'), output, arrow(1, '›', 'suivant'));
-    field.append(legend, cycle);
-    controls.append(field);
+      button.setAttribute('aria-pressed', String(index === character)));
   }
 
   function setAppearance(visible) {
@@ -86,18 +44,28 @@ export function createRunnerWardrobe({ onChange, onStart, onBack }) {
   }
 
   appearanceButton.onclick = () => {
-    displayOutfit();
+    syncSelection();
     setAppearance(true);
     panel.querySelector('button').focus();
   };
 
   function returnToEntry() {
+    if (restartAfterDefeat) {
+      closeDefeatSettings();
+      return;
+    }
     setAppearance(false);
     appearanceButton.focus();
   }
 
   backButton.onclick = returnToEntry;
   function startRun() {
+    if (restartAfterDefeat) {
+      const restart = restartAfterDefeat;
+      closeDefeatSettings();
+      restart();
+      return;
+    }
     dialog.close();
     onStart();
   }
@@ -105,22 +73,50 @@ export function createRunnerWardrobe({ onChange, onStart, onBack }) {
   document.getElementById('runner-wardrobe-confirm').onclick = startRun;
   playButton.onclick = startRun;
 
+  function returnHome() {
+    dialog.close();
+    onBack();
+  }
+
+  homeButton.onclick = returnHome;
+
+  function closeDefeatSettings() {
+    dialog.close();
+    restartAfterDefeat = null;
+    dialog.removeAttribute('data-weather-only');
+    weatherBack.hidden = true;
+  }
+
+  weatherBack.onclick = closeDefeatSettings;
+
   dialog.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
     event.preventDefault();
-    if (!panel.hidden) {
+    if (restartAfterDefeat) {
+      closeDefeatSettings();
+    } else if (!panel.hidden) {
       returnToEntry();
     } else {
-      dialog.close();
-      onBack();
+      returnHome();
     }
   });
 
   return {
+    showAfterDefeat(setting, onRestart) {
+      restartAfterDefeat = onRestart;
+      const appearance = setting === 'appearance';
+      setAppearance(appearance);
+      if (appearance) syncSelection();
+      dialog.toggleAttribute('data-weather-only', !appearance);
+      weatherBack.hidden = appearance;
+      dialog.showModal();
+      const selected = appearance ? picker.querySelector('[aria-pressed="true"]') : weatherControl.querySelector('input:checked');
+      selected?.focus({ preventScroll: true });
+    },
     show() {
       setAppearance(false);
       dialog.show();
-      playButton.focus();
+      entry.focus({ preventScroll: true });
       // Play menu music when wardrobe opens (if not already playing)
       // We'll dispatch a custom event that the runner mode can listen to
       window.dispatchEvent(new CustomEvent('runner-wardrobe-show'));

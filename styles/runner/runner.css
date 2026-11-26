@@ -1,7 +1,11 @@
 /* Styles d'interface spécifiques au mode Endless Runner (HUD, scores) */
 #hud {
   display: none;
-  background: var(--runner-hud-bg);
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  text-shadow: 0 2px 5px #183038, 0 0 2px #183038;
 }
 
 #hud,
@@ -16,6 +20,16 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--runner-hud-color, #fff);
+}
+
+.game-toolbar #hud {
+  color: var(--runner-score-gold);
+}
+
+@media (max-width: 30rem) {
+  .game-toolbar:has(#runner-gold:not([hidden])) {
+    padding-block-start: 50px;
+  }
 }
 
 #runner-gold:not([hidden]) {
@@ -43,15 +57,15 @@
   z-index: 2;
   box-sizing: border-box;
   inset: 0 clamp(16px, 4vw, 56px) 0 auto;
-  width: min(23rem, calc(100% - 24px));
+  width: min(24rem, calc(100% - 24px));
   max-height: calc(100% - 24px);
   margin: auto 0;
   padding: 20px;
-  border: 1px solid #cbb28e;
-  border-radius: 16px;
-  background: #f8ecd7;
-  color: var(--text-dark);
-  box-shadow: 0 10px 32px #261d1150;
+  border: 2px solid #b8dfdf;
+  border-radius: 1.6rem .6rem;
+  background: #eefafa;
+  color: #10314d;
+  box-shadow: 0 10px 32px #10314d50;
 }
 
 #runner-wardrobe::backdrop {
@@ -69,124 +83,161 @@
 }
 
 #runner-entry-actions:not([hidden]) {
-  display: flex;
-  gap: 10px;
-}
-
-#runner-entry-actions button {
-  min-height: 46px;
-  margin: 0;
-  padding: 10px clamp(14px, 4vw, 28px);
-  background: var(--menu-bg);
-  color: var(--text-dark);
-  font-weight: 700;
-}
-
-#runner-entry-actions #runner-play {
-  background: var(--text-dark);
-  color: var(--text-light);
-}
-
-#runner-wardrobe h2 {
-  margin: 0 0 14px;
-  font-size: 1.35rem;
-}
-
-.wardrobe-colors {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(3, auto);
+  gap: clamp(6px, 2vw, 10px);
 }
 
-.wardrobe-colors fieldset {
+.runner-weather-control {
+  grid-column: 1 / -1;
   min-inline-size: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.wardrobe-colors legend {
-  margin-bottom: 5px;
+.runner-weather-control legend {
+  margin-bottom: .4rem;
+  padding: .2rem .65rem;
+  border-radius: .8rem .25rem;
+  background: #10314d;
+  color: #f8ffff;
+  font: 800 .9rem/1.2 "Eastman", var(--font-main);
+}
+
+.runner-weather-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.runner-weather-options .home-action {
+  position: relative;
+  gap: .45rem;
+  min-height: 44px;
+  padding: .3rem .55rem;
+  cursor: pointer;
+  font-size: .9rem;
+}
+
+.runner-weather-options .home-action-icon {
+  width: 1.65rem;
+  border-radius: .4rem;
+}
+
+.runner-weather-options input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.runner-weather-options .home-action:has(input:checked) {
+  background: var(--action-color);
+  color: #fff;
+}
+
+.runner-weather-options .home-action:has(input:checked) .home-action-icon {
+  background: #ffffff29;
+}
+
+.runner-weather-options .home-action:has(input:focus-visible) {
+  outline: 3px solid #194d71;
+  outline-offset: 2px;
+}
+
+#runner-entry-actions button {
+  min-height: 46px;
+  margin: 0;
+  padding: 10px clamp(9px, 3vw, 24px);
+  background: #def1ef;
+  color: #10314d;
   font-weight: 700;
 }
 
-.wardrobe-characters {
+#runner-entry-actions:focus {
+  outline: none;
+}
+
+@media (hover: hover) {
+  #runner-entry-actions button:hover {
+    background: #087079;
+    color: #fff;
+  }
+}
+
+#runner-entry-actions button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+#runner-wardrobe[data-weather-only] {
+  max-inline-size: calc(100% - 20px);
+  padding: .45rem .5rem;
+  overflow-x: hidden;
+}
+
+#runner-wardrobe[data-weather-only] .runner-weather-options .home-action:hover {
+  transform: none;
+}
+
+#runner-wardrobe[data-weather-only] #runner-entry-actions > button:not(#runner-weather-back) {
+  display: none;
+}
+
+#runner-weather-back {
   grid-column: 1 / -1;
+}
+
+#runner-wardrobe h2 {
+  margin: 0 0 14px;
+  font: 800 1.45rem/1.15 "Eastman", var(--font-main);
+}
+
+.wardrobe-characters {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.wardrobe-characters legend {
+  margin-bottom: 8px;
+  font: 800 .9rem/1.2 "Eastman", var(--font-main);
 }
 
 .wardrobe-portraits {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: 10px;
 }
 
-.wardrobe-portraits button {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  margin: 0;
-  padding: 4px;
-  border: 2px solid #cfb994;
-  background-color: #eee0c8;
-  color: var(--text-dark);
-  font-size: .78rem;
-  text-align: start;
-}
-
-.wardrobe-portrait {
-  flex: 0 0 34px;
-  height: 42px;
-  background: url('../../assets/art/runner-portraits.png') no-repeat 0 0 / 400% 100%;
-}
-
-.wardrobe-portraits button[aria-pressed='true'] {
-  border-color: var(--text-dark);
-  background-color: #dac4a2;
-}
-
-.wardrobe-portraits button:focus-visible {
-  outline: 2px solid var(--text-dark);
-  outline-offset: 2px;
-}
-
-.wardrobe-cycle {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 36px;
-  align-items: center;
-  gap: 5px;
-}
-
-.wardrobe-cycle button {
-  margin: 0;
-  min-height: 44px;
-  padding: 0;
-  background: var(--menu-bg);
-  color: var(--text-dark);
-  font: 700 1.75rem/1 var(--font-main);
-}
-
-.wardrobe-cycle button:focus-visible {
-  outline: 2px solid var(--text-dark);
-  outline-offset: 2px;
-}
-
-.wardrobe-cycle output {
-  display: flex;
-  align-items: center;
+.wardrobe-portraits .home-action {
+  flex-direction: column;
   justify-content: center;
-  gap: 6px;
-  font-size: 0.82rem;
+  gap: .25rem;
+  padding: .35rem .5rem .5rem;
+  border-color: #b8dfdf;
+  font-size: 1rem;
   text-align: center;
 }
 
-.wardrobe-cycle output[data-swatch]::before {
-  content: '';
-  flex: 0 0 12px;
-  height: 12px;
-  border: 1px solid #24190f40;
-  border-radius: 50%;
-  background: var(--swatch);
+.wardrobe-portrait {
+  flex: none;
+  width: clamp(3.5rem, 15svh, 5rem);
+  aspect-ratio: 68 / 84;
+  background: url('../../assets/art/runner-portraits.png') no-repeat 0 0 / 400% 100%;
+}
+
+.wardrobe-portraits .home-action:is(:hover, :focus-visible),
+.wardrobe-actions .home-action:is(:hover, :focus-visible) {
+  transform: none;
+}
+
+#runner-appearance-panel button:focus-visible {
+  outline: 3px solid #194d71;
+  outline-offset: 2px;
 }
 
 .wardrobe-actions {
@@ -199,17 +250,28 @@
   min-height: 44px;
   margin: 0;
   padding: 8px 14px;
-  background: var(--text-dark);
-  font: 700 0.875rem/1.15 var(--font-main);
+  justify-content: center;
+  text-align: center;
+  font-size: .875rem;
 }
 
 #runner-wardrobe-back {
-  background: var(--menu-bg);
-  color: var(--text-dark);
+  background: #def1ef;
+  color: #10314d;
+  font: 800 .875rem/1.15 "Eastman", var(--font-main);
+}
+
+#runner-appearance-panel .wardrobe-portraits button[aria-pressed='true'],
+#runner-appearance-panel #runner-wardrobe-back:is(:hover, :focus-visible) {
+  border-color: #087079;
+  background: #087079;
+  color: #fff;
 }
 
 #runner-wardrobe-confirm {
   flex: 1;
+  background: var(--action-color);
+  color: #fff;
 }
 
 @media (max-width: 56rem) {
@@ -239,18 +301,45 @@
   pointer-events: none;
 }
 
-.runner-end-overlay button {
-  margin: 0;
+#runner-wardrobe:modal ~ #overlay.runner-end-overlay {
+  visibility: hidden;
+}
+
+.runner-end-overlay .overlay-actions {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.runner-end-overlay .home-action {
   min-height: 44px;
-  padding: 10px clamp(16px, 4vw, 28px);
-  background: var(--menu-bg);
-  color: var(--text-dark);
-  font-weight: 700;
+  gap: .45rem;
+  padding: .4rem .8rem;
+  font-size: clamp(.9rem, 2vw, 1.15rem);
   pointer-events: auto;
 }
 
-.runner-end-overlay button:hover {
-  background: var(--text-light);
+.runner-end-overlay .home-action-icon {
+  width: 1.65rem;
+}
+
+.runner-end-overlay .home-action:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.runner-end-overlay .overlay-actions:focus {
+  outline: none;
+}
+
+.runner-end-overlay .home-action:focus-visible:not(:hover) {
+  background: #f8ffff;
+  color: #10314d;
+  transform: none;
+  box-shadow: 0 5px 0 #10314d22;
+}
+
+.runner-end-overlay .home-action:focus-visible:not(:hover) .home-action-icon {
+  background: var(--action-color);
 }
 
 @media (prefers-reduced-motion: no-preference) {

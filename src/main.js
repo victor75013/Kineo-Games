@@ -69,11 +69,13 @@ const runner = createRunnerMode({
   scene,
   camera,
   pauseScreen,
+  onCustomize: (setting, onRestart) => runnerWardrobe.showAfterDefeat(setting, onRestart),
   onHome: returnHome
 });
 
 const runnerWardrobe = createRunnerWardrobe({
   onChange: runner.refreshOutfit,
+  onWeatherChange: runner.selectWeather,
   onStart: runner.startFromAppearance,
   onBack: returnHome
 });

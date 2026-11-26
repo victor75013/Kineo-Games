@@ -4,6 +4,7 @@
 -------------------------------------------------- */
 
 import { COMMON_TEXTS } from '../../../content/common/texts.js';
+import { loadTopRunnerScores } from '../../core/storage.js';
 import { setupCreditsScreen } from './CreditsScreen.js';
 
 async function changeScene(update) {
@@ -44,6 +45,14 @@ export function createHomeScreen() {
   const helpButton = document.getElementById('home-help-btn');
   const helpScreen = document.getElementById('home-help-screen');
   const helpBack = document.getElementById('home-help-back');
+  const scoresButton = document.getElementById('home-scores-btn');
+  const scoresScreen = document.getElementById('home-scores-screen');
+  const scoresBack = document.getElementById('home-scores-back');
+  const scoresTable = document.getElementById('home-scores-table');
+  const scoresEmpty = document.getElementById('home-scores-empty');
+  const scoresBody = scoresTable.querySelector('tbody');
+  const scoreNumber = new Intl.NumberFormat('fr-FR');
+  const scoreDate = new Intl.DateTimeFormat('fr-FR');
   const pauseButton = document.getElementById('pause-btn');
   const coachingUi = document.getElementById('coaching-ui');
   const hudElement = document.getElementById('hud');
@@ -105,12 +114,28 @@ export function createHomeScreen() {
 
   bindPanel(deviceButton, deviceScreen, deviceBack, updateDeviceStatus);
   bindPanel(helpButton, helpScreen, helpBack);
+  bindPanel(scoresButton, scoresScreen, scoresBack, () => {
+    const results = loadTopRunnerScores();
+    scoresEmpty.hidden = results.length > 0;
+    scoresTable.hidden = results.length === 0;
+    scoresBody.replaceChildren();
+    for (const { score, character, date } of results) {
+      const row = scoresBody.insertRow();
+      row.insertCell().textContent = scoreNumber.format(score);
+      row.insertCell().textContent = character;
+      const time = document.createElement('time');
+      time.dateTime = date;
+      time.textContent = scoreDate.format(new Date(date));
+      row.insertCell().append(time);
+    }
+  });
 
   return {
     show({ onRunnerStart, onCoachingStart }) {
       menu.hidden = false;
       deviceScreen.hidden = true;
       helpScreen.hidden = true;
+      scoresScreen.hidden = true;
       homeScreen.hidden = false;
       coachingUi.style.display = 'none';
       pauseButton.style.display = 'none';

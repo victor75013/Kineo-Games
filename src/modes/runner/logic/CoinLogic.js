@@ -46,7 +46,7 @@ export function createCoinLogic(scene) {
       remaining = 0;
     },
 
-    update(dt, distance, playerBox, obstacles, groundHeightAt = () => 0) {
+    update(dt, distance, playerBox, obstacles, groundHeightAt = () => 0, hasWaterBetween = () => false) {
       let collected = 0;
       for (let index = coins.length - 1; index >= 0; index--) {
         const coin = coins[index];
@@ -71,7 +71,7 @@ export function createCoinLogic(scene) {
 
       remaining -= distance;
       if (remaining <= 0) {
-        spawnCoin(obstacles, groundHeightAt);
+        if (!hasWaterBetween(spawnZ - 0.5, spawnZ + 0.5)) spawnCoin(obstacles, groundHeightAt);
         remaining = 17 + Math.random() * 19;
       }
       return collected;

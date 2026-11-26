@@ -89,6 +89,11 @@ export function createPlatformLogic(scene) {
     return z <= front + margin && z >= front - deck.style.length - margin;
   }
 
+  function findDeck(z, x) {
+    return decks.find(candidate => candidate.mesh.visible &&
+      Math.abs(candidate.mesh.position.x - x) <= deckWidth / 2 && inDeckRange(z, candidate));
+  }
+
   function canPlaceDeck(style, z, x, obstacles) {
     const farEnd = z - style.length;
     return obstacles.every(({ mesh, hz }) =>
@@ -112,9 +117,12 @@ export function createPlatformLogic(scene) {
     },
 
     getGroundHeight(z, x) {
-      const deck = decks.find(candidate => candidate.mesh.visible &&
-        Math.abs(candidate.mesh.position.x - x) <= deckWidth / 2 && inDeckRange(z, candidate));
+      const deck = findDeck(z, x);
       return deck ? surfaceHeight(deck.style, deck.mesh.position.z - z) : 0;
+    },
+
+    getDeckCenter(z, x) {
+      return findDeck(z, x)?.mesh.position.x;
     },
 
     keepFallBesideDeck(x, laneX, frontZ, backZ, halfWidth) {
@@ -128,7 +136,7 @@ export function createPlatformLogic(scene) {
       return x;
     },
 
-    update(distance, obstacles) {
+    update(distance, obstacles, hasWaterBetween) {
       for (const deck of decks) {
         if (!deck.mesh.visible) continue;
         deck.mesh.position.z += distance;
@@ -138,7 +146,8 @@ export function createPlatformLogic(scene) {
       remaining -= distance;
       if (remaining > 0) return;
       for (const z of entryPositions) {
-        const available = decks.filter(({ mesh }) => !mesh.visible).flatMap(deck =>
+        const available = decks.filter(({ mesh, style }) =>
+          !mesh.visible && !hasWaterBetween(z - style.length - obstacleClearance, z + obstacleClearance)).flatMap(deck =>
           RUNNER_CONFIG.lanes.filter(x => canPlaceDeck(deck.style, z, x, obstacles)).map(x => ({ deck, x }))
         );
         if (!available.length) continue;

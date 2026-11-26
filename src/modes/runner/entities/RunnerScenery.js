@@ -1,5 +1,7 @@
 import * as THREE from '../../../core/three.js';
 import { getRunnerTexture } from '../theme/materials.js';
+import { checkPlayerObstacleCollision } from '../logic/CollisionLogic.js';
+import { addSnowLayer, addSnowPatch } from './ScenerySnow.js';
 
 const box = new THREE.BoxGeometry(1, 1, 1);
 const towerWall = new THREE.CylinderGeometry(0.43, 0.5, 1, 8);
@@ -28,6 +30,10 @@ function getMaterials() {
     dark: material(0x352f28),
     cloth: material(0xa65034),
     tapir: material(0x444139),
+    polarFur: material(0xfff7e8),
+    polarMuzzle: material(0xe8e3d8),
+    penguinFeathers: material(0x242e3c),
+    penguinBill: material(0xf5a548),
     saddle: material(0xb9ac8f),
     ears: material(0x6c5f50),
     uniform: material(0x616c42),
@@ -112,6 +118,13 @@ function buildCabin(group, material, side) {
   piece(group, box, material.stone, 0, 0.24, 0, 4.25, 0.48, 3.25);
   piece(group, box, material.wood, 0, 1.62, 0, 3.8, 2.45, 2.9);
   piece(group, roof, material.roof, 0, 2.79, 0, 4.65, 1.2, 3.65);
+  const snow = addSnowLayer(group);
+  addSnowPatch(snow, 0, 3.99, 0, 0.27, 0.14, 1.68);
+  for (const edge of [-1, 1]) {
+    const angle = -edge * Math.atan2(1.2, 4.65 / 2);
+    addSnowPatch(snow, edge * 0.92, 3.54, -0.18, 1.12, 0.12, 1.46, angle);
+    addSnowPatch(snow, edge * 1.72, 3.12, 1.03, 0.62, 0.10, 0.67, angle);
+  }
   piece(group, box, material.dark, -0.75, 1.24, 1.46, 0.78, 1.66, 0.04);
   piece(group, box, material.dark, 0.81, 1.87, 1.46, 0.9, 0.72, 0.05);
   piece(group, box, material.braces, 0.81, 1.87, 1.51, 0.07, 0.75, 0.08);
@@ -147,11 +160,14 @@ function buildTower(group, material, side) {
   piece(group, towerWall, material.stoneTrim, 0, 6.19, 0, 3.77, 0.56, 3.77);
   piece(group, box, material.dark, 0, 4.88, 1.43, 0.25, 0.86, 0.07);
   piece(group, box, material.cloth, 0.54, 5.23, 1.56, 0.65, 1.38, 0.035);
+  const snow = addSnowLayer(group);
+  addSnowPatch(snow, 0, 6.48, 0.12, 1.48, 0.09, 1.36);
   for (let index = 0; index < 8; index++) {
     const angle = index * Math.PI / 4;
     const merlon = piece(group, box, material.stone, Math.sin(angle) * 1.47, 6.77,
       Math.cos(angle) * 1.47, 0.61, 0.66, 0.5);
     merlon.rotation.y = angle;
+    addSnowPatch(snow, merlon.position.x, 7.11, merlon.position.z, 0.35, 0.10, 0.31);
   }
   buildSentry(group, material, side);
 }
@@ -168,6 +184,117 @@ function buildTapir(group, material) {
       piece(group, box, material.tapir, x, 0.32, z, 0.17, 0.64, 0.16);
     }
   }
+}
+
+export function createWinterAnimals(side, offset, halfTrack) {
+  const group = new THREE.Group();
+  const { polarFur, polarMuzzle, penguinFeathers, penguinBill, dark } = getMaterials();
+  const bear = new THREE.Group();
+  bear.position.set(0.3 * side, 0, -0.65);
+  bear.rotation.y = -side * 0.9;
+  group.add(bear);
+  piece(bear, round, polarFur, 0, 1.03, -0.12, 0.57, 0.62, 1.03);
+  piece(bear, round, polarFur, 0, 1.38, 0.51, 0.43, 0.48, 0.52);
+  piece(bear, round, polarFur, 0, 1.52, 0.91, 0.31, 0.30, 0.36);
+  piece(bear, round, polarMuzzle, 0, 1.42, 1.18, 0.22, 0.15, 0.24);
+  piece(bear, round, dark, 0, 1.46, 1.38, 0.095, 0.065, 0.055);
+  for (const x of [-1, 1]) {
+    piece(bear, round, polarFur, x * 0.22, 1.77, 0.78, 0.105, 0.13, 0.09);
+    piece(bear, round, dark, x * 0.20, 1.56, 1.13, 0.041, 0.042, 0.033);
+    for (const z of [-0.68, 0.46]) {
+      piece(bear, round, polarFur, x * 0.34, 0.48, z, 0.21, 0.45, 0.24);
+      piece(bear, round, polarMuzzle, x * 0.34, 0.11, z + 0.08, 0.23, 0.115, 0.29);
+    }
+  }
+
+  const penguins = [1, 0.78, 0.88].map((size, index) => {
+    const penguin = new THREE.Group();
+    penguin.scale.setScalar(size);
+    group.add(penguin);
+    piece(penguin, round, penguinFeathers, 0, 0.4, 0, 0.245, 0.36, 0.22);
+    piece(penguin, round, polarFur, 0, 0.38, 0.15, 0.18, 0.26, 0.09);
+    piece(penguin, round, penguinFeathers, 0, 0.69, 0.025, 0.185, 0.17, 0.175);
+    piece(penguin, round, penguinBill, 0, 0.66, 0.19, 0.058, 0.043, 0.095);
+    const feet = [];
+    for (const x of [-1, 1]) {
+      piece(penguin, round, polarFur, x * 0.079, 0.723, 0.158, 0.049, 0.062, 0.033);
+      piece(penguin, round, dark, x * 0.079, 0.726, 0.185, 0.022, 0.026, 0.015);
+      feet.push(piece(penguin, round, penguinBill, x * 0.09, 0.055, 0.095, 0.088, 0.048, 0.145));
+      piece(penguin, round, penguinFeathers, x * 0.225, 0.39, -0.018, 0.065, 0.19, 0.093).rotation.z = x * 0.32;
+    }
+    return { penguin, feet, size, impact: null };
+  });
+  const crossingEdge = halfTrack + 1.25;
+  group.userData.hitPenguins = (playerBox, previousBox, segmentZ, distance, time, reducedMotion) => {
+    for (const walker of penguins) {
+      if (walker.impact) continue;
+      const { penguin, size } = walker;
+      const x = group.position.x + penguin.position.x;
+      const y = group.position.y + penguin.position.y;
+      const z = segmentZ + group.position.z + penguin.position.z;
+      const closestZ = Math.max(z - distance, Math.min(0, z));
+      const contact = distance > 0 ? 1 - (z - closestZ) / distance : 1;
+      const playerAtContact = {
+        ...playerBox,
+        x: previousBox.x + (playerBox.x - previousBox.x) * contact,
+        minY: previousBox.minY + (playerBox.minY - previousBox.minY) * contact,
+        maxY: previousBox.maxY + (playerBox.maxY - previousBox.maxY) * contact
+      };
+      if (!checkPlayerObstacleCollision(playerAtContact, {
+        x, z: closestZ, minY: y, maxY: y + 0.86 * size, hx: 0.25 * size, hz: 0.25 * size
+      })) continue;
+
+      const direction = Math.sign(x - playerAtContact.x) || Math.sign(penguin.rotation.y);
+      walker.impact = { time, x: penguin.position.x, y: penguin.position.y,
+        z: penguin.position.z + closestZ - z, yaw: penguin.rotation.y, direction,
+        travel: Math.max(1.65, crossingEdge - x * direction), reducedMotion };
+      moveEjectedPenguin(walker, time);
+    }
+  };
+  group.userData.resetPenguins = () => {
+    for (const walker of penguins) walker.impact = null;
+    group.userData.updateScenery(0);
+  };
+
+  function moveEjectedPenguin({ penguin, impact }, time) {
+    const progress = impact.reducedMotion ? 1 : Math.min(1, (time - impact.time) / 0.54);
+    const travel = 1 - (1 - progress) ** 2;
+    penguin.position.set(impact.x + impact.direction * impact.travel * travel,
+      impact.y * (1 - progress) + 4.6 * progress * (1 - progress),
+      impact.z - travel * 1.5);
+    penguin.rotation.set(0, impact.yaw + impact.direction * Math.PI * travel,
+      -impact.direction * Math.PI * 2 * progress);
+  }
+
+  group.userData.updateScenery = time => {
+    penguins.forEach((walker, index) => {
+      if (walker.impact) {
+        moveEjectedPenguin(walker, time);
+        return;
+      }
+      const { penguin, feet } = walker;
+      const cycle = (time + index * 0.47 + (side > 0 ? 0 : 3)) % 10;
+      const direction = cycle < 5 ? 1 : -1;
+      const elapsed = cycle % 5;
+      const progress = Math.min(1, Math.max(0, (elapsed - 0.35) / 4.3));
+      const walking = progress > 0 && progress < 1;
+      const x = direction * (2 * progress - 1) * crossingEdge;
+      const step = walking ? Math.sin(elapsed * Math.PI * 5) : 0;
+      penguin.position.set(x - side * offset,
+        Math.max(0, Math.min(0.1, (halfTrack + 0.18 - Math.abs(x)) * 0.55)) + Math.abs(step) * 0.028,
+        0.7 + index * 0.72);
+      penguin.rotation.y = direction * Math.PI / 2;
+      penguin.rotation.x = step * 0.13;
+      penguin.rotation.z = 0;
+      feet.forEach((foot, footIndex) => {
+        const stride = step * (footIndex === 0 ? 1 : -1);
+        foot.position.y = 0.055 + Math.max(0, stride) * 0.055;
+        foot.position.z = 0.095 + stride * 0.07;
+      });
+    });
+  };
+  group.userData.updateScenery(0);
+  return group;
 }
 
 export function createRunnerScenery(kind, side) {

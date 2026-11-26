@@ -6,7 +6,9 @@
 
 import { RUNNER_CONFIG } from '../config/config.js';
 import { checkPlayerObstacleCollision } from './CollisionLogic.js';
-import { loadBestScore, saveBestScore } from '../../../core/storage.js';
+import { saveRunnerScore } from '../../../core/storage.js';
+import { getRunnerCharacter, RUNNER_CHARACTERS } from '../theme/wardrobe.js';
+import { calculateRunnerScore } from './RunnerScore.js';
 
 function easePhase(progress, start, end) {
   const t = Math.max(0, Math.min((progress - start) / (end - start), 1));
@@ -35,10 +37,11 @@ export function createRunnerGame({
   let distance = 0;
   let gold = 0;
   let spawnTimer = RUNNER_CONFIG.initialSpawnTimer;
-  let best = loadBestScore();
+  let character;
   let crash = null;
 
   const pauseButton = document.getElementById('pause-btn');
+  const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const groundHeightAt = x => platforms.getGroundHeight(0, x);
   const canSpawnInLane = x => !platforms.blocksObstacleAt(RUNNER_CONFIG.spawnZ, x);
 
@@ -49,10 +52,12 @@ export function createRunnerGame({
     platforms.reset();
     eagle.reset();
     player.reset();
+    track.reset();
     speed = RUNNER_CONFIG.speedStart;
     time = 0;
     distance = 0;
     gold = 0;
+    character = RUNNER_CHARACTERS[getRunnerCharacter()].name;
     crash = null;
     spawnTimer = RUNNER_CONFIG.initialSpawnTimer;
     state = 'playing';
@@ -92,11 +97,7 @@ export function createRunnerGame({
     state = 'over';
     pauseButton.style.display = 'none';
     onGameOver?.();
-    const score = Math.floor(distance);
-    if (score > best) {
-      best = score;
-      saveBestScore(best);
-    }
+    saveRunnerScore(calculateRunnerScore(distance, gold), character);
     gameOverScreen.show({ onRestart: start, onHome: goToHome });
   }
 
@@ -105,6 +106,18 @@ export function createRunnerGame({
     const side = Math.sign(x - obstacle.mesh.position.x) || (x > 0 ? -1 : 1);
     obstacle.mesh.position.z = Math.min(obstacle.mesh.position.z, -obstacle.hz - playerHalfDepth);
     crash = { obstacle, elapsed: 0, x, y, z, side, obstacleZ: obstacle.mesh.position.z, playerHalfDepth };
+    showCrash();
+  }
+
+  function beginPlatformStumble({ contactX, direction }) {
+    const { x, y, z } = player.object.position;
+    const deckX = platforms.getDeckCenter(z, contactX);
+    const deckY = platforms.getGroundHeight(z, deckX);
+    crash = { elapsed: 0, x, y, z, deckX, deckY, direction };
+    showCrash();
+  }
+
+  function showCrash() {
     state = 'crashing';
     pauseButton.style.display = 'none';
     hud.showScore(distance, gold);
@@ -113,10 +126,42 @@ export function createRunnerGame({
 
   function updateCrash(dt) {
     crash.elapsed += dt;
-    const progress = Math.min(crash.elapsed / 0.8, 1);
-    const movement = 1 - (1 - progress) ** 3;
+    if (crash.water) {
+      const progress = reducedMotion?.matches ? 1 : Math.min(crash.elapsed / 0.72, 1);
+      player.showWaterFall(progress < 0.25 ? 2 : 3);
+      player.object.position.y = crash.y - (crash.y + 2.6) * Math.min(1, (progress / 0.83) ** 2);
+      if (progress === 1) {
+        player.setVisible(false);
+        gameOver();
+      }
+      return;
+    }
+    const platformStumble = !crash.obstacle;
+    const duration = platformStumble ? 0.32 : 0.8;
+    const progress = platformStumble && reducedMotion?.matches ? 1 : Math.min(crash.elapsed / duration, 1);
     const frame = progress < 0.17 ? 0 : progress < 0.4 ? 1 : progress < 0.7 ? 2 : 3;
     const { obstacle, x, y, z, side, obstacleZ, playerHalfDepth } = crash;
+    if (platformStumble) {
+      const { deckX, deckY, direction } = crash;
+      const lift = easePhase(progress, 0, 0.58);
+      const cross = easePhase(progress, 0.3, 1);
+      const tilt = easePhase(progress, 0, 0.26) * (1 - easePhase(progress, 0.26, 1));
+      player.showPlatformStumble(frame, direction, -direction * 0.18 * tilt);
+      player.object.position.set(
+        x + (deckX - x) * cross,
+        y + (deckY - y) * lift,
+        z
+      );
+      if (progress === 1) {
+        player.recoverFromPlatformStumble(deckY);
+        crash = null;
+        state = 'playing';
+        pauseButton.style.display = 'block';
+        if (document.hidden || !document.hasFocus()) pause();
+      }
+      return;
+    }
+    const movement = 1 - (1 - progress) ** 3;
     const tripped = obstacle.type === 'low';
     const hitBeam = obstacle.type === 'high';
     if (tripped) {
@@ -184,6 +229,7 @@ export function createRunnerGame({
     platforms.reset();
     eagle.reset();
     player.reset();
+    track.reset();
     track.setVisible(false);
     player.setVisible(false);
     obstacles.setVisible(false);
@@ -223,20 +269,32 @@ export function createRunnerGame({
       speed = Math.min(RUNNER_CONFIG.speedMax, RUNNER_CONFIG.speedStart + time * RUNNER_CONFIG.speedGain);
       distance += speed * dt;
       const dz = speed * dt;
+      const previousBox = player.getCollisionBox();
 
       track.update(dz, dt);
-      platforms.update(dz, obstacles.getActive());
-      player.update(dt, groundHeightAt);
+      platforms.update(dz, obstacles.getActive(), track.hasWaterBetween);
+      const platformImpact = player.update(dt, groundHeightAt);
+      if (platformImpact) {
+        beginPlatformStumble(platformImpact);
+        return;
+      }
 
       spawnTimer -= dz;
       if (spawnTimer <= 0) {
-        obstacles.spawnRow(canSpawnInLane);
+        const { spawnZ } = RUNNER_CONFIG;
+        if (!track.hasWaterBetween(spawnZ - 6, spawnZ + dz + 6)) obstacles.spawnRow(canSpawnInLane);
         spawnTimer = RUNNER_CONFIG.spawnDistanceMin + Math.random() * (RUNNER_CONFIG.spawnDistanceMax - RUNNER_CONFIG.spawnDistanceMin);
       }
 
       obstacles.update(dz);
 
       const playerBox = player.getCollisionBox();
+      if (track.missedWaterJump(dz, previousBox, playerBox)) {
+        crash = { water: true, elapsed: 0, y: player.object.position.y };
+        showCrash();
+        return;
+      }
+      track.hitPenguins(playerBox, previousBox, dz);
       const activeObstacles = obstacles.getActive();
       for (const obstacle of activeObstacles) {
         const currentZ = obstacle.mesh.position.z;
@@ -254,7 +312,7 @@ export function createRunnerGame({
           return;
         }
       }
-      gold += coins.update(dt, dz, playerBox, activeObstacles, platforms.getGroundHeight);
+      gold += coins.update(dt, dz, playerBox, activeObstacles, platforms.getGroundHeight, track.hasWaterBetween);
       eagle.update(dt);
       hud.showScore(distance, gold);
     }
