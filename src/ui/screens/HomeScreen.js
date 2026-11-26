@@ -41,6 +41,9 @@ export function createHomeScreen() {
   const deviceScreen = document.getElementById('home-device-screen');
   const deviceDetails = document.getElementById('home-device-details');
   const deviceBack = document.getElementById('home-device-back');
+  const helpButton = document.getElementById('home-help-btn');
+  const helpScreen = document.getElementById('home-help-screen');
+  const helpBack = document.getElementById('home-help-back');
   const pauseButton = document.getElementById('pause-btn');
   const coachingUi = document.getElementById('coaching-ui');
   const hudElement = document.getElementById('hud');
@@ -86,23 +89,28 @@ export function createHomeScreen() {
     };
   }
 
-  deviceButton.onclick = select(deviceButton, () => {
-    updateDeviceStatus();
-    deviceScreen.hidden = false;
-    menu.hidden = true;
-    deviceBack.focus();
-  });
+  function bindPanel(button, screen, back, onOpen) {
+    button.onclick = select(button, () => {
+      onOpen?.();
+      screen.hidden = false;
+      menu.hidden = true;
+      back.focus();
+    });
+    back.onclick = select(back, () => {
+      menu.hidden = false;
+      screen.hidden = true;
+      button.focus();
+    });
+  }
 
-  deviceBack.onclick = select(deviceBack, () => {
-    menu.hidden = false;
-    deviceScreen.hidden = true;
-    deviceButton.focus();
-  });
+  bindPanel(deviceButton, deviceScreen, deviceBack, updateDeviceStatus);
+  bindPanel(helpButton, helpScreen, helpBack);
 
   return {
     show({ onRunnerStart, onCoachingStart }) {
       menu.hidden = false;
       deviceScreen.hidden = true;
+      helpScreen.hidden = true;
       homeScreen.hidden = false;
       coachingUi.style.display = 'none';
       pauseButton.style.display = 'none';
