@@ -89,14 +89,6 @@ button:hover { background: var(--accent-hover); }
 
 #fullscreen-btn[data-fullscreen] { --fullscreen-angle: 180deg; }
 
-#home-credits-btn {
-  background: var(--menu-bg);
-}
-
-#home-credits-btn:hover {
-  background: var(--text-light);
-}
-
 .game-toolbar-actions button:focus-visible {
   outline: 2px solid var(--text-light);
   outline-offset: 2px;

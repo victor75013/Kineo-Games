@@ -4,7 +4,7 @@
    Qui le modifie : Développeur Gameplay / Logique Coaching
 -------------------------------------------------- */
 
-export function registerCoachingInput(coachingLogic) {
+export function registerCoachingInput(coachingLogic, canInteract, onRelease) {
   let pressed = false;
 
   function handleDown() {
@@ -17,29 +17,36 @@ export function registerCoachingInput(coachingLogic) {
     if (!pressed) return;
     pressed = false;
     coachingLogic.release();
+    onRelease();
   }
 
   window.addEventListener('keydown', e => {
-    if (e.code === 'Space' && coachingLogic.isActive()) {
+    if (e.code === 'Space' && canInteract()) {
       e.preventDefault();
       handleDown();
     }
   });
 
   window.addEventListener('keyup', e => {
-    if (e.code === 'Space' && coachingLogic.isActive()) {
+    if (e.code === 'Space' && canInteract()) {
       e.preventDefault();
       handleUp();
     }
   });
 
   window.addEventListener('pointerdown', e => {
-    if (e.target.tagName === 'BUTTON') return;
-    if (coachingLogic.isActive()) handleDown();
+    if (e.target.closest('button')) return;
+    if (canInteract()) handleDown();
   });
 
   window.addEventListener('pointerup', () => {
-    if (coachingLogic.isActive()) handleUp();
+    if (canInteract()) handleUp();
   });
+
+  window.addEventListener('pointercancel', () => {
+    if (canInteract()) handleUp();
+  });
+
+  return handleUp;
 }
 

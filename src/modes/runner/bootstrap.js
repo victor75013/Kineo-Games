@@ -14,11 +14,10 @@ import { createObstacleLogic } from './logic/ObstacleLogic.js';
 import { createCoinLogic } from './logic/CoinLogic.js';
 import { createRunnerGame } from './logic/RunnerGame.js';
 import { createHudRunner } from './ui/HudRunner.js';
-import { createPauseScreen } from './ui/PauseScreen.js';
 import { createGameOverScreen } from './ui/GameOverScreen.js';
 import { registerRunnerInput } from './input/RunnerInput.js';
 
-export function createRunnerMode({ scene, camera, onHome }) {
+export function createRunnerMode({ scene, camera, pauseScreen, onHome }) {
   let isModeActive = false;
   let horizonTexture;
   const horizonUrl = new URL('../../../assets/art/runner-horizon.png', import.meta.url);
@@ -34,7 +33,6 @@ export function createRunnerMode({ scene, camera, onHome }) {
   const obstacles = createObstacleLogic(scene);
   const coins = createCoinLogic(scene);
   const hud = createHudRunner();
-  const pauseScreen = createPauseScreen();
   const gameOverScreen = createGameOverScreen();
 
   const runnerGame = createRunnerGame({
@@ -98,6 +96,7 @@ export function createRunnerMode({ scene, camera, onHome }) {
     activate,
     start,
     stop,
+    pause: runnerGame.pause,
     update,
     isPlaying: () => runnerGame.isPlaying(),
     isActive: () => isModeActive

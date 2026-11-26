@@ -94,8 +94,6 @@ export function createRunnerGame({ track, player, obstacles, coins, hud, pauseSc
     onHome();
   }
 
-  pauseButton.onclick = pause;
-
   return {
     start,
     pause,

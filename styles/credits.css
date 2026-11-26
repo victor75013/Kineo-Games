@@ -1,0 +1,123 @@
+#home-credits-dialog {
+  width: min(68rem, calc(100% - 1.5rem));
+  height: min(46rem, calc(100% - 1.5rem));
+  max-height: none;
+  box-sizing: border-box;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid #b7f5ea;
+  border-radius: 1.8rem .6rem;
+  background:
+    repeating-linear-gradient(135deg, #a3eadd0d 0 2px, transparent 2px 16px),
+    linear-gradient(145deg, #12393f, #0d253b);
+  color: #f8ffff;
+}
+
+#home-credits-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+#home-credits-dialog::backdrop {
+  background: #09242bd9;
+  backdrop-filter: blur(5px);
+}
+
+.credits-header,
+.credits-controls {
+  padding: clamp(.75rem, 2.5vw, 1.75rem);
+}
+
+.credits-header h2 {
+  margin: 0;
+  color: #9bf7e6;
+  font: italic 900 clamp(2rem, 6vw, 4rem)/1 "Eastman", var(--font-main);
+  text-transform: uppercase;
+}
+
+.credits-viewport {
+  overflow: auto;
+  mask-image: linear-gradient(transparent, black 1rem, black calc(100% - 1rem), transparent);
+}
+
+.credits-viewport:focus-visible {
+  outline: 2px solid #9bf7e6;
+  outline-offset: -4px;
+}
+
+.credits-roll {
+  display: grid;
+  box-sizing: border-box;
+  min-height: calc(100% + 8rem);
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  padding: 2rem clamp(1rem, 5vw, 4rem) clamp(3rem, 15vh, 9rem);
+}
+
+.credits-names section {
+  margin-bottom: 2.75rem;
+}
+
+.credits-names h3 {
+  margin: 0 0 .6rem;
+  color: #9bf7e6;
+  font: 900 clamp(1.1rem, 2.2vw, 1.6rem)/1.1 "Eastman", var(--font-main);
+  text-transform: uppercase;
+}
+
+.credits-names p {
+  margin: 0;
+  font-size: clamp(1rem, 2vw, 1.4rem);
+  line-height: 1.55;
+}
+
+.credits-names a {
+  color: #b7f5ea;
+}
+
+.credits-gallery {
+  display: grid;
+  align-content: start;
+  gap: 2rem;
+  padding-top: 1rem;
+}
+
+.credits-gallery img {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border: .35rem solid #f8ffff;
+  transform: rotate(-4deg);
+  box-shadow: .45rem .6rem #0719239c;
+}
+
+.credits-gallery img:last-child {
+  object-fit: contain;
+  background: linear-gradient(135deg, #1d5761, #102b43);
+  transform: rotate(4deg);
+}
+
+.credits-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+}
+
+.credits-controls span {
+  flex: 1 1 15rem;
+}
+
+.credits-controls .home-action {
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+@media (max-width: 34rem) {
+  .credits-roll {
+    grid-template-columns: 3fr 2fr;
+    gap: .75rem;
+  }
+}

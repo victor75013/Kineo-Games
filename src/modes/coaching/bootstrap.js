@@ -14,13 +14,15 @@ import { createCoachingCompleteScreen } from './ui/CoachingCompleteScreen.js';
 import { drawMusclePreviews } from './ui/MusclePreviews.js';
 import { registerCoachingInput } from './input/CoachingInput.js';
 
-export function createCoachingMode({ scene, camera, onHome }) {
+export function createCoachingMode({ scene, camera, pauseScreen, onHome }) {
   const coachingLights = setupCoachingLights(scene);
   const coachingScreen = createCoachingScreen();
   const completeScreen = createCoachingCompleteScreen();
   const muscleDialog = document.getElementById('coaching-muscle-dialog');
   const muscleButtons = muscleDialog.querySelectorAll('[data-muscle]');
+  const pauseButton = document.getElementById('pause-btn');
   let previewsInitialized = false;
+  let paused = false;
 
   const coachingLogic = createCoachingLogic({
     scene,
@@ -32,12 +34,18 @@ export function createCoachingMode({ scene, camera, onHome }) {
     }
   });
 
-  registerCoachingInput(coachingLogic);
+  const canInteract = () => !paused && coachingLogic.isActive();
+  const syncPauseButton = () => {
+    pauseButton.style.display = canInteract() ? 'block' : 'none';
+  };
+  const releaseInput = registerCoachingInput(coachingLogic, canInteract, syncPauseButton);
 
   for (const button of muscleButtons) {
     button.addEventListener('click', () => {
       muscleDialog.close();
       coachingLogic.start(button.textContent.trim());
+      syncPauseButton();
+      if (document.hidden || !document.hasFocus()) pause();
     });
   }
 
@@ -67,9 +75,27 @@ export function createCoachingMode({ scene, camera, onHome }) {
     if (muscleDialog.open) muscleDialog.close();
     coachingLights.disable();
     coachingLogic.stop();
+    releaseInput();
+    if (paused) pauseScreen.hide();
+    paused = false;
+  }
+
+  function pause() {
+    if (!canInteract()) return;
+    paused = true;
+    pauseButton.style.display = 'none';
+    pauseScreen.show({ onResume: resume, onHome });
+  }
+
+  function resume() {
+    paused = false;
+    pauseScreen.hide();
+    releaseInput();
+    syncPauseButton();
   }
 
   function update(dt) {
+    if (paused) return;
     if (coachingLogic.isPlaying()) {
       coachingLogic.update(dt);
     }
@@ -80,8 +106,9 @@ export function createCoachingMode({ scene, camera, onHome }) {
     activate,
     start,
     stop,
+    pause,
     update,
-    isPlaying: () => coachingLogic.isPlaying(),
+    isPlaying: () => !paused && coachingLogic.isPlaying(),
     isActive: () => coachingLogic.isActive()
   };
 }
