@@ -269,8 +269,3 @@ body:has(#home-screen:not([hidden])) .game-toolbar {
   display: flex;
   gap: 12px;
 }
-
-.pause-actions {
-  flex-wrap: wrap;
-  justify-content: center;
-}
