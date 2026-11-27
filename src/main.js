@@ -23,13 +23,25 @@ setupFullscreenButton();
 const homeScreen = createHomeScreen();
 
 const pauseScreen = createPauseScreen();
+const pauseButton = document.getElementById('pause-btn');
+const pauseDialog = document.getElementById('pause-menu');
 let activeMode = null;
 
 function pauseActiveMode() {
   activeMode?.pause();
 }
 
-document.getElementById('pause-btn').onclick = pauseActiveMode;
+pauseButton.onclick = pauseActiveMode;
+window.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.defaultPrevented || !activeMode) return;
+  if (event.repeat && pauseDialog.open) {
+    event.preventDefault();
+    return;
+  }
+  if (event.repeat || document.querySelector('dialog[open]') || !pauseButton.getClientRects().length) return;
+  event.preventDefault();
+  pauseActiveMode();
+});
 window.addEventListener('blur', pauseActiveMode);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pauseActiveMode();

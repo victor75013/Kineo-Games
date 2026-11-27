@@ -9,7 +9,7 @@ import { COACHING_TEXTS, COACHING_PHASE } from '../texts/texts.js';
 import { createCoachMesh } from '../entities/CoachMesh.js';
 
 export function createCoachingLogic({ scene, coachingScreen, completeScreen, onHome }) {
-  const character = createCoachMesh();
+  const { root: character, refreshOutfit } = createCoachMesh();
   scene.add(character);
 
   let state = 'inactive';
@@ -31,6 +31,7 @@ export function createCoachingLogic({ scene, coachingScreen, completeScreen, onH
     repetition = 1;
     holdTime = 0;
     tension = 0;
+    refreshOutfit();
     character.visible = true;
     coachingScreen.show({
       muscle,

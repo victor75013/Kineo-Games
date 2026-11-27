@@ -6,31 +6,31 @@
 
 import * as THREE from '../../../core/three.js';
 import { COACHING_CONFIG } from '../config/config.js';
-import { COACHING_THEME } from '../theme/theme.js';
+import { getRunnerCharacter } from '../../runner/theme/wardrobe.js';
 
 export function createCoachMesh() {
   const character = new THREE.Group();
-
-  const body = new THREE.Mesh(
-    new THREE.BoxGeometry(...COACHING_CONFIG.character.bodyDimensions),
-    new THREE.MeshLambertMaterial({ color: COACHING_THEME.character.body })
+  const { spriteSize, feetBaseline, initialPosition } = COACHING_CONFIG.character;
+  const atlas = new THREE.TextureLoader().load(
+    new URL('../../../../assets/art/runner-appearance-presets.png', import.meta.url).href
   );
-  body.position.y = COACHING_CONFIG.character.bodyPositionY;
+  atlas.repeat.set(.5, .5);
 
-  const head = new THREE.Mesh(
-    new THREE.SphereGeometry(
-      COACHING_CONFIG.character.headRadius,
-      COACHING_CONFIG.character.headSegments,
-      COACHING_CONFIG.character.headSegments
-    ),
-    new THREE.MeshLambertMaterial({ color: COACHING_THEME.character.head })
+  const sprite = new THREE.Mesh(
+    new THREE.PlaneGeometry(spriteSize, spriteSize),
+    new THREE.MeshBasicMaterial({ map: atlas, transparent: true, alphaTest: .2 })
   );
-  head.position.y = COACHING_CONFIG.character.headPositionY;
-
-  character.add(body, head);
-  character.position.set(...COACHING_CONFIG.character.initialPosition);
+  sprite.position.y = spriteSize * (feetBaseline - .5);
+  character.add(sprite);
+  character.position.set(...initialPosition);
   character.visible = false;
 
-  return character;
+  return {
+    root: character,
+    refreshOutfit() {
+      const index = getRunnerCharacter();
+      atlas.offset.set((index % 2) * .5, index < 2 ? .5 : 0);
+    }
+  };
 }
 

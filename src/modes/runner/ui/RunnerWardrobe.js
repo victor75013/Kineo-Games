@@ -1,4 +1,4 @@
-import { getRunnerCharacter, RUNNER_CHARACTERS, saveRunnerCharacter } from '../theme/wardrobe.js';
+import { createCharacterPicker } from '../../../ui/screens/CharacterPicker.js';
 
 export function createRunnerWardrobe({ onChange, onWeatherChange, onStart, onBack }) {
   const dialog = document.getElementById('runner-wardrobe');
@@ -13,29 +13,7 @@ export function createRunnerWardrobe({ onChange, onWeatherChange, onStart, onBac
   let restartAfterDefeat = null;
   weatherControl.addEventListener('change', event => onWeatherChange(event.target.value));
   const picker = panel.querySelector('.wardrobe-portraits');
-  const portraits = RUNNER_CHARACTERS.map(({ name }, index) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'home-action';
-    const portrait = document.createElement('span');
-    portrait.className = 'wardrobe-portrait';
-    portrait.setAttribute('aria-hidden', 'true');
-    portrait.style.backgroundPositionX = `${index * 100 / 3}%`;
-    button.append(portrait, name);
-    button.onclick = () => {
-      saveRunnerCharacter(index);
-      syncSelection();
-      onChange();
-    };
-    picker.append(button);
-    return button;
-  });
-
-  function syncSelection() {
-    const character = getRunnerCharacter();
-    portraits.forEach((button, index) =>
-      button.setAttribute('aria-pressed', String(index === character)));
-  }
+  const { syncSelection } = createCharacterPicker(picker, onChange);
 
   function setAppearance(visible) {
     entry.hidden = visible;

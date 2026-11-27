@@ -209,19 +209,55 @@
     </section>
   </dialog>
   <div id="overlay"></div>
+  <section id="coaching-entry" aria-labelledby="coaching-entry-title" hidden>
+    <div class="coaching-entry-art">
+      <div class="coaching-entry-stage">
+        <div id="coaching-entry-avatar" aria-hidden="true"></div>
+        <div id="coaching-avatar-picker" role="group" aria-label="Choix du personnage">
+          <div class="coaching-avatar-arrows">
+            <button id="coaching-avatar-prev" class="home-action" type="button" aria-label="Personnage précédent"><span aria-hidden="true"></span></button>
+            <button id="coaching-avatar-next" class="home-action" type="button" aria-label="Personnage suivant"><span aria-hidden="true"></span></button>
+          </div>
+          <p id="coaching-avatar-name" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+    <div class="coaching-entry-content">
+      <h1 id="coaching-entry-title">Camp d’entraînement</h1>
+      <div id="coaching-entry-choices" class="coaching-entry-actions">
+        <button id="coaching-entry-tutorial" class="home-action" type="button">Tutoriel</button>
+        <button id="coaching-entry-workout" class="home-action" type="button">Rééducation musculaire</button>
+        <button id="coaching-entry-home" class="coaching-entry-back" type="button">Retour à l’accueil</button>
+      </div>
+      <section id="coaching-tutorial" aria-labelledby="coaching-tutorial-title" hidden>
+        <h2 id="coaching-tutorial-title" tabindex="-1">Tutoriel</h2>
+        <ol>
+          <li>Choisis le muscle que tu veux travailler.</li>
+          <li>À « Contracte ! », maintiens la barre d’espace ou reste appuyé sur l’écran pour remplir la jauge.</li>
+          <li>À « Relâche ! », relâche pour valider la répétition.</li>
+        </ol>
+        <div class="coaching-entry-actions">
+          <button id="coaching-tutorial-start" class="home-action" type="button">Choisir un muscle</button>
+          <button id="coaching-tutorial-back" class="coaching-entry-back" type="button">Retour au choix du mode</button>
+        </div>
+      </section>
+    </div>
+  </section>
   <dialog id="coaching-muscle-dialog" aria-labelledby="coaching-muscle-title">
     <h2 id="coaching-muscle-title">Choisis ton muscle</h2>
-    <div class="choice-grid">
-      <button class="choice-card" type="button" data-muscle="quadriceps">
-        <canvas class="muscle-preview" width="256" height="256" aria-hidden="true" hidden></canvas>
-        <span>Quadriceps</span>
+    <div class="coaching-muscle-grid">
+      <button class="coaching-muscle-card" type="button" data-muscle="quadriceps" aria-labelledby="coaching-quadriceps-label" aria-describedby="coaching-quadriceps-location">
+        <span class="coaching-muscle-art" aria-hidden="true"></span>
+        <span class="coaching-muscle-label" id="coaching-quadriceps-label">Quadriceps</span>
+        <span class="coaching-muscle-location" id="coaching-quadriceps-location"><strong>Vue de face</strong><br>Avant de la cuisse</span>
       </button>
-      <button class="choice-card choice-card--warm" type="button" data-muscle="ischio-jambiers">
-        <canvas class="muscle-preview" width="256" height="256" aria-hidden="true" hidden></canvas>
-        <span>Ischio-jambiers</span>
+      <button class="coaching-muscle-card" type="button" data-muscle="ischio-jambiers" aria-labelledby="coaching-ischios-label" aria-describedby="coaching-ischios-location">
+        <span class="coaching-muscle-art" aria-hidden="true"></span>
+        <span class="coaching-muscle-label" id="coaching-ischios-label">Ischio-jambiers</span>
+        <span class="coaching-muscle-location" id="coaching-ischios-location"><strong>Vue de dos</strong><br>Arrière de la cuisse</span>
       </button>
     </div>
-    <button id="coaching-muscle-cancel" type="button">Retour</button>
+    <button id="coaching-muscle-cancel" class="coaching-entry-back" type="button">Retour</button>
   </dialog>
   <div id="coaching-ui" aria-live="polite">
     <p id="coaching-muscle"></p>

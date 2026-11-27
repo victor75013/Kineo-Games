@@ -22,6 +22,217 @@
    Interface générale
 -------------------------------------------------- */
 
+#coaching-entry {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  align-content: safe center;
+  overflow: auto;
+  isolation: isolate;
+  box-sizing: border-box;
+  padding: clamp(1.5rem, 6vw, 6rem);
+  background: #163628;
+  color: #fff5dc;
+}
+
+.coaching-entry-art {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.coaching-entry-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #102c24fa, #102c24e0 27%, #102c2433 61%, transparent 80%);
+}
+
+.coaching-entry-stage {
+  position: absolute;
+  top: 50%;
+  left: 65%;
+  width: max(100vw, 177.78svh);
+  aspect-ratio: 16 / 9;
+  translate: -65% -50%;
+  background: url("../../assets/art/coaching-training-camp.jpg") center / cover no-repeat;
+}
+
+#coaching-entry-avatar {
+  position: absolute;
+  top: 86%;
+  left: 71%;
+  width: 39%;
+  aspect-ratio: 1;
+  translate: -50% -97%;
+  background: url("../../assets/art/runner-appearance-presets.png") 0 0 / 200% 200% no-repeat;
+  filter: sepia(.12) brightness(.95) drop-shadow(.18em .25em .2em #25180f8c);
+}
+
+.coaching-avatar-arrows {
+  position: absolute;
+  top: 54%;
+  left: 71%;
+  width: min(27%, calc(100vw - 1.5rem));
+  translate: -50% -50%;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.coaching-avatar-arrows .home-action {
+  --action-color: #345940;
+  display: grid;
+  place-items: center;
+  width: clamp(2.75rem, 4.2vw, 4rem);
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border-color: #f4e4bd;
+  background: #f4e4bd;
+  color: #273a29;
+  pointer-events: auto;
+}
+
+.coaching-avatar-arrows .home-action > span {
+  width: .65rem;
+  aspect-ratio: 1;
+  border-top: 3px solid;
+  border-right: 3px solid;
+  transform: translateX(-20%) rotate(45deg);
+}
+
+#coaching-avatar-prev > span {
+  transform: translateX(20%) rotate(-135deg);
+}
+
+.coaching-avatar-arrows .home-action:is(:hover, :focus-visible, :active) {
+  background: var(--action-color);
+  color: #fff5dc;
+  transform: none;
+}
+
+#coaching-avatar-name {
+  position: absolute;
+  top: 91%;
+  left: 71%;
+  translate: -50% 0;
+  margin: 0;
+  padding: .2rem .85rem;
+  border-radius: 1rem;
+  background: #182f25e8;
+  color: #ffefc6;
+  font: 700 1rem/1.3 "Eastman", var(--font-main);
+}
+
+#coaching-entry[hidden],
+.coaching-entry-actions[hidden] {
+  display: none;
+}
+
+body:has(#coaching-entry:not([hidden])) .game-toolbar {
+  z-index: 1;
+  inset: auto clamp(8px, 2vw, 20px) clamp(8px, 2vw, 20px);
+}
+
+.coaching-entry-content {
+  width: min(100%, 27rem);
+}
+
+#coaching-entry-title {
+  margin: 0 0 1.25rem;
+  font: italic 700 clamp(2.3rem, 5.7vw, 5.2rem)/.95 "Eastman", var(--font-main);
+  text-wrap: balance;
+  text-shadow: 0 .065em #142b21;
+}
+
+.coaching-entry-actions {
+  display: grid;
+  gap: .65rem;
+}
+
+.coaching-entry-actions .home-action {
+  --action-color: #345940;
+  min-height: 50px;
+  border-color: #f4e4bd;
+  background: #f4e4bd;
+  color: #273a29;
+  font-size: clamp(1rem, 2vw, 1.4rem);
+}
+
+#coaching-entry-workout {
+  --action-color: #914721;
+}
+
+.coaching-entry-actions .home-action:is(:hover, :focus-visible, :active) {
+  background: var(--action-color);
+  color: #fff5dc;
+}
+
+.coaching-entry-back {
+  justify-self: start;
+  min-height: 44px;
+  margin: 0;
+  padding: .4rem .65rem;
+  border: 1px solid #edd8ab85;
+  background: #142b21c7;
+  color: #fff5dc;
+  font: 700 1rem/1.2 "Eastman", var(--font-main);
+}
+
+.coaching-entry-back:hover {
+  background: #345940;
+}
+
+#coaching-entry button:focus-visible {
+  outline: 2px solid #ffdb91;
+  outline-offset: 3px;
+}
+
+#coaching-entry h2 {
+  margin: 0 0 .75rem;
+  color: #ffdb91;
+  font: 700 1.6rem/1.15 "Eastman", var(--font-main);
+}
+
+#coaching-tutorial ol {
+  padding-inline-start: 1.4rem;
+  line-height: 1.45;
+}
+
+#coaching-tutorial li + li {
+  margin-top: .45rem;
+}
+
+@media (min-aspect-ratio: 2/1) {
+  .coaching-entry-stage {
+    top: auto;
+    bottom: 0;
+    translate: -65% 0;
+  }
+}
+
+@media (max-width: 48rem) and (max-aspect-ratio: 1/1) {
+  #coaching-entry {
+    align-content: start;
+    padding: max(15rem, 55svh) 1.25rem 4rem;
+  }
+
+  .coaching-entry-art::after {
+    background: linear-gradient(to bottom, transparent 48svh, #102c24 56svh);
+  }
+
+  .coaching-entry-stage {
+    top: 0;
+    left: 50%;
+    width: max(100vw, 97.78svh);
+    translate: -71% 0;
+  }
+}
+
 #coaching-ui {
   position: fixed;
   inset: 0;
@@ -245,61 +456,116 @@
 -------------------------------------------------- */
 
 #coaching-muscle-dialog {
-  width: min(38rem, calc(100% - 1.5rem));
+  width: min(40rem, calc(100% - 1.5rem));
+  max-height: calc(100% - 1.5rem);
   box-sizing: border-box;
-  padding: clamp(0.75rem, 4vw, 2rem);
-  border: 0;
-  border-radius: clamp(1rem, 4vw, 2rem);
-  background: var(--menu-surface);
-  color: var(--text-dark);
-  text-align: center;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid #b19763;
+  border-radius: 1.45rem .55rem 1.45rem .55rem;
+  background: linear-gradient(142deg, #274738, #132d26);
+  color: #fff5dc;
+  box-shadow: 0 16px 42px #101c17b3;
 }
 
 #coaching-muscle-dialog::backdrop {
-  background: rgb(0 0 0 / 45%);
+  background: #101d16b3;
 }
 
 #coaching-muscle-title {
-  margin: 0 0 clamp(0.75rem, 3vw, 1.5rem);
-  font-size: clamp(1.25rem, 4vw, 2rem);
+  margin: 0 0 clamp(.85rem, 2.5vw, 1.4rem);
+  font: italic 700 clamp(1.6rem, 4vw, 2.6rem)/1 "Eastman", var(--font-main);
 }
 
-#coaching-muscle-dialog .choice-card {
+.coaching-muscle-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  align-content: center;
-  gap: 0.3rem;
-  border-radius: 50%;
-  padding-block: 0.25rem;
-  padding-inline: 0.5rem;
-  font-size: clamp(0.875rem, 3.1vw, 1.65rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(.55rem, 2vw, 1.1rem);
+}
+
+.coaching-muscle-card {
+  --muscle-ink: #234638;
+  --muscle-paper: #eef0d8;
+  --muscle-accent: #527451;
+  display: grid;
+  align-content: start;
+  gap: .32rem;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(.48rem, 1.65vw, .85rem);
+  border: 2px solid #e9dcac;
+  border-radius: 1.05rem .45rem 1.05rem .45rem;
+  background: var(--muscle-paper);
+  color: var(--muscle-ink);
+  box-shadow: 0 .24rem #101e18;
+  text-align: left;
+  font-family: "Eastman", var(--font-main);
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.coaching-muscle-card[data-muscle="ischio-jambiers"] {
+  --muscle-ink: #632f1e;
+  --muscle-paper: #faead1;
+  --muscle-accent: #a75932;
+}
+
+.coaching-muscle-card:is(:hover, :focus-visible) {
+  background: var(--muscle-paper);
+  border-color: var(--muscle-accent);
+  transform: translateY(-2px);
+  box-shadow: 0 .36rem #101e18;
+}
+
+.coaching-muscle-card:active {
+  transform: translateY(2px);
+  box-shadow: 0 .12rem #101e18;
+}
+
+.coaching-muscle-art {
+  justify-self: center;
+  width: min(100%, clamp(6rem, 32svh, 16rem));
+  aspect-ratio: 3 / 4;
+  margin-bottom: .3rem;
+  border-radius: .7rem .3rem .7rem .3rem;
+  background: url("../../assets/coaching/art/muscle-cards.jpg") 0 0 / 200% 100% no-repeat;
+}
+
+.coaching-muscle-card[data-muscle="ischio-jambiers"] .coaching-muscle-art {
+  background-position-x: 100%;
+}
+
+.coaching-muscle-label {
+  font-size: clamp(1rem, 2.8vw, 1.45rem);
+  font-weight: 800;
+  line-height: 1.1;
   overflow-wrap: anywhere;
 }
 
-.muscle-preview {
-  display: block;
-  width: 76%;
-  height: auto;
-  pointer-events: none;
+.coaching-muscle-location {
+  font: 500 .9rem/1.25 var(--font-main);
 }
 
-.muscle-preview[hidden] {
-  display: none;
+.coaching-muscle-location strong {
+  color: var(--muscle-ink);
+  font-weight: 750;
 }
 
 #coaching-muscle-cancel {
-  margin-top: clamp(0.75rem, 3vw, 1.5rem);
-  min-height: 44px;
-  padding: 8px 18px;
-  border: 1px solid currentColor;
-  background: transparent;
-  color: var(--text-dark);
-  font: 700 0.875rem/1 var(--font-main);
+  margin-top: 1.15rem;
 }
 
-#coaching-muscle-cancel:hover {
-  background: var(--menu-bg);
+#coaching-muscle-dialog button:focus-visible {
+  outline: 2px solid #ffdb91;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coaching-muscle-card {
+    transition: none;
+  }
+
+  .coaching-muscle-card:is(:hover, :focus-visible, :active) {
+    transform: none;
+  }
 }
 
 #coaching-muscle {
