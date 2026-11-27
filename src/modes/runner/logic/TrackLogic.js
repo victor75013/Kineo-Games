@@ -9,6 +9,8 @@ import { createTrackSegments } from '../entities/TrackMesh.js';
 import { createRunnerFires } from '../entities/RunnerFires.js';
 import { createNightWolf } from '../entities/RunnerScenery.js';
 import { createPuddleSplashes } from '../entities/PuddleSplashes.js';
+import { createRainToads } from '../entities/RainToads.js';
+import { createNightOwl } from '../entities/NightOwl.js';
 
 export function createTrackLogic(scene) {
   const { segments, setSnow, setRain, waterGaps, waterGapHalfLength, bridgeHalfWidth, updateRiver } = createTrackSegments();
@@ -19,7 +21,15 @@ export function createTrackLogic(scene) {
   const fires = createRunnerFires(scene, segments, RUNNER_CONFIG.trackWidth / 2, waterGaps);
   const wolf = createNightWolf(RUNNER_CONFIG.trackWidth / 2);
   const splashes = createPuddleSplashes(scene);
+  const toads = createRainToads(segments, gapSegments, RUNNER_CONFIG.trackWidth / 2);
   const towerLanterns = segments.flatMap(segment => segment.userData.nightLantern ? [segment.userData.nightLantern] : []);
+  const owls = [];
+  for (const [index, segment] of segments.entries()) {
+    if (index % 7 !== 2 || gapSegments.has(segment)) continue;
+    const owl = createNightOwl(index % 2 ? -1 : 1, RUNNER_CONFIG.trackWidth / 2);
+    segment.add(owl);
+    owls.push(owl);
+  }
   scene.add(wolf.group);
   const animatedScenery = segments.flatMap(segment =>
     segment.children.filter(child => child.userData.updateScenery).map(child => ({
@@ -53,6 +63,8 @@ export function createTrackLogic(scene) {
     setRain(enabled) {
       raining = enabled;
       setRain(enabled);
+      toads.setVisible(enabled);
+      if (enabled) toads.update(sceneryTime, reducedMotion?.matches);
       if (!enabled) splashes.reset();
     },
     setSunny(enabled) {
@@ -69,6 +81,7 @@ export function createTrackLogic(scene) {
         segment.userData.kangaroo?.reset();
       });
       waterGaps.forEach(chooseBridge);
+      if (raining) toads.update(sceneryTime, reducedMotion?.matches);
       wolf.reset();
       splashCooldown = 0;
       splashes.reset();
@@ -156,6 +169,7 @@ export function createTrackLogic(scene) {
     setNight(enabled) {
       fires.setEnabled(enabled);
       for (const lantern of towerLanterns) lantern.visible = enabled;
+      for (const owl of owls) owl.visible = enabled;
       wolf.setEnabled(enabled);
     },
     updateFires: fires.update,
@@ -189,6 +203,7 @@ export function createTrackLogic(scene) {
           if (child.visible && segment.position.z > -100) update(sceneryTime);
         }
       }
+      if (raining) toads.update(sceneryTime, reducedMotion?.matches);
       for (const segment of kangaroos) {
         segment.userData.kangaroo.update(sceneryTime, segment.position.z, reducedMotion?.matches);
       }
