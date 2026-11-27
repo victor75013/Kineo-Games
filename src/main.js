@@ -10,6 +10,7 @@ import { createRenderer } from './core/renderer.js';
 import { startEngineLoop } from './core/loop.js';
 import { createPauseScreen } from './ui/screens/PauseScreen.js';
 import { createHomeScreen } from './ui/screens/HomeScreen.js';
+import { setupMenuNavigation } from './ui/screens/MenuNavigation.js';
 import { setupFullscreenButton } from './ui/screens/FullscreenButton.js';
 import { createRunnerMode } from './modes/runner/bootstrap.js';
 import { createRunnerWardrobe } from './modes/runner/ui/RunnerWardrobe.js';
@@ -20,6 +21,7 @@ const { scene, camera, renderer, adjustRenderScale, updateShadowCadence } = crea
 
 // Initialisation des boutons globaux et écrans
 setupFullscreenButton();
+setupMenuNavigation();
 const homeScreen = createHomeScreen();
 
 const pauseScreen = createPauseScreen();
