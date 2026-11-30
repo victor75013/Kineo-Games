@@ -1,3 +1,3 @@
 export function calculateRunnerScore(distance, gold) {
-  return Math.floor(distance) + gold * 10;
+  return Math.floor(distance) + gold * 50;
 }
