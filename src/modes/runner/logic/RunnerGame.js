@@ -44,6 +44,7 @@ export function createRunnerGame({
   const pauseButton = document.getElementById('pause-btn');
   const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const groundHeightAt = x => platforms.getGroundHeight(0, x);
+  const deckCenterAt = x => platforms.getDeckCenter(0, x);
   const canSpawnInLane = x => !platforms.blocksObstacleAt(RUNNER_CONFIG.spawnZ, x);
 
   function start() {
@@ -111,11 +112,11 @@ export function createRunnerGame({
     showCrash();
   }
 
-  function beginPlatformStumble({ contactX, direction }) {
+  function beginPlatformStumble({ direction, returnLane }) {
     const { x, y, z } = player.object.position;
-    const deckX = platforms.getDeckCenter(z, contactX);
-    const deckY = platforms.getGroundHeight(z, deckX);
-    crash = { elapsed: 0, x, y, z, deckX, deckY, direction };
+    const safeX = RUNNER_CONFIG.lanes[returnLane];
+    const safeY = platforms.getGroundHeight(z, safeX);
+    crash = { elapsed: 0, x, y, z, safeX, safeY, direction, returnLane };
     showCrash();
   }
 
@@ -157,22 +158,21 @@ export function createRunnerGame({
     }
     const platformStumble = !crash.obstacle;
     const duration = platformStumble ? 0.32 : 0.8;
-    const progress = platformStumble && reducedMotion?.matches ? 1 : Math.min(crash.elapsed / duration, 1);
+    const progress = Math.min(crash.elapsed / duration, 1);
     const frame = progress < 0.17 ? 0 : progress < 0.4 ? 1 : progress < 0.7 ? 2 : 3;
     const { obstacle, x, y, z, side, obstacleZ, playerHalfDepth } = crash;
     if (platformStumble) {
-      const { deckX, deckY, direction } = crash;
-      const lift = easePhase(progress, 0, 0.58);
-      const cross = easePhase(progress, 0.3, 1);
+      const { safeX, safeY, direction, returnLane } = crash;
+      const recoil = reducedMotion?.matches ? 1 : easePhase(progress, 0, 0.8);
       const tilt = easePhase(progress, 0, 0.26) * (1 - easePhase(progress, 0.26, 1));
-      player.showPlatformStumble(frame, direction, -direction * 0.18 * tilt);
+      if (!reducedMotion?.matches) player.showPlatformStumble(frame, -direction, -direction * 0.18 * tilt);
       player.object.position.set(
-        x + (deckX - x) * cross,
-        y + (deckY - y) * lift,
+        x + (safeX - x) * recoil,
+        y + (safeY - y) * recoil,
         z
       );
       if (progress === 1) {
-        player.recoverFromPlatformStumble(deckY);
+        player.recoverFromPlatformStumble(safeY, returnLane);
         crash = null;
         state = 'playing';
         pauseButton.style.display = 'block';
@@ -297,7 +297,7 @@ export function createRunnerGame({
 
       track.update(dz, dt);
       platforms.update(dz, obstacles.getActive(), track.hasWaterBetween);
-      const platformImpact = player.update(dt, groundHeightAt);
+      const platformImpact = player.update(dt, groundHeightAt, deckCenterAt);
       if (platformImpact) {
         beginPlatformStumble(platformImpact);
         return;

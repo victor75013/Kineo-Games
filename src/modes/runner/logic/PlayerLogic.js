@@ -17,6 +17,7 @@ export function createPlayerLogic(scene) {
   let vy = 0;
   let jumpY = 0;
   let grounded = true;
+  let jumping = false;
   let slideT = 0;
   let queuedSlide = false;
   let time = 0;
@@ -48,10 +49,12 @@ export function createPlayerLogic(scene) {
       setFrame(frame, 'jump');
     },
 
-    recoverFromPlatformStumble(groundY) {
+    recoverFromPlatformStumble(groundY, returnLane) {
+      lane = returnLane;
       jumpY = groundY;
       vy = 0;
       grounded = true;
+      jumping = false;
       slideT = 0;
       queuedSlide = false;
       rig.scale.y = 1;
@@ -67,6 +70,7 @@ export function createPlayerLogic(scene) {
       vy = 0;
       jumpY = 0;
       grounded = true;
+      jumping = false;
       slideT = 0;
       queuedSlide = false;
       time = 0;
@@ -87,6 +91,7 @@ export function createPlayerLogic(scene) {
     jump() {
       if (grounded) {
         grounded = false;
+        jumping = true;
         vy = RUNNER_CONFIG.jumpVelocity;
         slideT = 0;
       }
@@ -101,7 +106,7 @@ export function createPlayerLogic(scene) {
       }
     },
 
-    update(dt, groundHeightAt = () => 0) {
+    update(dt, groundHeightAt, deckCenterAt) {
       time += dt;
       const currentX = player.position.x;
       const lateralOffset = RUNNER_CONFIG.lanes[lane] - currentX;
@@ -109,10 +114,16 @@ export function createPlayerLogic(scene) {
       const currentGround = groundHeightAt(currentX);
       const targetGround = groundHeightAt(nextX);
       const midpointX = (currentX + nextX) / 2;
-      const midpointGround = groundHeightAt(midpointX);
-      const crossingHeight = Math.max(targetGround, midpointGround);
-      if (crossingHeight > currentGround + 0.045 && jumpY + 0.045 < crossingHeight) {
-        return { contactX: midpointGround > targetGround ? midpointX : nextX, direction: Math.sign(lateralOffset) };
+      const currentDeck = deckCenterAt(currentX);
+      const nextDeck = deckCenterAt(midpointX) ?? deckCenterAt(nextX);
+      if (nextDeck !== undefined && nextDeck !== currentDeck) {
+        const crossingHeight = Math.max(targetGround, groundHeightAt(midpointX));
+        const nextJumpY = jumpY + (vy - RUNNER_CONFIG.gravity * dt) * dt;
+        if (!jumping || Math.min(jumpY, nextJumpY) + 0.045 < crossingHeight) {
+          const direction = Math.sign(lateralOffset);
+          const returnLane = RUNNER_CONFIG.lanes.indexOf(nextDeck) - direction;
+          return { direction, returnLane };
+        }
       }
       player.position.x = nextX;
       const groundY = targetGround;
@@ -127,6 +138,7 @@ export function createPlayerLogic(scene) {
           jumpY = groundY;
           vy = 0;
           grounded = true;
+          jumping = false;
           if (queuedSlide) {
             slideT = RUNNER_CONFIG.slideTime;
             queuedSlide = false;

@@ -225,27 +225,15 @@
     <div class="coaching-entry-content">
       <h1 id="coaching-entry-title">Camp d’entraînement</h1>
       <div id="coaching-entry-choices" class="coaching-entry-actions">
-        <button id="coaching-entry-tutorial" class="home-action" type="button">Tutoriel</button>
         <button id="coaching-entry-workout" class="home-action" type="button">Rééducation musculaire</button>
+        <button id="coaching-entry-free" class="home-action" type="button">Choix libre</button>
         <button id="coaching-entry-home" class="coaching-entry-back" type="button">Retour à l’accueil</button>
       </div>
-      <section id="coaching-tutorial" aria-labelledby="coaching-tutorial-title" hidden>
-        <h2 id="coaching-tutorial-title" tabindex="-1">Tutoriel</h2>
-        <ol>
-          <li>Choisis le muscle que tu veux travailler.</li>
-          <li>À « Contracte ! », maintiens la barre d’espace ou reste appuyé sur l’écran pour remplir la jauge.</li>
-          <li>À « Relâche ! », relâche pour valider la répétition.</li>
-        </ol>
-        <div class="coaching-entry-actions">
-          <button id="coaching-tutorial-start" class="home-action" type="button">Choisir un muscle</button>
-          <button id="coaching-tutorial-back" class="coaching-entry-back" type="button">Retour au choix du mode</button>
-        </div>
-      </section>
     </div>
   </section>
-  <dialog id="coaching-muscle-dialog" aria-labelledby="coaching-muscle-title">
-    <h2 id="coaching-muscle-title">Choisis ton muscle</h2>
-    <div class="coaching-muscle-grid">
+  <dialog id="coaching-muscle-dialog" class="coaching-rehab-dialog" aria-labelledby="coaching-muscle-title">
+    <h2 id="coaching-muscle-title" tabindex="-1">Choisis ton muscle</h2>
+    <div id="coaching-muscle-options" class="coaching-muscle-grid">
       <button class="coaching-muscle-card" type="button" data-muscle="quadriceps" aria-labelledby="coaching-quadriceps-label" aria-describedby="coaching-quadriceps-location">
         <span class="coaching-muscle-art" aria-hidden="true"></span>
         <span class="coaching-muscle-label" id="coaching-quadriceps-label">Quadriceps</span>
@@ -258,6 +246,28 @@
       </button>
     </div>
     <button id="coaching-muscle-cancel" class="coaching-entry-back" type="button">Retour</button>
+  </dialog>
+  <dialog id="coaching-phase-dialog" class="coaching-rehab-dialog" aria-labelledby="coaching-phase-title">
+    <header class="coaching-rehab-header">
+      <button id="coaching-phase-back" class="coaching-entry-back" type="button">Retour</button>
+      <span id="coaching-phase-muscle"></span>
+    </header>
+    <h2 id="coaching-phase-title" tabindex="-1">Où en es-tu dans ta rééducation ?</h2>
+    <p class="coaching-phase-note">Choisis la phase validée avec ton professionnel de santé. Les durées sont des repères.</p>
+    <div id="coaching-phase-options" class="coaching-phase-options"></div>
+  </dialog>
+  <dialog id="coaching-exercises-dialog" class="coaching-rehab-dialog" aria-labelledby="coaching-exercises-title">
+    <header class="coaching-rehab-header">
+      <button id="coaching-exercises-back" class="coaching-entry-back" type="button">Retour</button>
+      <p id="coaching-exercises-context"></p>
+    </header>
+    <h2 id="coaching-exercises-title" tabindex="-1"></h2>
+    <ul id="coaching-exercises-list"></ul>
+    <p id="coaching-exercises-goal" class="coaching-exercises-goal"><strong>Objectif</strong><br><span id="coaching-exercises-objective"></span></p>
+    <div id="coaching-exercise-actions">
+      <p id="coaching-exercise-status" role="status" hidden></p>
+      <button id="coaching-isometric-start" class="home-action" type="button" hidden>Démarrer la contraction isométrique</button>
+    </div>
   </dialog>
   <div id="coaching-ui" aria-live="polite">
     <p id="coaching-muscle"></p>

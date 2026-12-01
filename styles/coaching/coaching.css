@@ -198,15 +198,6 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
   font: 700 1.6rem/1.15 "Eastman", var(--font-main);
 }
 
-#coaching-tutorial ol {
-  padding-inline-start: 1.4rem;
-  line-height: 1.45;
-}
-
-#coaching-tutorial li + li {
-  margin-top: .45rem;
-}
-
 @media (min-aspect-ratio: 2/1) {
   .coaching-entry-stage {
     top: auto;
@@ -455,7 +446,7 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
    Bouton retour
 -------------------------------------------------- */
 
-#coaching-muscle-dialog {
+.coaching-rehab-dialog {
   width: min(40rem, calc(100% - 1.5rem));
   max-height: calc(100% - 1.5rem);
   box-sizing: border-box;
@@ -467,11 +458,11 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
   box-shadow: 0 16px 42px #101c17b3;
 }
 
-#coaching-muscle-dialog::backdrop {
+.coaching-rehab-dialog::backdrop {
   background: #101d16b3;
 }
 
-#coaching-muscle-title {
+.coaching-rehab-dialog h2 {
   margin: 0 0 clamp(.85rem, 2.5vw, 1.4rem);
   font: italic 700 clamp(1.6rem, 4vw, 2.6rem)/1 "Eastman", var(--font-main);
 }
@@ -480,6 +471,148 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(.55rem, 2vw, 1.1rem);
+}
+
+.coaching-rehab-dialog [hidden] {
+  display: none;
+}
+
+.coaching-phase-options {
+  display: grid;
+  gap: .5rem;
+}
+
+.coaching-rehab-header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin: 0 0 .8rem;
+  padding: .25rem 0 .45rem;
+  background: #224035;
+  color: #ffdb91;
+  font: 650 .875rem/1.25 var(--font-main);
+}
+
+.coaching-rehab-header p {
+  margin: 0;
+  text-align: right;
+}
+
+.coaching-phase-note {
+  margin: 0 0 .9rem;
+  font: 500 .9rem/1.35 var(--font-main);
+}
+
+.coaching-phase-option {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .65rem;
+  min-height: 48px;
+  margin: 0;
+  padding: .42rem .65rem;
+  border: 1px solid #f4e4bd;
+  border-radius: .8rem .35rem .8rem .35rem;
+  background: #f4e4bd;
+  color: #273a29;
+  text-align: left;
+  font: 700 1rem/1.15 "Eastman", var(--font-main);
+}
+
+.coaching-phase-option:is(:hover, :focus-visible) {
+  background: #345940;
+  color: #fff5dc;
+}
+
+.coaching-phase-number {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  aspect-ratio: 1;
+  border-radius: .55rem .25rem;
+  background: #345940;
+  color: #fff5dc;
+  font: 750 1rem/1 var(--font-main);
+}
+
+.coaching-phase-option small {
+  font: 650 .82rem/1.2 var(--font-main);
+  text-align: right;
+}
+
+@media (max-width: 31rem) {
+  .coaching-phase-option {
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: .16rem .6rem;
+  }
+
+  .coaching-phase-number { grid-row: span 2; }
+  .coaching-phase-option small { text-align: left; }
+}
+
+#coaching-exercises-dialog {
+  line-height: 1.45;
+}
+
+#coaching-exercises-context {
+  color: #ffdb91;
+}
+
+#coaching-exercises-list {
+  margin-block: .7rem;
+  padding-inline-start: 1.35rem;
+}
+
+#coaching-exercises-list li + li {
+  margin-top: .25rem;
+}
+
+#coaching-exercises-list.coaching-free-exercises {
+  padding: 0;
+  list-style: none;
+}
+
+.coaching-free-exercise {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: .45rem .7rem;
+  border: 1px solid #e5cf99;
+  border-radius: .7rem .25rem;
+  background: #f4e4bd;
+  color: #273a29;
+  text-align: left;
+  font: 650 .95rem/1.25 var(--font-main);
+}
+
+.coaching-free-exercise:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  background: #345940;
+  color: #fff5dc;
+}
+
+#coaching-exercise-status {
+  margin: .35rem 0 .5rem;
+  color: #ffdb91;
+}
+
+.coaching-free-exercises #coaching-isometric-start {
+  margin-block: .35rem .5rem;
+}
+
+.coaching-exercises-goal {
+  padding: .55rem .75rem;
+  border-inline-start: 3px solid #c38b52;
+  background: #2d4c3d;
+}
+
+#coaching-isometric-start {
+  --action-color: #345940;
+  min-height: 46px;
+  font-size: 1rem;
 }
 
 .coaching-muscle-card {
@@ -553,7 +686,7 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
   margin-top: 1.15rem;
 }
 
-#coaching-muscle-dialog button:focus-visible {
+.coaching-rehab-dialog button:focus-visible {
   outline: 2px solid #ffdb91;
   outline-offset: 3px;
 }

@@ -11,6 +11,7 @@ import { setupCoachingCamera } from './camera/camera.js';
 import { createCoachingLogic } from './logic/CoachingLogic.js';
 import { createCoachingScreen } from './ui/CoachingScreen.js';
 import { createCoachingCompleteScreen } from './ui/CoachingCompleteScreen.js';
+import { createRehabSelection } from './ui/RehabSelection.js';
 import { registerCoachingInput } from './input/CoachingInput.js';
 import { getRunnerCharacter, RUNNER_CHARACTERS, saveRunnerCharacter } from '../runner/theme/wardrobe.js';
 
@@ -19,18 +20,13 @@ export function createCoachingMode({ scene, camera, pauseScreen, onHome }) {
   const coachingScreen = createCoachingScreen();
   const completeScreen = createCoachingCompleteScreen();
   const entry = document.getElementById('coaching-entry');
-  const choices = document.getElementById('coaching-entry-choices');
-  const tutorial = document.getElementById('coaching-tutorial');
   const avatar = document.getElementById('coaching-entry-avatar');
   const avatarPicker = document.getElementById('coaching-avatar-picker');
   const avatarName = document.getElementById('coaching-avatar-name');
-  const tutorialButton = document.getElementById('coaching-entry-tutorial');
   const workoutButton = document.getElementById('coaching-entry-workout');
-  const muscleDialog = document.getElementById('coaching-muscle-dialog');
-  const muscleButtons = muscleDialog.querySelectorAll('[data-muscle]');
+  const freeButton = document.getElementById('coaching-entry-free');
   const pauseButton = document.getElementById('pause-btn');
   let paused = false;
-  let musclePickerTrigger;
 
   const coachingLogic = createCoachingLogic({
     scene,
@@ -48,41 +44,13 @@ export function createCoachingMode({ scene, camera, pauseScreen, onHome }) {
   };
   const releaseInput = registerCoachingInput(coachingLogic, canInteract, syncPauseButton);
 
-  for (const button of muscleButtons) {
-    button.addEventListener('click', () => {
-      entry.hidden = true;
-      muscleDialog.close();
-      activate();
-      coachingLogic.start(button.querySelector('.coaching-muscle-label').textContent);
-      syncPauseButton();
-      if (document.hidden || !document.hasFocus()) pause();
-    });
-  }
-
-  function closeMusclePicker() {
-    muscleDialog.close();
-    musclePickerTrigger.focus();
-  }
-
-  document.getElementById('coaching-muscle-cancel').addEventListener('click', closeMusclePicker);
-  muscleDialog.addEventListener('cancel', event => {
-    event.preventDefault();
-    closeMusclePicker();
+  const rehabSelection = createRehabSelection(muscle => {
+    entry.hidden = true;
+    activate();
+    coachingLogic.start(muscle);
+    syncPauseButton();
+    if (document.hidden || !document.hasFocus()) pause();
   });
-
-  tutorialButton.addEventListener('click', () => {
-    choices.hidden = true;
-    avatarPicker.hidden = true;
-    tutorial.hidden = false;
-    document.getElementById('coaching-tutorial-title').focus();
-  });
-
-  function showChoices(focusTarget) {
-    tutorial.hidden = true;
-    avatarPicker.hidden = false;
-    choices.hidden = false;
-    focusTarget.focus();
-  }
 
   function updateAvatar() {
     const index = getRunnerCharacter();
@@ -104,14 +72,12 @@ export function createCoachingMode({ scene, camera, pauseScreen, onHome }) {
     cycleAvatar(event.key === 'ArrowLeft' ? -1 : 1);
   });
   document.getElementById('coaching-entry-home').addEventListener('click', onHome);
-  document.getElementById('coaching-tutorial-back').addEventListener('click', () => showChoices(tutorialButton));
-  workoutButton.addEventListener('click', openMusclePicker);
-  document.getElementById('coaching-tutorial-start').addEventListener('click', openMusclePicker);
+  workoutButton.addEventListener('click', () => rehabSelection.show(workoutButton));
+  freeButton.addEventListener('click', () => rehabSelection.show(freeButton, { freeChoice: true }));
   entry.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.repeat) return;
     event.preventDefault();
-    if (!tutorial.hidden) showChoices(tutorialButton);
-    else onHome();
+    onHome();
   });
 
   function activate() {
@@ -124,17 +90,12 @@ export function createCoachingMode({ scene, camera, pauseScreen, onHome }) {
   function start() {
     updateAvatar();
     entry.hidden = false;
-    showChoices(tutorialButton);
-  }
-
-  function openMusclePicker(event) {
-    musclePickerTrigger = event.currentTarget;
-    muscleDialog.showModal();
+    workoutButton.focus();
   }
 
   function stop() {
     entry.hidden = true;
-    if (muscleDialog.open) muscleDialog.close();
+    rehabSelection.hide();
     coachingLights.disable();
     coachingLogic.stop();
     releaseInput();
