@@ -1,17 +1,35 @@
+const eastLancashire = 'East Lancashire Hospitals NHS Trust';
+const bath = 'Royal United Hospitals Bath NHS';
+
+function vimeo(name, illustration, id, settings = {}) {
+  return {
+    name, illustration,
+    source: eastLancashire,
+    watch: `https://vimeo.com/${id}`,
+    ...settings
+  };
+}
+
+function youtube(name, illustration, id, source, settings = {}) {
+  return {
+    name, illustration, source,
+    watch: `https://www.youtube.com/watch?v=${id}`,
+    ...settings
+  };
+}
+
 export const REHAB_PHASES = [
   {
     title: 'Activation musculaire',
     duration: '0 à 2 semaines',
     objective: 'Réveil musculaire, limitation de l’atrophie et récupération de la mobilité articulaire.',
-    isometricSession: true,
     quadriceps: [
-      'Contraction isométrique du quadriceps.',
-      'Écrasement d’une serviette sous le genou.',
-      'Élévation de la jambe tendue, sans déficit d’extension active.'
+      vimeo('Contraction isométrique du quadriceps', 'quadriceps', '116348089', { isometric: true }),
+      vimeo('Élévation de la jambe tendue, sans déficit d’extension active', 'straightLeg', '116348535')
     ],
     'ischio-jambiers': [
-      'Contraction isométrique légère, si autorisée.',
-      'Pression légère du talon contre le sol.'
+      youtube('Contraction isométrique légère, si autorisée', 'hamstringIso', '845Ijqk0gjA', 'South Tees Hospitals NHS', { isometric: true }),
+      youtube('Pression légère du talon contre le sol', 'heelPress', 'sEnNHyp9qNI', 'Roar Physiotherapy')
     ]
   },
   {
@@ -19,14 +37,12 @@ export const REHAB_PHASES = [
     duration: '2 à 6 semaines',
     objective: 'Récupération du contrôle musculaire et de la mobilité active.',
     quadriceps: [
-      'Extension du genou en position assise, avec amplitude adaptée.',
-      'Mini-squats.',
-      'Transfert du poids du corps sur la jambe opérée.'
+      vimeo('Extension du genou en position assise, avec amplitude adaptée', 'kneeExtension', '116348536'),
+      youtube('Mini-squats', 'miniSquat', 'wHjtPXfcklU', 'Brigham and Women’s Hospital')
     ],
     'ischio-jambiers': [
-      'Flexion du genou debout sans résistance.',
-      'Pont fessier bilatéral.',
-      'Flexion du genou en position allongée.'
+      vimeo('Flexion du genou debout sans résistance', 'standingCurl', '116355132'),
+      vimeo('Pont fessier bilatéral', 'bridge', '116348540')
     ]
   },
   {
@@ -34,18 +50,12 @@ export const REHAB_PHASES = [
     duration: '6 à 12 semaines',
     objective: 'Récupération de la force, de l’endurance musculaire et de la stabilité du genou.',
     quadriceps: [
-      'Step-up (montée sur une marche).',
-      'Step-down (descente d’une marche).',
-      'Squats.',
-      'Presse à cuisses.',
-      'Leg extension avec résistance progressive.',
-      'Fentes avant.'
+      youtube('Step-up (montée sur une marche)', 'stepUp', 'oEqanebIQKs', bath),
+      vimeo('Squats', 'squat', '116355135')
     ],
     'ischio-jambiers': [
-      'Leg curl avec élastique.',
-      'Leg curl sur machine.',
-      'Pont fessier unilatéral.',
-      'Soulevé de terre roumain léger.'
+      youtube('Leg curl avec élastique', 'bandCurl', '_e6giiufQHk', 'Hawkes Physiotherapy'),
+      vimeo('Soulevé de terre roumain léger', 'deadlift', '116355134')
     ]
   },
   {
@@ -53,18 +63,12 @@ export const REHAB_PHASES = [
     duration: '3 à 6 mois',
     objective: 'Développement de la force, du contrôle excentrique et de la symétrie musculaire.',
     quadriceps: [
-      'Squat unilatéral.',
-      'Fentes multidirectionnelles.',
-      'Squat bulgare.',
-      'Step-down avec contrôle excentrique.',
-      'Presse à cuisses unilatérale.'
+      vimeo('Squat unilatéral', 'singleSquat', '116355137'),
+      youtube('Step-down avec contrôle excentrique', 'stepDown', 'gDE83dy8mNA', 'BSR Physical Therapy')
     ],
     'ischio-jambiers': [
-      'Nordic Hamstring Curl.',
-      'Leg curl sur Swiss Ball.',
-      'Soulevé de terre roumain unilatéral.',
-      'Leg curl excentrique.',
-      'Pont fessier unilatéral avec résistance.'
+      youtube('Soulevé de terre roumain unilatéral', 'singleDeadlift', '7RWkEhJ4VlQ', bath),
+      youtube('Leg curl excentrique', 'eccentricCurl', '3yE1dRsl4IU', 'Cornell Health')
     ]
   },
   {
@@ -72,14 +76,8 @@ export const REHAB_PHASES = [
     duration: '6 à 12 mois ou plus',
     objective: 'Récupération de l’explosivité, de la proprioception, de la coordination et de la stabilité dynamique.',
     both: [
-      'Sauts verticaux.',
-      'Sauts horizontaux.',
-      'Sauts unipodaux.',
-      'Réceptions de sauts.',
-      'Accélérations et décélérations.',
-      'Changements de direction.',
-      'Course avec obstacles.',
-      'Exercices d’équilibre dynamique.'
+      youtube('Réceptions de sauts', 'landing', 'DUPtaxTfHbw', bath),
+      youtube('Changements de direction', 'direction', '-U3pL1UPnZQ', 'Massachusetts General Hospital')
     ]
   }
 ];

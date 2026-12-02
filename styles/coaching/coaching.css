@@ -447,10 +447,11 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
 -------------------------------------------------- */
 
 .coaching-rehab-dialog {
+  --rehab-padding: clamp(1rem, 3vw, 2rem);
   width: min(40rem, calc(100% - 1.5rem));
   max-height: calc(100% - 1.5rem);
   box-sizing: border-box;
-  padding: clamp(1rem, 3vw, 2rem);
+  padding: var(--rehab-padding);
   border: 1px solid #b19763;
   border-radius: 1.45rem .55rem 1.45rem .55rem;
   background: linear-gradient(142deg, #274738, #132d26);
@@ -460,6 +461,23 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
 
 .coaching-rehab-dialog::backdrop {
   background: #101d16b3;
+}
+
+.coaching-rehab-dialog--split {
+  padding: 0;
+  overflow: hidden;
+}
+
+.coaching-rehab-dialog--split[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.coaching-rehab-content {
+  min-height: 0;
+  padding: var(--rehab-padding);
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .coaching-rehab-dialog h2 {
@@ -483,15 +501,12 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
 }
 
 .coaching-rehab-header {
-  position: sticky;
-  z-index: 1;
-  top: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: .75rem;
-  margin: 0 0 .8rem;
-  padding: .25rem 0 .45rem;
+  padding: .55rem var(--rehab-padding);
+  border-bottom: 1px solid #6f8b70;
   background: #224035;
   color: #ffdb91;
   font: 650 .875rem/1.25 var(--font-main);
@@ -563,20 +578,78 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
 }
 
 #coaching-exercises-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+  gap: .75rem;
   margin-block: .7rem;
-  padding-inline-start: 1.35rem;
-}
-
-#coaching-exercises-list li + li {
-  margin-top: .25rem;
-}
-
-#coaching-exercises-list.coaching-free-exercises {
   padding: 0;
   list-style: none;
 }
 
-.coaching-free-exercise {
+#coaching-exercises-list > li {
+  display: grid;
+  gap: .55rem;
+  padding: .8rem;
+  border: 1px solid #6f8b70;
+  border-radius: .85rem .35rem;
+  background: #29473b;
+}
+
+#coaching-exercises-list h3 {
+  margin: 0;
+  font: 700 1rem/1.3 var(--font-main);
+}
+
+.coaching-exercise-illustration {
+  display: grid;
+  gap: .2rem;
+  margin: 0;
+  padding: .3rem;
+  border-radius: .4rem;
+  background: #f9f8f2;
+  color: #354351;
+  text-align: center;
+  font: 650 .8rem/1.2 var(--font-main);
+}
+
+.coaching-exercise-illustration canvas {
+  width: 100%;
+  height: auto;
+  max-height: 15rem;
+  object-fit: contain;
+}
+
+.coaching-exercise-stance {
+  justify-self: center;
+  padding: .2rem .55rem;
+  border-radius: .55rem;
+  background: #dce8df;
+  color: #233b30;
+}
+
+.coaching-exercise-illustration figcaption {
+  min-height: 2.4em;
+  margin: .25rem .25rem 0;
+}
+
+.coaching-demo-play {
+  justify-self: center;
+  min-height: 36px;
+  margin: 0;
+  padding: .3rem .6rem;
+  border: 1px solid #718a81;
+  background: #e4eee7;
+  color: #233b30;
+  font: inherit;
+}
+
+.coaching-demo-play:is(:hover, :focus-visible) {
+  background: #345940;
+  color: #fff5dc;
+}
+
+.coaching-exercise-preview {
   width: 100%;
   min-height: 44px;
   margin: 0;
@@ -589,7 +662,7 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
   font: 650 .95rem/1.25 var(--font-main);
 }
 
-.coaching-free-exercise:is(:hover, :focus-visible, [aria-pressed="true"]) {
+.coaching-exercise-preview:is(:hover, :focus-visible, [aria-pressed="true"]) {
   background: #345940;
   color: #fff5dc;
 }
@@ -599,7 +672,7 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
   color: #ffdb91;
 }
 
-.coaching-free-exercises #coaching-isometric-start {
+#coaching-exercises-list #coaching-isometric-start {
   margin-block: .35rem .5rem;
 }
 
