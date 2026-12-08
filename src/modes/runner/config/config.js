@@ -22,11 +22,15 @@ export const RUNNER_CONFIG = {
   segmentCount: 14,
   trackWidth: 8,
   trackHeight: 0.4,
+  tunnelChance: 0.15,
+  tunnelEntranceWidth: 2.15,
+  tunnelRevealTime: 0.45,
 
   // Obstacles
   spawnDistanceMin: 14,
   spawnDistanceMax: 22,
   spawnZ: -110,
+  tunnelSpawnZ: -62,
   initialSpawnTimer: 20,
   despawnZ: 10,
   doubleSpawnChance: 0.4,

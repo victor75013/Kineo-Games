@@ -9,14 +9,15 @@ import { createObstacleMaterials, buildObstacleMesh } from '../entities/Obstacle
 
 export function createObstacleLogic(scene) {
   const obstacles = [];
-  const materials = createObstacleMaterials();
+  const surfaceMaterials = createObstacleMaterials();
+  let tunnelMaterials;
   const nextVariant = { low: 0, high: 0, block: 0 };
 
-  function makeObstacle(type, laneIdx) {
-    const variant = nextVariant[type];
+  function makeObstacle(type, laneIdx, materials, z) {
+    const variant = nextVariant[type] % materials[type].length;
     const { mesh, hitbox } = buildObstacleMesh(type, materials, variant);
     nextVariant[type] = (variant + 1) % materials[type].length;
-    mesh.position.set(RUNNER_CONFIG.lanes[laneIdx], 0, RUNNER_CONFIG.spawnZ);
+    mesh.position.set(RUNNER_CONFIG.lanes[laneIdx], 0, z);
     scene.add(mesh);
     obstacles.push({ type, mesh, ...hitbox });
   }
@@ -31,13 +32,15 @@ export function createObstacleLogic(scene) {
       obstacles.length = 0;
     },
 
-    spawnRow(canSpawnInLane = () => true) {
+    spawnRow(canSpawnInLane = () => true, underwater = false) {
       const types = ['low', 'high', 'block'];
+      const materials = underwater ? (tunnelMaterials ??= createObstacleMaterials(true)) : surfaceMaterials;
+      const z = underwater ? RUNNER_CONFIG.tunnelSpawnZ : RUNNER_CONFIG.spawnZ;
       const lanes = RUNNER_CONFIG.lanes.map((_, index) => index)
         .filter(index => canSpawnInLane(RUNNER_CONFIG.lanes[index])).sort(() => Math.random() - 0.5);
       const count = Math.min(lanes.length, Math.random() < RUNNER_CONFIG.doubleSpawnChance ? 2 : 1);
       for (let i = 0; i < count; i++) {
-        makeObstacle(types[Math.floor(Math.random() * types.length)], lanes[i]);
+        makeObstacle(types[Math.floor(Math.random() * types.length)], lanes[i], materials, z);
       }
     },
 

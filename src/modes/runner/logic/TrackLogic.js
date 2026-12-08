@@ -11,6 +11,7 @@ import { createNightWolf } from '../entities/RunnerScenery.js';
 import { createPuddleSplashes } from '../entities/PuddleSplashes.js';
 import { createRainToads } from '../entities/RainToads.js';
 import { createNightOwl } from '../entities/NightOwl.js';
+import { createRunnerTunnel, createTunnelEntrance } from '../entities/RunnerTunnel.js';
 
 export function createTrackLogic(scene) {
   const { segments, setSnow, setRain, waterGaps, waterGapHalfLength, bridgeHalfWidth, updateRiver } = createTrackSegments();
@@ -42,13 +43,28 @@ export function createTrackLogic(scene) {
   let sceneryTime = 0;
   let raining = false;
   let splashCooldown = 0;
+  let tunnel;
+  let underwater = false;
   segments.forEach(seg => {
     seg.visible = false;
     scene.add(seg);
   });
 
-  function chooseBridge(gap) {
-    const bridge = gap.userData.bridge;
+  function chooseCrossing(gap) {
+    const { bridge, tunnelEntrance } = gap.userData;
+    if (Math.random() < RUNNER_CONFIG.tunnelChance) {
+      const entrance = tunnelEntrance ?? createTunnelEntrance(waterGapHalfLength);
+      if (!tunnelEntrance) {
+        gap.userData.tunnelEntrance = entrance;
+        gap.add(entrance);
+      }
+      entrance.position.x = Math.random() < 0.5 ? lanes[0] : lanes[lanes.length - 1];
+      entrance.visible = true;
+      bridge.position.x = lanes[1];
+      bridge.visible = true;
+      return;
+    }
+    if (tunnelEntrance) tunnelEntrance.visible = false;
     const lane = Math.floor(Math.random() * (lanes.length + 1));
     bridge.visible = lane < lanes.length;
     if (bridge.visible) bridge.position.x = lanes[lane];
@@ -60,6 +76,27 @@ export function createTrackLogic(scene) {
 
   return {
     setSnow,
+    isUnderwater: () => underwater,
+    enterTunnel(distance, previousBox, playerBox) {
+      if (underwater || distance <= 0) return false;
+      for (const gap of waterGaps) {
+        const entrance = gap.userData.tunnelEntrance;
+        if (!entrance?.visible) continue;
+        const z = gap.position.z + entrance.position.z;
+        if (z < 0 || z >= distance) continue;
+        const crossing = 1 - z / distance;
+        const x = previousBox.x + (playerBox.x - previousBox.x) * crossing;
+        const y = previousBox.minY + (playerBox.minY - previousBox.minY) * crossing;
+        if (y > 0.15 || Math.abs(x - entrance.position.x) > RUNNER_CONFIG.tunnelEntranceWidth / 2 - playerBox.halfW) continue;
+        underwater = true;
+        tunnel ??= createRunnerTunnel(scene);
+        tunnel.start(reducedMotion?.matches);
+        tunnel.setVisible(true);
+        for (const segment of segments) segment.visible = false;
+        return true;
+      }
+      return false;
+    },
     setRain(enabled) {
       raining = enabled;
       setRain(enabled);
@@ -75,12 +112,14 @@ export function createTrackLogic(scene) {
       }
     },
     reset() {
+      underwater = false;
+      tunnel?.setVisible(false);
       segments.forEach((segment, index) => {
         segment.position.z = segmentLength * (1 - index);
         segment.userData.penguins?.userData.resetPenguins();
         segment.userData.kangaroo?.reset();
       });
-      waterGaps.forEach(chooseBridge);
+      waterGaps.forEach(chooseCrossing);
       if (raining) toads.update(sceneryTime, reducedMotion?.matches);
       wolf.reset();
       splashCooldown = 0;
@@ -139,6 +178,7 @@ export function createTrackLogic(scene) {
       return null;
     },
     hasWaterBetween(minZ, maxZ) {
+      if (underwater) return false;
       const center = (minZ + maxZ) / 2;
       const reach = (maxZ - minZ) / 2 + waterGapHalfLength;
       return waterGaps.some(gap => {
@@ -147,7 +187,7 @@ export function createTrackLogic(scene) {
       });
     },
     missedWaterJump(distance, previousBox, playerBox) {
-      if (distance <= 0) return false;
+      if (underwater || distance <= 0) return false;
       const clearance = 0.035;
       const heightChange = playerBox.minY - previousBox.minY;
       const xChange = playerBox.x - previousBox.x;
@@ -174,15 +214,21 @@ export function createTrackLogic(scene) {
     },
     updateFires: fires.update,
     setVisible(visible) {
-      segments.forEach(segment => { segment.visible = visible; });
+      segments.forEach(segment => { segment.visible = visible && !underwater; });
+      tunnel?.setVisible(visible && underwater);
     },
     cullBehindFog(cameraZ, fogFar) {
+      if (underwater) return;
       // Allow for tilted camera depth and scenery extending past a section's center.
       const cutoff = cameraZ - fogFar - 2 * RUNNER_CONFIG.segmentLength;
       for (const segment of segments) segment.visible = segment.position.z >= cutoff;
     },
 
     update(distance, dt) {
+      if (underwater) {
+        tunnel.update(distance, dt, reducedMotion?.matches);
+        return;
+      }
       if (raining) {
         splashCooldown = Math.max(0, splashCooldown - dt);
         splashes.update(distance, dt);
@@ -191,7 +237,7 @@ export function createTrackLogic(scene) {
         segment.position.z += distance;
         if (segment.position.z > RUNNER_CONFIG.segmentLength) {
           segment.position.z -= loopLength;
-          if (gapSegments.has(segment)) chooseBridge(segment);
+          if (gapSegments.has(segment)) chooseCrossing(segment);
           segment.userData.penguins?.userData.resetPenguins();
           segment.userData.kangaroo?.reset();
         }

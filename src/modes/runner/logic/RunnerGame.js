@@ -26,6 +26,7 @@ export function createRunnerGame({
   pauseScreen,
   gameOverScreen,
   onStart,
+  onEnterTunnel,
   onPause,
   onResume,
   onGameOver,
@@ -45,13 +46,13 @@ export function createRunnerGame({
   const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const groundHeightAt = x => platforms.getGroundHeight(0, x);
   const deckCenterAt = x => platforms.getDeckCenter(0, x);
-  const canSpawnInLane = x => !platforms.blocksObstacleAt(RUNNER_CONFIG.spawnZ, x);
 
   function start() {
     onStart();
     obstacles.reset();
     coins.reset();
     platforms.reset();
+    platforms.setUnderwater(false);
     eagle.reset();
     player.reset();
     track.reset();
@@ -303,23 +304,38 @@ export function createRunnerGame({
         return;
       }
 
+      const playerBox = player.getCollisionBox();
+      if (track.enterTunnel(dz, previousBox, playerBox)) {
+        obstacles.reset();
+        coins.reset();
+        platforms.reset();
+        platforms.setUnderwater(true);
+        eagle.reset();
+        spawnTimer = 0;
+        onEnterTunnel();
+      }
+      const underwater = track.isUnderwater();
+
       spawnTimer -= dz;
       if (spawnTimer <= 0) {
-        const { spawnZ } = RUNNER_CONFIG;
-        if (!track.hasWaterBetween(spawnZ - 6, spawnZ + dz + 6)) obstacles.spawnRow(canSpawnInLane);
+        const spawnZ = underwater ? RUNNER_CONFIG.tunnelSpawnZ : RUNNER_CONFIG.spawnZ;
+        if (!track.hasWaterBetween(spawnZ - 6, spawnZ + dz + 6)) {
+          obstacles.spawnRow(x => !platforms.blocksObstacleAt(spawnZ, x), underwater);
+        }
         spawnTimer = RUNNER_CONFIG.spawnDistanceMin + Math.random() * (RUNNER_CONFIG.spawnDistanceMax - RUNNER_CONFIG.spawnDistanceMin);
       }
 
       obstacles.update(dz);
 
-      const playerBox = player.getCollisionBox();
       if (track.missedWaterJump(dz, previousBox, playerBox)) {
         crash = { water: true, elapsed: 0, y: player.object.position.y };
         showCrash();
         return;
       }
-      track.hitPenguins(playerBox, previousBox, dz);
-      track.splashThroughPuddle(playerBox, previousBox, dz);
+      if (!underwater) {
+        track.hitPenguins(playerBox, previousBox, dz);
+        track.splashThroughPuddle(playerBox, previousBox, dz);
+      }
       const activeObstacles = obstacles.getActive();
       for (const obstacle of activeObstacles) {
         const currentZ = obstacle.mesh.position.z;
@@ -337,13 +353,15 @@ export function createRunnerGame({
           return;
         }
       }
-      const kangarooImpact = track.hitKangaroo(playerBox, previousBox, dz);
-      if (kangarooImpact) {
-        kangarooStumble = { ...kangarooImpact, elapsed: 0 };
-        updateKangarooStumble(0);
+      if (!underwater) {
+        const kangarooImpact = track.hitKangaroo(playerBox, previousBox, dz);
+        if (kangarooImpact) {
+          kangarooStumble = { ...kangarooImpact, elapsed: 0 };
+          updateKangarooStumble(0);
+        }
       }
       gold += coins.update(dt, dz, playerBox, activeObstacles, platforms.getGroundHeight, track.hasWaterBetween);
-      eagle.update(dt);
+      if (!underwater) eagle.update(dt);
       hud.showScore(distance, gold);
     }
   };

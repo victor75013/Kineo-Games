@@ -1,6 +1,7 @@
 import * as THREE from '../../../core/three.js';
 import { RUNNER_CONFIG } from '../config/config.js';
 import { getRunnerTexture } from '../theme/materials.js';
+import { RUNNER_THEME } from '../theme/theme.js';
 
 const entryPositions = [-72, RUNNER_CONFIG.spawnZ - 9];
 const obstacleClearance = 6;
@@ -77,6 +78,8 @@ export function createPlatformLogic(scene) {
   const wood = getRunnerTexture('wood');
   const plankMaterial = new THREE.MeshLambertMaterial({ map: wood });
   const beamMaterial = new THREE.MeshLambertMaterial({ map: wood, color: 0x6e4a31 });
+  const tunnelPlank = new THREE.MeshLambertMaterial({ color: RUNNER_THEME.tunnel.glass });
+  const tunnelBeam = new THREE.MeshLambertMaterial({ color: RUNNER_THEME.tunnel.frame });
   const decks = deckStyles.map(style => {
     const mesh = buildDeck(style, plankMaterial, beamMaterial);
     scene.add(mesh);
@@ -106,6 +109,14 @@ export function createPlatformLogic(scene) {
   }
 
   return {
+    setUnderwater(underwater) {
+      for (const { mesh } of decks) {
+        for (const part of mesh.children) {
+          if (part.isInstancedMesh) part.material = underwater ? tunnelPlank : plankMaterial;
+          else part.material = underwater ? tunnelBeam : beamMaterial;
+        }
+      }
+    },
     reset() {
       decks.forEach(({ mesh }) => { mesh.visible = false; });
       remaining = 8 + Math.random() * 18;

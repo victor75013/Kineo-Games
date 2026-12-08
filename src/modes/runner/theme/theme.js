@@ -28,6 +28,50 @@ export const RUNNER_THEME = {
     hair: 0x503827
   },
 
+  tunnel: {
+    background: 0x073241,
+    fog: { color: 0x084150, near: 15, far: 68 },
+    lighting: {
+      hemisphere: { sky: 0xb9f9ff, ground: 0x457a88, intensity: 1.03 },
+      directional: { color: 0xe6fff2, intensity: 0.65, position: [-9, 14, -4], shadows: false }
+    },
+    deck: 0x426476,
+    frame: 0x213f50,
+    trim: 0x71939d,
+    glass: 0x8bf2f2,
+    light: 0x82ffe2,
+    amber: 0xffc475,
+    sign: { face: '#142f3e', text: '#aafde9' },
+    waterSurface: 0x358e93,
+    riverbed: 0x35666a,
+    caustic: 0xabffe4,
+    stones: [0x41696b, 0x234d56, 0x607a72],
+    reeds: [0x288e72, 0x498c74, 0x63ac7f],
+    fish: [0xf8c582, 0x91ead2, 0x659aad],
+    starfish: [0xee895e, 0xe9b664, 0xc481a4],
+    shark: { back: 0x466479, belly: 0xa5c3c4, eye: 0x182a36 },
+    mermaids: [
+      { skin: 0xc98d66, hair: 0x4c263f, clothes: 0xe58faa, tail: 0x309b8e, fin: 0x82e6c6 },
+      { skin: 0x8f563e, hair: 0x28203c, clothes: 0x83dbe8, tail: 0x856ac8, fin: 0xcfa7ef }
+    ],
+    obstacles: {
+      low: [
+        { bark: 0x357887, cut: 0x1d3f51, rope: 0xf2bc69, bindingSpacing: 0.35 },
+        { bark: 0x567b8d, cut: 0x274159, rope: 0x96eddf, bindingSpacing: 0.4 }
+      ],
+      high: [
+        { wood: 0xd89545, stripe: 0x2d4556, marks: [-0.68, -0.23, 0.23, 0.68] },
+        { wood: 0xb57139, stripe: 0xffde9d, marks: [-0.64, -0.22, 0.22, 0.64] }
+      ],
+      block: [
+        { wood: 0x36637c, trim: 0x769ca9, ink: 0xffcb76, mark: 'bars' },
+        { wood: 0x3f7b76, trim: 0x92bab2, ink: 0xc3ffed, mark: 'cross' }
+      ],
+      barrierBolt: 0xc1ded7,
+      post: 0x435f72
+    }
+  },
+
   obstacles: {
     low: [
       { bark: 0x725337, cut: 0xc5975a, rope: 0xf2d5a5, bindingSpacing: 0.32 },

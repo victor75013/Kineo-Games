@@ -30,9 +30,9 @@ const crateHeight = stackHeight / 2;
 const crateGeometry = new THREE.BoxGeometry(crateWidth - 0.025, crateHeight - 0.025, stackDepth);
 const crateDetailGeometry = new THREE.PlaneGeometry(1, 1);
 
-export function createObstacleMaterials() {
-  const wood = getRunnerTexture('wood');
-  const palette = RUNNER_THEME.obstacles;
+export function createObstacleMaterials(underwater = false) {
+  const wood = underwater ? null : getRunnerTexture('wood');
+  const palette = underwater ? RUNNER_THEME.tunnel.obstacles : RUNNER_THEME.obstacles;
   const material = (color, options = {}) => new THREE.MeshLambertMaterial({ color, ...options });
   return {
     low: palette.low.map(({ bark, cut, rope, bindingSpacing }) => {
@@ -46,7 +46,8 @@ export function createObstacleMaterials() {
       wood: material(style.wood, { map: wood }), trim: material(style.trim), ink: material(style.ink), mark: style.mark
     })),
     bolt: material(palette.barrierBolt),
-    post: material(palette.post)
+    post: material(palette.post),
+    pipe: underwater
   };
 }
 
@@ -108,6 +109,14 @@ export function buildObstacleMesh(type, materials, variant = 0) {
       const support = new THREE.Mesh(logSupportGeometry, materials.post);
       support.position.set(x, logHeight * 0.16, 0);
       group.add(binding, support);
+    }
+    if (materials.pipe) {
+      for (const side of [-1, 1]) {
+        const flange = new THREE.Mesh(bindingGeometry, materials.post);
+        flange.position.set(side * (logWidth / 2 - 0.025), logY, 0);
+        flange.scale.set(1, 1.15, 1.15);
+        group.add(flange);
+      }
     }
 
     hitbox = { minY: lowCfg.minY, maxY: lowCfg.maxY, hz: lowCfg.hz, hx: lowCfg.hx };

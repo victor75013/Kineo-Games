@@ -27,6 +27,7 @@ const weatherOptions = {
     },
     night: true
   },
+  underwater: RUNNER_THEME.tunnel,
   snow: {
     sky: 'runner-horizon-snow.jpg',
     snow: true,
@@ -163,6 +164,7 @@ export function createRunnerWeather(scene, lights, track) {
   }
 
   for (const option of Object.values(weatherOptions)) {
+    if (!option.sky) continue;
     const url = new URL(`../../../../assets/art/${option.sky}`, import.meta.url);
     loader.load(url.href, texture => {
       if (!option.night) texture.mapping = THREE.EquirectangularReflectionMapping;
