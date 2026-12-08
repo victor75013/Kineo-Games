@@ -6,6 +6,7 @@
 import { COMMON_TEXTS } from '../../../content/common/texts.js';
 import { loadTopRunnerScores } from '../../core/storage.js';
 import { setupCreditsScreen } from './CreditsScreen.js';
+import { createImuMonitor } from './ImuMonitor.js';
 
 async function changeScene(update) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -31,7 +32,7 @@ async function changeScene(update) {
   }
 }
 
-export function createHomeScreen() {
+export function createHomeScreen(imuConnection) {
   const homeScreen = document.getElementById('home-screen');
   const menu = homeScreen.querySelector('.home-mode-picker');
   const creditsDialog = document.getElementById('home-credits-dialog');
@@ -41,6 +42,12 @@ export function createHomeScreen() {
   const deviceStatus = document.getElementById('home-device-status');
   const deviceScreen = document.getElementById('home-device-screen');
   const deviceDetails = document.getElementById('home-device-details');
+  const imuDetails = document.getElementById('home-imu-details');
+  const imuUsb = document.getElementById('home-imu-usb');
+  const imuToggle = document.getElementById('home-imu-toggle');
+  const imuCalibrate = document.getElementById('home-imu-calibrate');
+  const imuRestart = document.getElementById('home-imu-restart');
+  const imuMonitor = createImuMonitor(document.getElementById('home-imu-monitor'), imuConnection.getTelemetry);
   const deviceBack = document.getElementById('home-device-back');
   const helpButton = document.getElementById('home-help-btn');
   const helpScreen = document.getElementById('home-help-screen');
@@ -62,6 +69,49 @@ export function createHomeScreen() {
   coachingButton.querySelector('.home-action-label').textContent = COMMON_TEXTS.home.coachingButton;
   setupCreditsScreen(creditsDialog, document.getElementById('home-credits-btn'));
 
+  imuToggle.onclick = imuConnection.toggleConnection;
+  imuUsb.onclick = imuConnection.toggleUsb;
+  imuCalibrate.onclick = imuConnection.calibrate;
+  imuRestart.onclick = imuConnection.restartUsb;
+  imuConnection.subscribe(({ status, transport, name, error, hasData, restarting, message }) => {
+    const connected = status === 'connected';
+    const connecting = status === 'connecting';
+    const disconnecting = status === 'disconnecting';
+    const usb = transport === 'usb';
+    const busy = connecting || disconnecting || restarting;
+    const label = connected ? 'Capteur IMU connecté' : connecting ? 'Connexion du capteur IMU…' : 'Capteur IMU non connecté';
+    deviceButton.toggleAttribute('data-connected', connected);
+    deviceButton.querySelector('.home-action-label').textContent = label;
+    deviceStatus.textContent = label;
+    imuUsb.hidden = !imuConnection.supportsUsb || (connected && !usb);
+    imuToggle.hidden = !imuConnection.supportsBluetooth || (connected && usb);
+    imuUsb.textContent = connected && usb ? 'Déconnecter le capteur USB' : 'Connecter par USB';
+    imuToggle.textContent = connected && !usb ? 'Déconnecter le capteur Bluetooth' : 'Connecter en Bluetooth';
+    imuUsb.disabled = imuToggle.disabled = busy;
+    imuCalibrate.hidden = !connected || !hasData;
+    imuRestart.hidden = !connected || !usb;
+    imuRestart.disabled = busy;
+
+    if (connected) {
+      const instructions = error || (hasData
+        ? 'Place le capteur en position neutre puis calibre-le. Dans le premier jeu, incline-le à gauche ou à droite pour changer de voie.'
+        : 'Démarrage des mesures en cours. Cela peut prendre quelques secondes.');
+      imuDetails.textContent = `${name} connecté ${usb ? 'par USB' : 'en Bluetooth'}. ${instructions}`;
+    } else if (error) {
+      imuDetails.textContent = usb ? error : `Connexion Bluetooth impossible. ${error}`;
+    } else if (busy) {
+      imuDetails.textContent = disconnecting ? 'Déconnexion du capteur…' : message || label;
+    } else if (message) {
+      imuDetails.textContent = message;
+    } else if (imuConnection.supportsUsb) {
+      imuDetails.textContent = 'Si la carte est branchée et absente du sélecteur Bluetooth, choisis la connexion USB.';
+    } else if (!imuConnection.supportsBluetooth) {
+      imuDetails.textContent = 'Les connexions au capteur sont indisponibles sur cette page.';
+    } else {
+      imuDetails.textContent = label;
+    }
+  });
+
   function updateDeviceStatus() {
     let gamepad;
     let instructions = 'Branche une manette USB ou associe-la en Bluetooth dans les réglages de ton appareil, puis appuie sur un de ses boutons.';
@@ -73,10 +123,7 @@ export function createHomeScreen() {
       instructions = 'La détection des manettes est indisponible sur cette page.';
     }
 
-    deviceButton.toggleAttribute('data-connected', Boolean(gamepad));
-    const status = gamepad ? 'Appareil connecté' : 'Appareil non connecté';
     const details = gamepad ? `Manette détectée — ${gamepad.id || 'Manette de jeu'}` : instructions;
-    if (deviceStatus.textContent !== status) deviceStatus.textContent = status;
     if (deviceDetails.textContent !== details) deviceDetails.textContent = details;
   }
 
@@ -112,7 +159,10 @@ export function createHomeScreen() {
     }));
   }
 
-  bindPanel(deviceButton, deviceScreen, deviceBack, updateDeviceStatus);
+  bindPanel(deviceButton, deviceScreen, deviceBack, () => {
+    updateDeviceStatus();
+    imuMonitor.start();
+  });
   bindPanel(helpButton, helpScreen, helpBack);
   bindPanel(scoresButton, scoresScreen, scoresBack, () => {
     const results = loadTopRunnerScores();

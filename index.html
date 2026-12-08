@@ -89,7 +89,7 @@
             </svg>
           </span>
         </button>
-        <span id="home-device-status" class="home-sr-only" role="status">Appareil non connecté</span>
+        <span id="home-device-status" class="home-sr-only" role="status">Capteur IMU non connecté</span>
         <button id="home-help-btn" class="home-action" type="button" aria-controls="home-help-screen">
           <span class="home-action-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24">
@@ -101,20 +101,40 @@
       </div>
     </section>
     <section id="home-scores-screen" class="home-panel" aria-labelledby="home-scores-title" hidden>
+      <button id="home-scores-back" class="menu-back menu-back--screen" type="button">Accueil</button>
       <h2 id="home-scores-title">Meilleurs scores</h2>
       <p id="home-scores-empty" hidden>Aucune course terminée pour le moment.</p>
       <table id="home-scores-table" aria-labelledby="home-scores-title" hidden>
         <thead><tr><th scope="col">Score</th><th scope="col">Personnage</th><th scope="col">Date</th></tr></thead>
         <tbody></tbody>
       </table>
-      <button id="home-scores-back" class="home-action" type="button">Retour à l’accueil</button>
     </section>
     <section id="home-device-screen" class="home-panel" aria-labelledby="home-device-title" hidden>
+      <button id="home-device-back" class="menu-back menu-back--screen" type="button">Accueil</button>
       <h2 id="home-device-title">Connecter un appareil</h2>
+      <p id="home-imu-details" role="status"></p>
+      <button id="home-imu-usb" class="home-action" type="button" hidden>Connecter par USB</button>
+      <button id="home-imu-toggle" class="home-action" type="button">Connecter en Bluetooth</button>
+      <button id="home-imu-calibrate" class="home-action" type="button" hidden>Calibrer la position neutre</button>
+      <button id="home-imu-restart" class="home-action" type="button" hidden>Relancer les mesures USB</button>
+      <section id="home-imu-monitor" aria-labelledby="home-imu-monitor-title">
+        <div class="imu-monitor-header">
+          <h3 id="home-imu-monitor-title">Mesures en direct</h3>
+          <select aria-label="Type de mesure">
+            <option value="orientation">Orientation</option>
+            <option value="acceleration">Accéléromètre</option>
+            <option value="rotation">Gyroscope</option>
+          </select>
+        </div>
+        <dl class="imu-monitor-values"></dl>
+        <canvas aria-hidden="true"></canvas>
+        <p class="imu-monitor-status" role="status">En attente du capteur.</p>
+        <p class="imu-monitor-time">5 dernières secondes</p>
+      </section>
       <p id="home-device-details" role="status"></p>
-      <button id="home-device-back" class="home-action" type="button">Retour à l’accueil</button>
     </section>
     <section id="home-help-screen" class="home-panel" aria-labelledby="home-help-title" hidden>
+      <button id="home-help-back" class="menu-back menu-back--screen" type="button">Accueil</button>
       <h2 id="home-help-title">Explication des jeux</h2>
       <div id="home-help-details">
         <p class="home-help-intro">Bienvenue dans Kinéo Games ! Deux modes de jeu t’accompagnent à différentes étapes de ta rééducation.</p>
@@ -127,10 +147,12 @@
           <p>Quand ton programme de rééducation le permet, utilise les mouvements de tes exercices pour contrôler ton personnage. Le but est de récolter le plus de pièces possible pendant la course.</p>
         </section>
       </div>
-      <button id="home-help-back" class="home-action" type="button">Retour à l’accueil</button>
     </section>
     <dialog id="home-credits-dialog" aria-labelledby="home-credits-title">
-      <div class="credits-header"><h2 id="home-credits-title">Crédits</h2></div>
+      <div class="credits-header">
+        <button class="menu-back" type="submit" form="credits-controls" aria-label="Retour à l’accueil">Accueil</button>
+        <h2 id="home-credits-title">Crédits</h2>
+      </div>
       <div class="credits-viewport" tabindex="0" aria-label="Liste des crédits">
         <div class="credits-roll">
           <div class="credits-names">
@@ -148,24 +170,25 @@
           </div>
         </div>
       </div>
-      <form class="credits-controls" method="dialog">
+      <form id="credits-controls" class="credits-controls" method="dialog">
         <span>Maintiens <kbd>Espace</kbd> pour accélérer</span>
         <button id="credits-scroll-btn" class="home-action" type="button">Suspendre</button>
-        <button class="home-action" type="submit">Fermer</button>
       </form>
     </dialog>
   </main>
   <div id="scene-transition" hidden></div>
   <dialog id="pause-menu" aria-labelledby="pause-title">
+    <button id="pause-home-btn" class="menu-back" type="button">Accueil</button>
     <h2 id="pause-title">Pause</h2>
     <div class="home-actions">
       <button id="resume-btn" class="home-action" type="button" autofocus>Reprendre</button>
       <button id="pause-replay-btn" class="home-action" type="button">Recommencer</button>
-      <button id="pause-home-btn" class="home-action" type="button">Accueil</button>
     </div>
   </dialog>
   <dialog id="runner-wardrobe" aria-label="Endless Runner">
     <div id="runner-entry-actions" tabindex="-1">
+      <button id="runner-entry-home" class="menu-back menu-back--screen" type="button">Accueil</button>
+      <button id="runner-weather-back" class="menu-back menu-back--screen" type="button" hidden>Retour</button>
       <fieldset class="runner-weather-control">
         <legend>Météo</legend>
         <div class="runner-weather-options">
@@ -193,23 +216,22 @@
       </fieldset>
       <button id="runner-play" type="button">Jouer</button>
       <button id="runner-appearance" type="button">Apparence</button>
-      <button id="runner-entry-home" type="button">Accueil</button>
-      <button id="runner-weather-back" type="button" hidden>Retour</button>
     </div>
     <section id="runner-appearance-panel" aria-labelledby="runner-wardrobe-title" hidden>
+      <button id="runner-wardrobe-back" class="menu-back" type="button">Retour</button>
       <h2 id="runner-wardrobe-title">Apparence</h2>
       <fieldset class="wardrobe-characters">
         <legend>Personnage</legend>
         <div class="wardrobe-portraits"></div>
       </fieldset>
       <div class="wardrobe-actions">
-        <button id="runner-wardrobe-back" class="home-action" type="button">Retour</button>
         <button id="runner-wardrobe-confirm" class="home-action" type="button">Valider et jouer</button>
       </div>
     </section>
   </dialog>
   <div id="overlay"></div>
   <section id="coaching-entry" aria-labelledby="coaching-entry-title" hidden>
+    <button id="coaching-entry-home" class="menu-back menu-back--screen" type="button">Accueil</button>
     <div class="coaching-entry-art">
       <div class="coaching-entry-stage">
         <div id="coaching-entry-avatar" aria-hidden="true"></div>
@@ -227,11 +249,14 @@
       <div id="coaching-entry-choices" class="coaching-entry-actions">
         <button id="coaching-entry-workout" class="home-action" type="button">Rééducation musculaire</button>
         <button id="coaching-entry-free" class="home-action" type="button">Choix libre</button>
-        <button id="coaching-entry-home" class="coaching-entry-back" type="button">Retour à l’accueil</button>
       </div>
     </div>
   </section>
-  <dialog id="coaching-muscle-dialog" class="coaching-rehab-dialog" aria-labelledby="coaching-muscle-title">
+  <dialog id="coaching-muscle-dialog" class="coaching-rehab-dialog coaching-rehab-dialog--split" aria-labelledby="coaching-muscle-title">
+    <header class="coaching-rehab-header">
+      <button id="coaching-muscle-cancel" class="menu-back" type="button">Retour</button>
+    </header>
+    <div class="coaching-rehab-content">
     <h2 id="coaching-muscle-title" tabindex="-1">Choisis ton muscle</h2>
     <div id="coaching-muscle-options" class="coaching-muscle-grid">
       <button class="coaching-muscle-card" type="button" data-muscle="quadriceps" aria-labelledby="coaching-quadriceps-label" aria-describedby="coaching-quadriceps-location">
@@ -245,11 +270,11 @@
         <span class="coaching-muscle-location" id="coaching-ischios-location"><strong>Vue de dos</strong><br>Arrière de la cuisse</span>
       </button>
     </div>
-    <button id="coaching-muscle-cancel" class="coaching-entry-back" type="button">Retour</button>
+    </div>
   </dialog>
   <dialog id="coaching-phase-dialog" class="coaching-rehab-dialog coaching-rehab-dialog--split" aria-labelledby="coaching-phase-title">
     <header class="coaching-rehab-header">
-      <button id="coaching-phase-back" class="coaching-entry-back" type="button">Retour</button>
+      <button id="coaching-phase-back" class="menu-back" type="button">Retour</button>
       <span id="coaching-phase-muscle"></span>
     </header>
     <div class="coaching-rehab-content">
@@ -260,7 +285,7 @@
   </dialog>
   <dialog id="coaching-exercises-dialog" class="coaching-rehab-dialog coaching-rehab-dialog--split" aria-labelledby="coaching-exercises-title">
     <header class="coaching-rehab-header">
-      <button id="coaching-exercises-back" class="coaching-entry-back" type="button">Retour</button>
+      <button id="coaching-exercises-back" class="menu-back" type="button">Retour</button>
       <p id="coaching-exercises-context"></p>
     </header>
     <div class="coaching-rehab-content">
@@ -268,18 +293,29 @@
       <p class="coaching-phase-note">Pour un exercice à une jambe, travaille le ou les côtés indiqués par ton kiné.</p>
       <ul id="coaching-exercises-list"></ul>
       <p id="coaching-exercises-goal" class="coaching-exercises-goal"><strong>Objectif</strong><br><span id="coaching-exercises-objective"></span></p>
-      <div id="coaching-exercise-actions">
-        <p id="coaching-exercise-status" role="status" hidden></p>
-        <button id="coaching-isometric-start" class="home-action" type="button" hidden>Démarrer la contraction isométrique</button>
-      </div>
     </div>
+  </dialog>
+  <dialog id="coaching-training-dialog" aria-labelledby="coaching-training-title">
+    <header class="coaching-training-header">
+      <button id="coaching-training-back" class="menu-back" type="button" aria-label="Retour aux exercices">Retour</button>
+      <h2 id="coaching-training-title"></h2>
+    </header>
+    <div id="coaching-training-stage"></div>
+    <footer class="coaching-training-console">
+      <p id="coaching-training-status" role="status"></p>
+      <div class="coaching-training-actions">
+        <button id="coaching-training-calibrate" class="coaching-demo-play" type="button">Enregistrer le départ</button>
+        <button id="coaching-training-contract" class="coaching-demo-play" type="button" aria-pressed="false" hidden>Simuler la contraction</button>
+        <button id="coaching-isometric-start" class="coaching-demo-play" type="button" hidden>Démarrer la séance guidée</button>
+      </div>
+    </footer>
   </dialog>
   <div id="coaching-ui" aria-live="polite">
     <p id="coaching-muscle"></p>
     <h1 id="coaching-phase"></h1>
     <p id="coaching-reps"></p>
     <div id="coaching-gauge"></div>
-    <button id="coaching-home-btn" type="button">Accueil</button>
+    <button id="coaching-home-btn" class="menu-back menu-back--screen" type="button">Accueil</button>
   </div>
   <script type="module" src="./src/main.js"></script>
   <script type="module" src="./src/ui/audio/ClickSfx.js"></script>

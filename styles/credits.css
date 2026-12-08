@@ -29,7 +29,7 @@
 }
 
 .credits-header h2 {
-  margin: 0;
+  margin: .75rem 0 0;
   color: #9bf7e6;
   font: italic 900 clamp(2rem, 6vw, 4rem)/1 "Eastman", var(--font-main);
   text-transform: uppercase;

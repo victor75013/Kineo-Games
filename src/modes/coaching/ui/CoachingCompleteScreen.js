@@ -11,9 +11,9 @@ export function createCoachingCompleteScreen() {
 
   return {
     show({ totalRepetitions, onHome }) {
-      overlay.innerHTML = `<h1>${COACHING_TEXTS.complete.title}</h1>
-        <p>${COACHING_TEXTS.complete.message(totalRepetitions)}</p>
-        <button id="coaching-complete-home-btn" type="button">${COACHING_TEXTS.complete.homeButton}</button>`;
+      overlay.innerHTML = `<button id="coaching-complete-home-btn" class="menu-back menu-back--screen" type="button">${COACHING_TEXTS.complete.homeButton}</button>
+        <h1>${COACHING_TEXTS.complete.title}</h1>
+        <p>${COACHING_TEXTS.complete.message(totalRepetitions)}</p>`;
       overlay.style.display = 'flex';
       document.getElementById('coaching-complete-home-btn').onclick = onHome;
     },

@@ -19,7 +19,7 @@ import { createGameOverScreen } from './ui/GameOverScreen.js';
 import { registerRunnerInput } from './input/RunnerInput.js';
 import { createAudioManager } from './audio/AudioManager.js';
 
-export function createRunnerMode({ scene, camera, pauseScreen, onCustomize, onHome }) {
+export function createRunnerMode({ scene, camera, pauseScreen, getImuRoll, onCustomize, onHome }) {
   let isModeActive = false;
   let isAppearancePreview = false;
   let turnElapsed = null;
@@ -71,7 +71,8 @@ export function createRunnerMode({ scene, camera, pauseScreen, onCustomize, onHo
     }
   });
 
-  registerRunnerInput({
+  const updateImuInput = registerRunnerInput({
+    getImuRoll,
     isActive: () => isModeActive,
     isPlaying: () => runnerGame.isPlaying(),
     canQuickStart: () => runnerGame.canQuickStart(),
@@ -105,6 +106,7 @@ export function createRunnerMode({ scene, camera, pauseScreen, onCustomize, onHo
 
   function deactivate() {
     isModeActive = false;
+    updateImuInput();
     isAppearancePreview = false;
     turnElapsed = null;
     entryOffset = 0;
@@ -122,6 +124,7 @@ export function createRunnerMode({ scene, camera, pauseScreen, onCustomize, onHo
   }
 
   function update(dt) {
+    updateImuInput();
     if (isModeActive) {
       if (turnElapsed !== null) {
         turnElapsed += dt;

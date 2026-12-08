@@ -1,7 +1,8 @@
 import { REHAB_PHASES } from '../texts/rehabPhases.js';
 import { createExerciseIllustration } from './ExerciseIllustration.js';
+import { createExerciseTraining } from './ExerciseTraining.js';
 
-export function createRehabSelection(onStart) {
+export function createRehabSelection(getOrientation, onStart) {
   const muscleDialog = document.getElementById('coaching-muscle-dialog');
   const phaseDialog = document.getElementById('coaching-phase-dialog');
   const exercisesDialog = document.getElementById('coaching-exercises-dialog');
@@ -14,10 +15,7 @@ export function createRehabSelection(onStart) {
   const exerciseList = document.getElementById('coaching-exercises-list');
   const objective = document.getElementById('coaching-exercises-objective');
   const exerciseGoal = document.getElementById('coaching-exercises-goal');
-  const exerciseActions = document.getElementById('coaching-exercise-actions');
-  const exercisesContent = exerciseActions.parentElement;
-  const exerciseStatus = document.getElementById('coaching-exercise-status');
-  const startButton = document.getElementById('coaching-isometric-start');
+  const training = createExerciseTraining(getOrientation);
   let trigger;
   let muscleButton;
   let phaseButton;
@@ -38,57 +36,44 @@ export function createRehabSelection(onStart) {
     return phase.both ?? phase[muscleButton.dataset.muscle];
   }
 
-  let selectedButton;
   let stopPreview;
-
-  function clearSelection() {
-    selectedButton?.setAttribute('aria-pressed', 'false');
-    selectedButton = null;
-  }
 
   function renderExercises(exerciseOptions) {
     stopPreview?.();
     stopPreview = null;
-    clearSelection();
-    exerciseStatus.hidden = true;
-    startButton.hidden = true;
-    exercisesContent.append(exerciseActions);
 
     const cards = exerciseOptions.map(exercise => {
       const item = document.createElement('li');
       const heading = document.createElement('h3');
       heading.textContent = exercise.name;
-      const illustration = createExerciseIllustration(exercise.illustration, stop => {
+      const { figure } = createExerciseIllustration(exercise.illustration, stop => {
         stopPreview?.();
         stopPreview = stop;
       });
-      illustration.setAttribute('aria-label', `Animation du mouvement : ${exercise.name}`);
+      figure.setAttribute('aria-label', `Animation du mouvement : ${exercise.name}`);
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'coaching-exercise-preview';
-      button.textContent = 'Choisir cet exercice';
-      button.setAttribute('aria-label', `Choisir cet exercice : ${exercise.name}`);
-      button.setAttribute('aria-pressed', 'false');
+      button.textContent = 'Ouvrir l’entraînement';
+      button.setAttribute('aria-label', `Ouvrir l’entraînement : ${exercise.name}`);
 
       button.onclick = () => {
-        if (selectedButton === button) {
-          clearSelection();
-          exerciseActions.hidden = true;
-          return;
-        }
-        clearSelection();
-        selectedButton = button;
-        button.setAttribute('aria-pressed', 'true');
-        startButton.hidden = !exercise.isometric;
-        exerciseStatus.hidden = Boolean(exercise.isometric);
-        exerciseStatus.textContent = exercise.isometric ? '' : 'La séance interactive de cet exercice n’est pas encore disponible.';
-        exerciseActions.hidden = false;
-        item.append(exerciseActions);
+        stopPreview?.();
+        const scroll = exercisesDialog.querySelector('.coaching-rehab-content');
+        const offset = scroll.scrollTop;
+        exercisesDialog.close();
+        training.show(exercise, () => {
+          exercisesDialog.showModal();
+          scroll.scrollTop = offset;
+          button.focus({ preventScroll: true });
+        }, () => {
+          training.hide();
+          onStart(muscleName());
+        });
       };
-      item.append(heading, illustration, button);
+      item.append(heading, figure, button);
       return item;
     });
-    exerciseActions.hidden = true;
     exerciseList.replaceChildren(...cards);
   }
 
@@ -159,18 +144,10 @@ export function createRehabSelection(onStart) {
   });
   bindBack(exercisesDialog, 'coaching-exercises-back', () => {
     stopPreview?.();
-    clearSelection();
     exercisesDialog.close();
     if (freeChoice) open(muscleDialog, muscleButton);
     else open(phaseDialog, phaseButton);
   });
-  startButton.onclick = () => {
-    stopPreview?.();
-    clearSelection();
-    exercisesDialog.close();
-    onStart(muscleName());
-  };
-
   return {
     show(openButton, { freeChoice: free = false } = {}) {
       trigger = openButton;
@@ -179,7 +156,7 @@ export function createRehabSelection(onStart) {
     },
     hide() {
       stopPreview?.();
-      clearSelection();
+      training.hide();
       for (const dialog of [muscleDialog, phaseDialog, exercisesDialog]) {
         if (dialog.open) dialog.close();
       }

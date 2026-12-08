@@ -4,7 +4,11 @@
    Qui le modifie : Développeur Gameplay / Logique Runner
 -------------------------------------------------- */
 
+const TILT_TRIGGER_DEG = 15;
+const TILT_NEUTRAL_DEG = 7;
+
 export function registerRunnerInput({
+  getImuRoll = () => null,
   isActive = () => true,
   isPlaying,
   canQuickStart = () => false,
@@ -45,5 +49,21 @@ export function registerRunnerInput({
       onSlide();
     }
   });
+
+  let neutralSeen = false;
+  return function updateImuInput() {
+    const roll = getImuRoll();
+    if (!isActive() || !isPlaying() || !Number.isFinite(roll)) {
+      neutralSeen = false;
+      return;
+    }
+
+    if (Math.abs(roll) <= TILT_NEUTRAL_DEG) neutralSeen = true;
+    if (!neutralSeen || Math.abs(roll) < TILT_TRIGGER_DEG) return;
+
+    neutralSeen = false;
+    if (roll < 0) onLeft();
+    else onRight();
+  };
 }
 

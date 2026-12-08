@@ -1,3 +1,51 @@
+.menu-back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: .55rem;
+  min-height: 44px;
+  margin: 0;
+  padding: .4rem .8rem;
+  border: 1px solid #e4d7b38c;
+  border-radius: .55rem;
+  background: #19332c;
+  color: #fff5dc;
+  font: 700 1rem/1.2 "Eastman", var(--font-main);
+}
+
+.menu-back[hidden] {
+  display: none;
+}
+
+.menu-back::before {
+  content: '';
+  width: .45rem;
+  height: .45rem;
+  border-bottom: 2px solid;
+  border-left: 2px solid;
+  transform: rotate(45deg);
+}
+
+.menu-back:is(:hover, :focus-visible) {
+  background: #345940;
+}
+
+.menu-back:focus-visible {
+  outline: 2px solid #ffdb91;
+  outline-offset: 3px;
+}
+
+.menu-back--screen {
+  position: fixed;
+  top: clamp(8px, 2vw, 20px);
+  left: clamp(8px, 2vw, 20px);
+  z-index: 1;
+}
+
+.home-panel:has(> .menu-back) {
+  padding-top: max(0px, calc(4.5rem - clamp(2.5rem, 7svh, 5rem)));
+}
+
 #overlay {
   position: fixed;
   inset: 0;
@@ -328,6 +376,90 @@ body:has(#home-screen:not([hidden])) #fullscreen-btn {
   min-height: 3em;
 }
 
+#home-screen:has(#home-device-screen:not([hidden])) {
+  padding-top: clamp(4.5rem, 9svh, 6rem);
+}
+
+#home-screen:has(#home-device-screen:not([hidden])) .home-header {
+  display: none;
+}
+
+#home-device-screen {
+  width: min(41rem, 100%);
+  padding-top: 0;
+}
+
+#home-imu-monitor {
+  margin-block: 1.15rem;
+  padding: clamp(.8rem, 2vw, 1.25rem);
+  border: 1px solid #96c5cd70;
+  border-radius: .75rem;
+  background: #102731f5;
+  color: #f0fbff;
+}
+
+.imu-monitor-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55rem;
+}
+
+.imu-monitor-header h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.imu-monitor-header select {
+  min-height: 44px;
+  padding: .35rem .65rem;
+  border: 1px solid #96c5cd80;
+  border-radius: .4rem;
+  background: #183744;
+  color: inherit;
+  font: inherit;
+}
+
+.imu-monitor-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+  margin-block: .9rem;
+}
+
+.imu-monitor-values div {
+  padding: .4rem .55rem;
+  border-inline-start: 2px solid var(--axis-color);
+  background: #24424f;
+  font-variant-numeric: tabular-nums;
+}
+
+.imu-monitor-values dd {
+  margin: .15rem 0 0;
+  font-weight: 700;
+}
+
+#home-imu-monitor canvas {
+  display: block;
+  width: 100%;
+  height: clamp(7rem, 24svh, 11rem);
+}
+
+#home-imu-monitor :is(.imu-monitor-status, .imu-monitor-time) {
+  margin: .35rem 0 0;
+  font-size: .85rem;
+  color: #d3e2e8;
+}
+
+.imu-monitor-time {
+  text-align: right;
+}
+
+:is(#home-imu-calibrate, #home-imu-usb, #home-imu-toggle, #home-imu-restart)[hidden] {
+  display: none;
+}
+
 #home-help-title {
   color: #d9fff5;
   font-style: italic;
@@ -558,7 +690,7 @@ body:has(#home-screen:not([hidden])) #fullscreen-btn {
 }
 
 #pause-menu h2 {
-  margin: 0 0 1rem;
+  margin: .75rem 0 1rem;
   color: #9bf7e6;
   font: italic 900 clamp(2.5rem, 10vw, 4rem)/1 "Eastman", var(--font-main);
   text-transform: uppercase;

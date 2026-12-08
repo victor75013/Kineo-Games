@@ -1,30 +1,31 @@
 import { getRunnerCharacter, RUNNER_CHARACTERS } from '../../runner/theme/wardrobe.js';
-import { drawExerciseAvatar } from './ExerciseAvatar.js';
+import { drawExerciseAvatar, lightWorkingLeg, onExerciseAvatarReady } from './ExerciseAvatar.js';
+import { exerciseMotion, sampleDemo, sampleExercisePose } from './ExerciseMotion.js';
 
 // Side-view joint positions inside a 152 × 120 drawing. Each pair shows
 // the start and end of the movement using the same viewpoint.
 const standing = [[74, 15], [72, 32], [72, 63], [72, 86], [72, 107], [75, 49], [76, 64]];
-const squat = [[86, 39], [80, 55], [63, 76], [93, 79], [76, 107], [99, 65], [105, 50]];
-const shallowSquat = [[81, 26], [77, 42], [67, 68], [86, 86], [74, 107], [89, 49], [105, 47]];
+const squat = [[86, 39], [80, 55], [63, 76], [93, 82], [72, 107], [99, 65], [105, 50]];
+const shallowSquat = [[81, 26], [77, 42], [67, 68], [86, 86], [72, 107], [89, 49], [105, 47]];
 const seated = [[59, 27], [59, 43], [60, 72], [85, 73], [85, 106], [67, 57], [75, 71]];
-const flat = [[28, 91], [43, 101], [75, 102], [102, 102], [127, 105], [59, 103], [73, 104]];
-const bent = [[28, 91], [43, 101], [74, 102], [98, 75], [121, 106], [58, 103], [73, 104]];
-const prone = [[127, 89], [109, 101], [77, 101], [52, 103], [25, 106], [122, 106], [134, 105]];
+const flat = [[27, 96], [42, 102], [73, 103], [99, 104], [124, 106], [58, 104], [72, 106]];
+const bent = [[27, 96], [42, 102], [73, 103], [96, 80], [117, 106], [58, 104], [72, 106]];
+const prone = [[125, 94], [108, 101], [77, 103], [52, 104], [25, 106], [119, 106], [134, 107]];
 
 const poses = {
   quadriceps: [
-    { joints: flat, prop: 'mat', farLeg: [[91, 77], [111, 106]] },
-    { joints: flat, prop: 'mat', farLeg: [[91, 77], [111, 106]], highlight: 'thigh', footLift: 1 }
+    { joints: flat, prop: 'mat', farLeg: [[91, 81], [108, 106]] },
+    { joints: flat, prop: 'mat', farLeg: [[91, 81], [108, 106]], footLift: 1 }
   ],
   straightLeg: [
-    { joints: flat, prop: 'mat', farLeg: [[97, 77], [117, 106]] },
-    { joints: [...flat.slice(0, 3), [97, 86], [120, 71], ...flat.slice(5)], prop: 'mat', farLeg: [[97, 77], [117, 106]] }
+    { joints: flat, prop: 'mat', farLeg: [[91, 81], [108, 106]] },
+    { joints: [...flat.slice(0, 3), [97, 86], [120, 71], ...flat.slice(5)], prop: 'mat', farLeg: [[91, 81], [108, 106]] }
   ],
   hamstringIso: [
     { joints: seated, prop: 'chair', farLeg: [[82, 77], [105, 100]] },
-    { joints: seated, prop: 'chair', farLeg: [[82, 77], [105, 100]], highlight: 'thigh' }
+    { joints: seated, prop: 'chair', farLeg: [[82, 77], [105, 100]] }
   ],
-  heelPress: [{ joints: bent, prop: 'mat' }, { joints: bent, prop: 'mat', highlight: 'heel' }],
+  heelPress: [{ joints: bent, prop: 'mat' }, { joints: bent, prop: 'mat' }],
   kneeExtension: [
     { joints: seated, prop: 'chair' },
     { joints: [...seated.slice(0, 4), [116, 73], ...seated.slice(5)], prop: 'chair', farLeg: [[82, 75], [82, 106]] }
@@ -36,11 +37,11 @@ const poses = {
   ],
   bridge: [
     { joints: bent, prop: 'mat' },
-    { joints: [[28, 91], [43, 101], [76, 79], [99, 70], [121, 106], [57, 103], [72, 105]], prop: 'mat' }
+    { joints: [[27, 96], [42, 102], [75, 82], [99, 78], [117, 106], [58, 104], [73, 106]], prop: 'mat' }
   ],
   stepUp: [
-    { joints: [[58, 17], [57, 34], [57, 64], [81, 73], [98, 83], [67, 48], [76, 52]], prop: 'step', farLeg: [[55, 85], [54, 107]] },
-    { joints: [[100, 4], [98, 21], [98, 46], [98, 66], [98, 84], [102, 35], [106, 49]], prop: 'step', farLeg: [[89, 66], [91, 84]] }
+    { joints: [[66, 15], [63, 32], [60, 64], [81, 73], [99, 83.5], [72, 47], [84, 48]], prop: 'step', farLeg: [[55, 85], [54, 107]] },
+    { joints: [[104, -5], [102, 12], [101, 39], [99, 62], [99, 83.5], [105, 27], [106, 41]], prop: 'step', farLeg: [[108, 62], [108, 83.5]] }
   ],
   squat: [{ joints: standing }, { joints: squat }],
   bandCurl: [
@@ -79,6 +80,7 @@ const poses = {
 
 const oneLeg = 'Une jambe travaille';
 const bothLegs = 'Les deux jambes ensemble';
+const focusLabels = { quads: 'Avant de la cuisse', hamstrings: 'Arrière de la cuisse', hips: 'Fessiers et arrière des cuisses' };
 const movementCues = {
   quadriceps: [oneLeg, 'Relâche la cuisse', 'Contracte la cuisse, genou vers le tapis', 3, [0, 1]],
   straightLeg: [oneLeg, 'Jambe tendue au départ', 'La jambe tendue se soulève', 4],
@@ -119,38 +121,51 @@ function limb(context, points, width, color) {
   stroke(context, points, width, color);
 }
 
-function backLeg({ joints: [, , , knee, ankle], farLeg }) {
-  return farLeg ?? [[knee[0] - 5, knee[1] + 1], [ankle[0] - 5, ankle[1]]];
-}
-
-function drawPose(context, pose, character, avatar, top, height) {
-  const { joints, prop, farLeg, weight, highlight, footLift } = pose;
+function drawPose(context, pose, character, avatar) {
+  const { joints, prop, farLeg, weight, focus, effort, footLift } = pose;
   const [head, shoulder, hip, knee, ankle, elbow, hand] = joints;
   const { skin, hair, shirt, pants, shorts, longSleeves } = character;
   const legColor = shorts ? skin : pants;
   context.lineJoin = context.lineCap = 'round';
-  stroke(context, [[14, 113], [138, 113]], 1, '#d4d8da');
-  if (prop === 'mat' || prop === 'band') stroke(context, [[20, 111], [138, 111]], 4, '#a7b9b5');
+  if (pose.training) {
+    context.fillStyle = '#0a14209c';
+    context.beginPath();
+    context.ellipse(76, 115, 65, 3.3, 0, 0, Math.PI * 2);
+    context.fill();
+  }
+  if (!pose.training) stroke(context, [[14, 113], [138, 113]], 1, '#d4d8da');
+  if (pose.training || prop === 'mat' || prop === 'band') {
+    stroke(context, [[15, 113], [137, 113]], 4.5, '#263841');
+    stroke(context, [[15, 111], [137, 111]], 1.5, '#78919b');
+  }
   if (prop === 'chair') stroke(context, [[47, 111], [47, 59], [47, 78], [76, 78], [76, 111]], 3, '#748493');
   if (prop === 'step') {
-    context.fillStyle = '#d7dfdf';
-    context.fillRect(88, 88, 39, 24);
-    context.strokeStyle = '#748493';
-    context.lineWidth = 1.3;
-    context.strokeRect(88, 88, 39, 24);
+    const face = context.createLinearGradient(0, 88, 0, 112);
+    face.addColorStop(0, '#927a62');
+    face.addColorStop(1, '#5b4940');
+    context.fillStyle = '#382e2a';
+    context.fillRect(91, 91, 41, 21);
+    context.fillStyle = face;
+    context.fillRect(88, 88, 39, 23);
+    stroke(context, [[88, 88], [128, 88]], 1.9, '#c0a485');
+    stroke(context, [[90, 97], [124, 97]], .6, '#6d5647');
+    stroke(context, [[89, 104], [126, 104]], .6, '#675042');
+    stroke(context, [[91, 108], [123, 108]], .5, '#ab8d73');
   }
   if (prop === 'band') stroke(context, [[16, 110], [ankle[0], ankle[1]]], 1.8, '#5d8a70');
 
-  if (drawExerciseAvatar(context, pose, avatar, top, height)) return;
+  if (drawExerciseAvatar(context, pose, avatar)) {
+    if (weight) stroke(context, [[hand[0] - 4, hand[1] + 1], [hand[0] + 4, hand[1] + 1]], 4, '#323d44');
+    return;
+  }
 
   const [backKnee, backAnkle] = farLeg;
   limb(context, [hip, backKnee], 8, pants);
   limb(context, [backKnee, backAnkle], 6, legColor);
   limb(context, [backAnkle, [backAnkle[0] + 6, backAnkle[1] + 3]], 4, '#f2eee3');
-  limb(context, [hip, knee], 11, highlight === 'thigh' ? '#e7aa7b' : pants);
+  limb(context, [hip, knee], 11, pants);
   limb(context, [knee, ankle], 7, legColor);
-  limb(context, [ankle, [ankle[0] + 8 - 3 * footLift, ankle[1] + 3 - 13 * footLift]], 4.5,
-    highlight === 'heel' ? '#e7aa7b' : '#f2eee3');
+  limb(context, [ankle, [ankle[0] + 8 - 3 * footLift, ankle[1] + 3 - 13 * footLift]], 4.5, '#f2eee3');
   limb(context, [shoulder, hip], 15, shirt);
   limb(context, [[head[0], head[1] + 11], shoulder], 5, skin);
   limb(context, [shoulder, elbow, hand], 6, skin);
@@ -166,13 +181,7 @@ function drawPose(context, pose, character, avatar, top, height) {
   stroke(context, [[head[0] - 5, head[1] + 4], [head[0] - 3, head[1]], [head[0] + 4, head[1] + 1]], 3, hair);
   stroke(context, [[head[0] + 3, head[1] + 5], [head[0] + 4, head[1] + 5]], 1, ink);
   stroke(context, [[head[0] + 4, head[1] + 10], [head[0] + 5, head[1] + 10]], 1, ink);
-}
-
-function interpolate(from, to, amount) {
-  return from.map(([x, y], index) => {
-    const [targetX, targetY] = to[index];
-    return [x + (targetX - x) * amount, y + (targetY - y) * amount];
-  });
+  lightWorkingLeg(context, hip, knee, focus, effort);
 }
 
 function drawCue(context, [x, y], [dx, dy], top, bottom, staticPress) {
@@ -188,7 +197,7 @@ function drawCue(context, [x, y], [dx, dy], top, bottom, staticPress) {
     [tipX - ux * 5 - uy * 4, tipY - uy * 5 + ux * 4]], 2, '#99512c');
 }
 
-export function createExerciseIllustration(key, onPlay) {
+export function createExerciseIllustration(key, onPlay, { training = false } = {}) {
   const figure = document.createElement('figure');
   figure.className = 'coaching-exercise-illustration';
   const canvas = document.createElement('canvas');
@@ -199,22 +208,21 @@ export function createExerciseIllustration(key, onPlay) {
   play.className = 'coaching-demo-play';
   play.textContent = 'Lire le mouvement';
   const [from, to] = poses[key];
+  const { focus, timing } = exerciseMotion[key];
   const floorExercise = from.prop === 'mat' || from.prop === 'band';
-  const frameHeight = floorExercise ? 76 : 120;
-  const offset = floorExercise ? -44 : 0;
+  const frameHeight = floorExercise ? (key === 'straightLeg' ? 86 : 76) : key === 'stepUp' ? 132 : 120;
+  const offset = frameHeight - 120;
   canvas.height = frameHeight * 3;
   const caption = document.createElement('figcaption');
   const [stance, restText, actionText, cueJoint, overrideDirection] = movementCues[key];
   const stanceLabel = document.createElement('strong');
   stanceLabel.className = 'coaching-exercise-stance';
-  stanceLabel.textContent = stance;
+  stanceLabel.textContent = `${stance} · ${focusLabels[focus]}`;
   const [startX, startY] = from.joints[cueJoint];
   const [endX, endY] = to.joints[cueJoint];
   const direction = overrideDirection ?? [endX - startX, endY - startY];
   figure.append(stanceLabel, canvas, caption, play);
 
-  const fromBack = backLeg(from);
-  const toBack = backLeg(to);
   const avatar = getRunnerCharacter();
   const preset = RUNNER_CHARACTERS[avatar];
   const character = {
@@ -226,23 +234,34 @@ export function createExerciseIllustration(key, onPlay) {
     longSleeves: preset.longSleeves
   };
   const context = canvas.getContext('2d');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let request;
+  let effortRequest;
   let elapsed = 0;
   let previousTime;
+  let previewEnd = false;
+  let lastAmount = 0;
+  let lastReturning = false;
 
   function draw(amount, returning = false) {
+    if (!context) return;
+    lastAmount = amount;
+    lastReturning = returning;
     context.clearRect(0, -offset, 152, frameHeight);
-    const joints = interpolate(from.joints, to.joints, amount);
+    const { joints, farLeg } = sampleExercisePose(key, from, to, amount);
     drawPose(context, {
       ...from,
+      training,
       joints,
-      farLeg: interpolate(fromBack, toBack, amount),
-      highlight: amount > .6 ? to.highlight : undefined,
+      farLeg,
+      focus,
+      bilateral: stance === bothLegs,
+      effort: key === 'eccentricCurl' ? .85 - .3 * amount : amount,
       footLift: (to.footLift ?? 0) * amount
-    }, character, avatar, -offset, frameHeight);
-    if (amount > .28 && !(returning && overrideDirection)) {
+    }, character, avatar);
+    if (!training && amount > .28 && !(returning && overrideDirection)) {
       const arrow = returning ? [-direction[0], -direction[1]] : direction;
-      drawCue(context, joints[cueJoint], arrow, -offset, frameHeight - offset, Boolean(to.highlight));
+      drawCue(context, joints[cueJoint], arrow, -offset, frameHeight - offset, Boolean(overrideDirection));
     }
     const instruction = amount <= .28 ? restText : returning
       ? 'Retour à la position de départ'
@@ -251,6 +270,7 @@ export function createExerciseIllustration(key, onPlay) {
   }
 
   function stop() {
+    cancelAnimationFrame(effortRequest);
     if (request === undefined) return;
     cancelAnimationFrame(request);
     request = undefined;
@@ -259,22 +279,55 @@ export function createExerciseIllustration(key, onPlay) {
   }
 
   function tick(now) {
-    elapsed += previousTime === undefined ? 0 : Math.min(now - previousTime, 50);
+    elapsed += previousTime === undefined ? 0 : Math.min(now - previousTime, 80);
     previousTime = now;
-    const oneWay = key === 'landing' || key === 'direction';
-    const cycle = elapsed % (oneWay ? 2300 : 3600);
-    const progress = Math.max(0, Math.min(1, (cycle - 400) / 1100, oneWay ? 1 : (3500 - cycle) / 1100));
-    draw(progress ** 2 * (3 - 2 * progress), !oneWay && cycle > 2400);
-    request = requestAnimationFrame(tick);
+    const { progress, returning, done } = sampleDemo(timing, elapsed);
+    draw(progress, returning);
+    if (done) {
+      stop();
+      elapsed = 0;
+      play.textContent = 'Revoir le mouvement';
+    } else {
+      request = requestAnimationFrame(tick);
+    }
+  }
+
+  function showEffort(target) {
+    stop();
+    elapsed = 0;
+    play.textContent = 'Lire le mouvement';
+    if (reducedMotion.matches) {
+      previewEnd = Boolean(target);
+      draw(target);
+      return;
+    }
+
+    const initial = lastAmount;
+    const start = performance.now();
+    function adjust(now) {
+      const progress = Math.min(1, (now - start) / 240);
+      draw(initial + (target - initial) * (1 - (1 - progress) ** 3));
+      if (progress < 1) effortRequest = requestAnimationFrame(adjust);
+    }
+    effortRequest = requestAnimationFrame(adjust);
   }
 
   if (context) {
     context.scale(3, 3);
     context.translate(0, offset);
     draw(0);
+    onExerciseAvatarReady(() => draw(lastAmount, lastReturning));
     play.onclick = () => {
+      cancelAnimationFrame(effortRequest);
       if (request !== undefined) {
         stop();
+        return;
+      }
+      if (reducedMotion.matches) {
+        onPlay(stop);
+        previewEnd = !previewEnd;
+        draw(Number(previewEnd));
+        play.textContent = previewEnd ? 'Voir le départ' : 'Voir la position finale';
         return;
       }
       onPlay(stop);
@@ -283,5 +336,5 @@ export function createExerciseIllustration(key, onPlay) {
     };
   } else play.hidden = true;
 
-  return figure;
+  return { figure, draw, showEffort, stop, play };
 }

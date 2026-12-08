@@ -15,7 +15,7 @@ import { createRehabSelection } from './ui/RehabSelection.js';
 import { registerCoachingInput } from './input/CoachingInput.js';
 import { getRunnerCharacter, RUNNER_CHARACTERS, saveRunnerCharacter } from '../runner/theme/wardrobe.js';
 
-export function createCoachingMode({ scene, camera, pauseScreen, onHome }) {
+export function createCoachingMode({ scene, camera, pauseScreen, getOrientation, onHome }) {
   const coachingLights = setupCoachingLights(scene);
   const coachingScreen = createCoachingScreen();
   const completeScreen = createCoachingCompleteScreen();
@@ -44,7 +44,7 @@ export function createCoachingMode({ scene, camera, pauseScreen, onHome }) {
   };
   const releaseInput = registerCoachingInput(coachingLogic, canInteract, syncPauseButton);
 
-  const rehabSelection = createRehabSelection(muscle => {
+  const rehabSelection = createRehabSelection(getOrientation, muscle => {
     entry.hidden = true;
     activate();
     coachingLogic.start(muscle);
