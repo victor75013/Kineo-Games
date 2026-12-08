@@ -1,130 +1,256 @@
-// Service UUID and optional services from feature/imu-bluetooh.
+const BLE_OPTIONAL_SERVICES = [
+  0x1800,
+  0x1801,
+  0x180a,
+  0x180f,
+  0x1812,
+  0x1816,
+  0x1820,
+  0x1843
+];
 const IMU_SERVICE_UUID = '19b10000-e8f2-537e-4f6c-d104768a1214';
-const OPTIONAL_SERVICES = [IMU_SERVICE_UUID, 0x1800, 0x1801, 0x180a, 0x180f, 0x1812, 0x1816, 0x1820, 0x1843];
-const motionUuids = [2, 1, 3].map(id => IMU_SERVICE_UUID.replace('0000-', `000${id}-`));
-const supportsNotifications = ({ properties }) => properties.notify || properties.indicate;
 
-async function* findMotionCharacteristics(server) {
-  let preferred;
-  try {
-    preferred = await server.getPrimaryService(IMU_SERVICE_UUID);
-  } catch (error) {
-    if (error.name !== 'NotFoundError' && error.name !== 'SecurityError') throw error;
-  }
-
-  const serviceCharacteristics = async service => {
-    const items = await service.getCharacteristics();
-    return items.filter(({ uuid, properties }) => {
-      if (!properties.read && !properties.notify && !properties.indicate) return false;
-      // Discard standard GATT metadata and the IMU's control and firmware channels.
-      if (uuid.endsWith('-0000-1000-8000-00805f9b34fb')) return false;
-      return !uuid.endsWith(IMU_SERVICE_UUID.slice(8)) || motionUuids.includes(uuid);
-    }).sort((a, b) => {
-      const priority = item => {
-        const index = motionUuids.indexOf(item.uuid);
-        return (supportsNotifications(item) ? 0 : motionUuids.length + 1) + (index < 0 ? motionUuids.length : index);
-      };
-      return priority(a) - priority(b);
-    });
-  };
-
-  if (preferred) yield* await serviceCharacteristics(preferred);
-  for (const service of await server.getPrimaryServices()) {
-    if (service.uuid !== preferred?.uuid) yield* await serviceCharacteristics(service);
+function report(onProgress, payload) {
+  if (typeof onProgress === 'function') {
+    onProgress(payload);
   }
 }
 
-export async function connectBluetoothImu(bluetooth, { onData, onProgress, onDisconnected }) {
-  onProgress('Choisis le capteur dans le sélecteur Bluetooth.');
-  let device;
-  try {
-    // The chooser must open while the button click still grants user activation.
-    device = await bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: OPTIONAL_SERVICES });
-  } catch (error) {
-    if (error.name === 'NotFoundError') return null;
-    throw error;
+export function createWebBluetoothImuConnector() {
+  let device = null;
+  let server = null;
+  let activeCharacteristics = [];
+  let dataCallback = null;
+  let notificationCleanups = [];
+
+  function isSupported() {
+    return typeof navigator !== 'undefined' && !!navigator.bluetooth;
   }
 
-  let activeCharacteristic;
-  let readTimer;
-  let closed = false;
-  let ready = false;
-
-  function emit(characteristic, view, type) {
-    if (closed || !view?.byteLength) return;
-    const bytes = Array.from(new Uint8Array(view.buffer, view.byteOffset, view.byteLength));
-    onData({ uuid: characteristic.uuid, bytes, type });
+  function resetRuntimeState() {
+    notificationCleanups.forEach((cleanup) => cleanup());
+    notificationCleanups = [];
+    activeCharacteristics = [];
+    server = null;
+    dataCallback = null;
   }
 
-  function receive(event) {
-    emit(event.target, event.target.value, 'notification');
+  function emitData(characteristic, dataView, type) {
+    if (!dataCallback || !dataView) {
+      return;
+    }
+
+    const bytes = Array.from(new Uint8Array(dataView.buffer, dataView.byteOffset, dataView.byteLength));
+
+    dataCallback({
+      uuid: characteristic.uuid,
+      type,
+      bytes,
+      hex: bytes.map((byte) => byte.toString(16).padStart(2, '0')).join(' '),
+      timestamp: Date.now()
+    });
   }
 
-  function close() {
-    if (closed) return;
-    closed = true;
-    clearTimeout(readTimer);
-    activeCharacteristic?.removeEventListener('characteristicvaluechanged', receive);
-    device.removeEventListener('gattserverdisconnected', disconnected);
-    if (device.gatt?.connected) device.gatt.disconnect();
-  }
-
-  function disconnected() {
-    close();
-    if (ready) onDisconnected();
-  }
-
-  async function poll(characteristic, view) {
+  async function resolveImuService(gattServer, onProgress) {
     try {
-      emit(characteristic, view ?? await characteristic.readValue(), 'read');
+      report(onProgress, {
+        progress: 84,
+        message: 'Recherche du service IMU cible',
+        log: true
+      });
+
+      return await gattServer.getPrimaryService(IMU_SERVICE_UUID);
     } catch {
-      // Another read can succeed after a temporary GATT failure.
+      report(onProgress, {
+        progress: 86,
+        message: 'Service IMU cible absent, exploration complete des services',
+        log: true
+      });
     }
-    if (!closed && device.gatt.connected) {
-      readTimer = setTimeout(() => void poll(characteristic), 100);
-    } else if (!closed) {
-      disconnected();
-    }
-  }
 
-  device.addEventListener('gattserverdisconnected', disconnected);
-  try {
-    onProgress('Connexion au capteur et recherche du service de mouvement…');
-    const server = await device.gatt.connect();
-    let firstValue;
-    for await (const characteristic of findMotionCharacteristics(server)) {
-      if (supportsNotifications(characteristic)) {
-        characteristic.addEventListener('characteristicvaluechanged', receive);
-        try {
-          await characteristic.startNotifications();
-          activeCharacteristic = characteristic;
-          break;
-        } catch {
-          characteristic.removeEventListener('characteristicvaluechanged', receive);
-        }
-      }
+    const services = await gattServer.getPrimaryServices();
+    let fallbackService = null;
 
-      if (characteristic.properties.read) {
-        try {
-          firstValue = await characteristic.readValue();
-          activeCharacteristic = characteristic;
-          break;
-        } catch {
-          // Try the next characteristic if the peripheral refuses this read.
-        }
+    for (const service of services) {
+      const characteristics = await service.getCharacteristics();
+      const hasDataCharacteristic = characteristics.some((characteristic) => {
+        const properties = characteristic.properties;
+        return properties.notify || properties.indicate || properties.read;
+      });
+
+      if (hasDataCharacteristic) {
+        fallbackService = service;
+        break;
       }
     }
 
-    if (closed || !server.connected) throw new Error('La connexion Bluetooth au capteur a été interrompue.');
-    if (!activeCharacteristic) throw new Error('Ce périphérique n’expose aucun flux IMU lisible.');
-    ready = true;
-    if (firstValue) void poll(activeCharacteristic, firstValue);
-    else if (activeCharacteristic.properties.read) {
-      void activeCharacteristic.readValue().then(view => emit(activeCharacteristic, view, 'read')).catch(() => {});
+    if (!fallbackService) {
+      throw new Error('Aucun service compatible READ/NOTIFY trouve');
     }
-    return { name: device.name || 'Capteur IMU', close };
-  } catch (error) {
-    close();
-    throw error;
+
+    return fallbackService;
   }
+
+  async function configureCharacteristics(characteristics, onProgress) {
+    const discovered = [];
+
+    for (const characteristic of characteristics) {
+      const properties = characteristic.properties;
+      const descriptor = {
+        uuid: characteristic.uuid,
+        read: !!properties.read,
+        notify: !!properties.notify,
+        indicate: !!properties.indicate,
+        write: !!properties.write
+      };
+
+      discovered.push(descriptor);
+
+      report(onProgress, {
+        progress: 90,
+        message: `Caracteristique: ${descriptor.uuid}`,
+        log: true
+      });
+
+      if (descriptor.notify || descriptor.indicate) {
+        await characteristic.startNotifications();
+
+        const listener = (event) => {
+          const target = event.target;
+          emitData(characteristic, target?.value, 'notification');
+        };
+
+        characteristic.addEventListener('characteristicvaluechanged', listener);
+
+        notificationCleanups.push(() => {
+          characteristic.removeEventListener('characteristicvaluechanged', listener);
+          characteristic.stopNotifications().catch(() => {});
+        });
+
+        report(onProgress, {
+          progress: 93,
+          message: `Notifications activees: ${descriptor.uuid}`,
+          log: true
+        });
+      }
+
+      if (descriptor.read) {
+        try {
+          const value = await characteristic.readValue();
+          emitData(characteristic, value, 'read');
+        } catch (error) {
+          report(onProgress, {
+            progress: 95,
+            message: `Lecture impossible: ${descriptor.uuid} (${error instanceof Error ? error.message : 'erreur'})`,
+            log: true
+          });
+        }
+      }
+    }
+
+    return discovered;
+  }
+
+  async function connect({ onProgress, onData } = {}) {
+    report(onProgress, {
+      progress: 8,
+      message: 'Verification Web Bluetooth',
+      log: true
+    });
+
+    if (!isSupported()) {
+      throw new Error('Web Bluetooth non disponible');
+    }
+
+    resetRuntimeState();
+    dataCallback = typeof onData === 'function' ? onData : null;
+
+    report(onProgress, {
+      progress: 58,
+      message: 'Recherche des p?riph?riques BLE dans le s?lecteur du navigateur',
+      log: true
+    });
+
+    const requestedDevice = await navigator.bluetooth.requestDevice({
+      acceptAllDevices: true,
+      optionalServices: [IMU_SERVICE_UUID, ...BLE_OPTIONAL_SERVICES]
+    });
+
+    report(onProgress, {
+      progress: 74,
+      message: 'Connexion GATT en cours',
+      log: true
+    });
+
+    const gattServer = await requestedDevice.gatt.connect();
+    server = gattServer;
+
+    report(onProgress, {
+      progress: 88,
+      message: 'Decouverte des services BLE',
+      log: true
+    });
+
+    const imuService = await resolveImuService(gattServer, onProgress);
+    const characteristics = await imuService.getCharacteristics();
+    activeCharacteristics = characteristics;
+    const discoveredCharacteristics = await configureCharacteristics(characteristics, onProgress);
+    const services = await gattServer.getPrimaryServices();
+
+    requestedDevice.addEventListener('gattserverdisconnected', () => {
+      resetRuntimeState();
+    });
+
+    report(onProgress, {
+      progress: 100,
+      message: `Connexion etablie (${services.length} service(s), ${discoveredCharacteristics.length} caracteristique(s))`,
+      log: true
+    });
+
+    device = requestedDevice;
+
+    return {
+      id: requestedDevice.id,
+      name: requestedDevice.name || 'IMU BLE',
+      scanMethod: 'chooser-only',
+      candidatesCount: 1,
+      servicesCount: services.length,
+      serviceUuid: imuService.uuid,
+      characteristics: discoveredCharacteristics
+    };
+  }
+
+  function disconnect() {
+    if (!device) {
+      return;
+    }
+
+    resetRuntimeState();
+
+    if (device.gatt?.connected) {
+      device.gatt.disconnect();
+    }
+
+    device = null;
+  }
+
+  function onDisconnected(callback) {
+    if (!device) {
+      return () => {};
+    }
+
+    const handler = () => callback();
+    device.addEventListener('gattserverdisconnected', handler);
+
+    return () => {
+      device.removeEventListener('gattserverdisconnected', handler);
+    };
+  }
+
+  return {
+    isSupported,
+    connect,
+    disconnect,
+    onDisconnected
+  };
 }

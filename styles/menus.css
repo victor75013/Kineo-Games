@@ -456,7 +456,7 @@ body:has(#home-screen:not([hidden])) #fullscreen-btn {
   text-align: right;
 }
 
-:is(#home-imu-calibrate, #home-imu-usb, #home-imu-toggle, #home-imu-restart)[hidden] {
+:is(#home-imu-calibrate, #home-imu-toggle)[hidden] {
   display: none;
 }
 
