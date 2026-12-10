@@ -13,6 +13,14 @@ import { createRainToads } from '../entities/RainToads.js';
 import { createNightOwl } from '../entities/NightOwl.js';
 import { createRunnerTunnel, createTunnelEntrance } from '../entities/RunnerTunnel.js';
 
+function crossesDoor(z, laneX, distance, previousBox, playerBox) {
+  if (distance <= 0 || z < 0 || z >= distance) return false;
+  const crossing = 1 - z / distance;
+  const x = previousBox.x + (playerBox.x - previousBox.x) * crossing;
+  const y = previousBox.minY + (playerBox.minY - previousBox.minY) * crossing;
+  return y <= 0.15 && Math.abs(x - laneX) <= RUNNER_CONFIG.tunnelEntranceWidth / 2 - playerBox.halfW;
+}
+
 export function createTrackLogic(scene) {
   const { segments, setSnow, setRain, waterGaps, waterGapHalfLength, bridgeHalfWidth, updateRiver } = createTrackSegments();
   const { segmentLength, segmentCount, lanes } = RUNNER_CONFIG;
@@ -74,20 +82,39 @@ export function createTrackLogic(scene) {
     return Math.min(...waterGaps.map(gap => Math.abs(gap.position.z - z)));
   }
 
+  function resetSurface() {
+    segments.forEach((segment, index) => {
+      segment.position.z = segmentLength * (1 - index);
+      segment.userData.penguins?.userData.resetPenguins();
+      segment.userData.kangaroo?.reset();
+    });
+    waterGaps.forEach(chooseCrossing);
+    if (raining) toads.update(sceneryTime, reducedMotion?.matches);
+    wolf.reset();
+    splashCooldown = 0;
+    splashes.reset();
+  }
+
   return {
     setSnow,
     isUnderwater: () => underwater,
-    enterTunnel(distance, previousBox, playerBox) {
-      if (underwater || distance <= 0) return false;
+    changeRoute(distance, previousBox, playerBox) {
+      if (underwater) {
+        const tookExit = tunnel.exits.some(door => door.visible &&
+          crossesDoor(door.position.z, door.position.x, distance, previousBox, playerBox));
+        if (!tookExit) return false;
+        underwater = false;
+        tunnel.setVisible(false);
+        resetSurface();
+        for (const segment of segments) segment.visible = true;
+        tunnel.reveal(reducedMotion?.matches);
+        return true;
+      }
       for (const gap of waterGaps) {
         const entrance = gap.userData.tunnelEntrance;
         if (!entrance?.visible) continue;
         const z = gap.position.z + entrance.position.z;
-        if (z < 0 || z >= distance) continue;
-        const crossing = 1 - z / distance;
-        const x = previousBox.x + (playerBox.x - previousBox.x) * crossing;
-        const y = previousBox.minY + (playerBox.minY - previousBox.minY) * crossing;
-        if (y > 0.15 || Math.abs(x - entrance.position.x) > RUNNER_CONFIG.tunnelEntranceWidth / 2 - playerBox.halfW) continue;
+        if (!crossesDoor(z, entrance.position.x, distance, previousBox, playerBox)) continue;
         underwater = true;
         tunnel ??= createRunnerTunnel(scene);
         tunnel.start(reducedMotion?.matches);
@@ -114,16 +141,8 @@ export function createTrackLogic(scene) {
     reset() {
       underwater = false;
       tunnel?.setVisible(false);
-      segments.forEach((segment, index) => {
-        segment.position.z = segmentLength * (1 - index);
-        segment.userData.penguins?.userData.resetPenguins();
-        segment.userData.kangaroo?.reset();
-      });
-      waterGaps.forEach(chooseCrossing);
-      if (raining) toads.update(sceneryTime, reducedMotion?.matches);
-      wolf.reset();
-      splashCooldown = 0;
-      splashes.reset();
+      tunnel?.clearReveal();
+      resetSurface();
     },
     splashThroughPuddle(playerBox, previousBox, distance) {
       if (!raining || splashCooldown > 0 || !playerBox.grounded || playerBox.minY > 0.045) return;
@@ -177,8 +196,11 @@ export function createTrackLogic(scene) {
       }
       return null;
     },
-    hasWaterBetween(minZ, maxZ) {
-      if (underwater) return false;
+    blocksSpawnBetween(minZ, maxZ) {
+      if (underwater) {
+        return tunnel.exits.some(door => door.visible &&
+          minZ < door.position.z + 3 && maxZ > door.position.z - 3);
+      }
       const center = (minZ + maxZ) / 2;
       const reach = (maxZ - minZ) / 2 + waterGapHalfLength;
       return waterGaps.some(gap => {
@@ -225,6 +247,7 @@ export function createTrackLogic(scene) {
     },
 
     update(distance, dt) {
+      tunnel?.updateReveal(dt, reducedMotion?.matches);
       if (underwater) {
         tunnel.update(distance, dt, reducedMotion?.matches);
         return;

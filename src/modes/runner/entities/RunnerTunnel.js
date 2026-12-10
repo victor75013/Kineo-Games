@@ -53,6 +53,13 @@ export function createTunnelEntrance(bankZ) {
   ramp.rotation.x = -0.235;
   arch(group, radius - 0.13, 2.2, 0.13, -3.57, light);
 
+  addCrossingSign(group, RUNNER_TEXTS.tunnelEntrance, 2.72);
+  group.position.z = bankZ;
+  group.visible = false;
+  return group;
+}
+
+function addCrossingSign(group, text, y) {
   const sign = document.createElement('canvas');
   sign.width = 256;
   sign.height = 64;
@@ -65,14 +72,27 @@ export function createTunnelEntrance(bankZ) {
   ctx.font = 'bold 36px monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(RUNNER_TEXTS.tunnelEntrance, 128, 34);
+  ctx.fillText(text, 128, 34);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.44),
     new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sign) }));
-  board.position.set(0, 2.72, 0.21);
+  board.position.set(0, y, 0.21);
   group.add(board);
-  group.position.z = bankZ;
-  group.visible = false;
-  return group;
+}
+
+function createTunnelExit() {
+  const door = new THREE.Group();
+  const halfWidth = RUNNER_CONFIG.tunnelEntranceWidth / 2;
+  for (const side of [-1, 1]) {
+    beam(door, steel, side * halfWidth, 1.24, -0.07, 0.22, 2.48, 0.54);
+    beam(door, amber, side * (halfWidth - 0.09), 1.24, 0.22, 0.055, 2.2, 0.04);
+    beam(door, light, side * 0.13, 1.59, -1.38, 0.31, 0.065, 0.03).rotation.z = side * -0.72;
+  }
+  beam(door, steel, 0, 2.49, -0.07, halfWidth * 2 + 0.22, 0.23, 0.54);
+  beam(door, steel, 0, 1.18, -1.48, halfWidth * 2, 2.35, 0.12);
+  beam(door, trim, 0, 0.16, -0.76, halfWidth * 2, 0.16, 1.65).rotation.x = 0.29;
+  addCrossingSign(door, RUNNER_TEXTS.tunnelExit, 2.72);
+  door.name = 'Tunnel exit';
+  return door;
 }
 
 function rippledMaterial(color, time, surface) {
@@ -284,6 +304,16 @@ export function createRunnerTunnel(scene) {
   const radius = RUNNER_CONFIG.trackWidth / 2 + 0.34;
   const time = { value: 0 };
   const group = new THREE.Group();
+  const { lanes, tunnelChance, tunnelExitSpacing } = RUNNER_CONFIG;
+  const exits = Array.from({ length: 4 }, () => {
+    const door = createTunnelExit();
+    group.add(door);
+    return door;
+  });
+  function placeExit(door, z) {
+    door.visible = Math.random() < tunnelChance;
+    door.position.set(Math.random() < 0.5 ? lanes[0] : lanes[lanes.length - 1], 0, z);
+  }
   const water = rippledMaterial(palette.waterSurface, time, true);
   const floor = rippledMaterial(palette.deck, time, false);
   const bed = new THREE.MeshLambertMaterial({ color: palette.riverbed });
@@ -341,10 +371,16 @@ export function createRunnerTunnel(scene) {
   }));
   veil.frustumCulled = false;
   veil.renderOrder = 100;
-  group.add(veil);
+  veil.visible = false;
+  scene.add(veil);
   group.visible = false;
   scene.add(group);
   let elapsed = 0;
+  function reveal(reducedMotion) {
+    elapsed = 0;
+    veil.visible = true;
+    veil.material.uniforms.opacity.value = reducedMotion ? 0.32 : 0.92;
+  }
 
   function updateWildlife() {
     for (const [index, { schools, patrol, mermaid }] of chunks.entries()) {
@@ -382,16 +418,29 @@ export function createRunnerTunnel(scene) {
   }
 
   return {
+    exits,
+    reveal,
+    clearReveal() { veil.visible = false; },
+    updateReveal(dt, reducedMotion) {
+      if (!veil.visible) return;
+      elapsed += dt;
+      const opacity = Math.max(0, 1 - elapsed / RUNNER_CONFIG.tunnelRevealTime) ** 2;
+      veil.visible = opacity > 0;
+      veil.material.uniforms.opacity.value = opacity * (reducedMotion ? 0.32 : 0.92);
+    },
     start(reducedMotion) {
       chunks.forEach(({ chunk }, index) => { chunk.position.z = length * (0.5 - index); });
-      elapsed = 0;
+      exits.forEach((door, index) => placeExit(door, -(index + 0.5) * tunnelExitSpacing));
       time.value = 0;
       updateWildlife();
-      veil.visible = true;
-      veil.material.uniforms.opacity.value = reducedMotion ? 0.32 : 0.92;
+      reveal(reducedMotion);
     },
     setVisible(visible) { group.visible = visible; },
     update(distance, dt, reducedMotion) {
+      for (const door of exits) {
+        door.position.z += distance;
+        if (door.position.z > 8) placeExit(door, door.position.z - tunnelExitSpacing * exits.length);
+      }
       for (const { chunk } of chunks) {
         chunk.position.z += distance;
         if (chunk.position.z > length) chunk.position.z -= length * chunks.length;
@@ -399,12 +448,6 @@ export function createRunnerTunnel(scene) {
       if (!reducedMotion) {
         time.value += dt;
         updateWildlife();
-      }
-      if (veil.visible) {
-        elapsed += dt;
-        const opacity = Math.max(0, 1 - elapsed / RUNNER_CONFIG.tunnelRevealTime) ** 2;
-        veil.visible = opacity > 0;
-        veil.material.uniforms.opacity.value = opacity * (reducedMotion ? 0.32 : 0.92);
       }
     }
   };

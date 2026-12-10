@@ -24,6 +24,7 @@ export const RUNNER_CONFIG = {
   trackHeight: 0.4,
   tunnelChance: 0.15,
   tunnelEntranceWidth: 2.15,
+  tunnelExitSpacing: 64,
   tunnelRevealTime: 0.45,
 
   // Obstacles

@@ -71,19 +71,24 @@ function buildDeck(style, plankMaterial, beamMaterial) {
     }
   }
   mesh.visible = false;
-  return mesh;
+  return { mesh, planks };
 }
 
 export function createPlatformLogic(scene) {
   const wood = getRunnerTexture('wood');
   const plankMaterial = new THREE.MeshLambertMaterial({ map: wood });
   const beamMaterial = new THREE.MeshLambertMaterial({ map: wood, color: 0x6e4a31 });
-  const tunnelPlank = new THREE.MeshLambertMaterial({ color: RUNNER_THEME.tunnel.glass });
-  const tunnelBeam = new THREE.MeshLambertMaterial({ color: RUNNER_THEME.tunnel.frame });
+  const metal = RUNNER_THEME.tunnel.platform;
+  const tunnelPlank = new THREE.MeshPhongMaterial({
+    color: metal.plate, specular: metal.shine, shininess: 72, map: getRunnerTexture('treadPlate')
+  });
+  const tunnelBeam = new THREE.MeshPhongMaterial({
+    color: metal.support, specular: metal.shine, shininess: 48
+  });
   const decks = deckStyles.map(style => {
-    const mesh = buildDeck(style, plankMaterial, beamMaterial);
+    const { mesh, planks } = buildDeck(style, plankMaterial, beamMaterial);
     scene.add(mesh);
-    return { style, mesh };
+    return { style, mesh, planks, woodColors: planks.instanceColor };
   });
   let remaining = 0;
 
@@ -110,9 +115,10 @@ export function createPlatformLogic(scene) {
 
   return {
     setUnderwater(underwater) {
-      for (const { mesh } of decks) {
+      for (const { mesh, planks, woodColors } of decks) {
+        planks.instanceColor = underwater ? null : woodColors;
         for (const part of mesh.children) {
-          if (part.isInstancedMesh) part.material = underwater ? tunnelPlank : plankMaterial;
+          if (part === planks) part.material = underwater ? tunnelPlank : plankMaterial;
           else part.material = underwater ? tunnelBeam : beamMaterial;
         }
       }

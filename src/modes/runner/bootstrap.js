@@ -56,7 +56,10 @@ export function createRunnerMode({ scene, camera, pauseScreen, getImuRoll, onCus
       weatherPrepared = false;
       audio.playRun().catch(() => { });
     },
-    onEnterTunnel: () => weather.pick('underwater'),
+    onEnvironmentChange(underwater) {
+      if (underwater) weather.pick('underwater');
+      else weather.restoreSurface();
+    },
     onPause: () => {
       audio.pause().catch(() => { });
     },

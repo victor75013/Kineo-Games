@@ -150,6 +150,7 @@ export function createRunnerWeather(scene, lights, track) {
   scene.add(moonSky);
 
   let active;
+  let surfaceWeather;
   const textures = new Map();
   const loader = new THREE.TextureLoader();
 
@@ -173,20 +174,29 @@ export function createRunnerWeather(scene, lights, track) {
     });
   }
 
+  function applyWeather(option, raining) {
+    active = option;
+    lights.setLighting(active.lighting);
+    const { color, near, far } = active.fog;
+    scene.fog = raining ? new THREE.Fog(color, 17, 75) : new THREE.Fog(color, near, far);
+    showSky();
+    track.setNight(Boolean(active.night));
+    rain.setVisible(raining);
+    track.setRain(raining);
+    track.setSnow(Boolean(active.snow));
+    snow.setVisible(Boolean(active.snow));
+    track.setSunny(active === weatherOptions.normal);
+  }
+
   return {
     pick(selection) {
-      active = weatherOptions[selection] ?? weatherOptions.normal;
-      const raining = Boolean(active.canRain && Math.random() < 0.5);
-      lights.setLighting(active.lighting);
-      const { color, near, far } = active.fog;
-      scene.fog = raining ? new THREE.Fog(color, 17, 75) : new THREE.Fog(color, near, far);
-      showSky();
-      track.setNight(Boolean(active.night));
-      rain.setVisible(raining);
-      track.setRain(raining);
-      track.setSnow(Boolean(active.snow));
-      snow.setVisible(Boolean(active.snow));
-      track.setSunny(active === weatherOptions.normal);
+      const option = weatherOptions[selection] ?? weatherOptions.normal;
+      const raining = Boolean(option.canRain && Math.random() < 0.5);
+      if (option !== weatherOptions.underwater) surfaceWeather = { option, raining };
+      applyWeather(option, raining);
+    },
+    restoreSurface() {
+      if (surfaceWeather) applyWeather(surfaceWeather.option, surfaceWeather.raining);
     },
     hide() {
       active = undefined;

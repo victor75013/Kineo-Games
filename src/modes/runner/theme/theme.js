@@ -38,6 +38,7 @@ export const RUNNER_THEME = {
     deck: 0x426476,
     frame: 0x213f50,
     trim: 0x71939d,
+    platform: { plate: 0xb0c3cd, support: 0x476879, shine: 0xbed7e5 },
     glass: 0x8bf2f2,
     light: 0x82ffe2,
     amber: 0xffc475,

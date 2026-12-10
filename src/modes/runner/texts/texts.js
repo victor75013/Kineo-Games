@@ -8,6 +8,7 @@ export const RUNNER_TEXTS = {
   score: (points, meters) => `${points} pts · ${Math.floor(meters)} m`,
   gold: count => `${count} ${count > 1 ? 'pièces d’or' : 'pièce d’or'}`,
   tunnelEntrance: 'TUNNEL',
+  tunnelExit: 'SURFACE',
 
   pause: {
     title: 'Pause',

@@ -12,6 +12,33 @@ export function getRunnerTexture(surface) {
   context.fillStyle = '#e5e5e5';
   context.fillRect(0, 0, size, size);
 
+  if (surface === 'treadPlate') {
+    for (let row = 0; row < 4; row++) {
+      for (let column = 0; column < 10; column++) {
+        context.save();
+        context.translate(10 + column * 12, 16 + row * 32);
+        context.rotate((row + column) % 2 ? Math.PI / 3 : -Math.PI / 3);
+        context.fillStyle = '#969696';
+        context.fillRect(-2, -8, 5, 17);
+        context.fillStyle = '#f9f9f9';
+        context.fillRect(-2, -8, 2, 15);
+        context.restore();
+      }
+    }
+    context.fillStyle = '#656565';
+    for (const x of [7, 121]) {
+      for (const y of [8, 120]) {
+        context.beginPath();
+        context.arc(x, y, 3.5, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.anisotropy = 4;
+    textures.set(surface, texture);
+    return texture;
+  }
+
   let seed = 1729;
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;

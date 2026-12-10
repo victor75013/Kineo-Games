@@ -26,7 +26,7 @@ export function createRunnerGame({
   pauseScreen,
   gameOverScreen,
   onStart,
-  onEnterTunnel,
+  onEnvironmentChange,
   onPause,
   onResume,
   onGameOver,
@@ -297,7 +297,7 @@ export function createRunnerGame({
       const previousBox = player.getCollisionBox();
 
       track.update(dz, dt);
-      platforms.update(dz, obstacles.getActive(), track.hasWaterBetween);
+      platforms.update(dz, obstacles.getActive(), track.blocksSpawnBetween);
       const platformImpact = player.update(dt, groundHeightAt, deckCenterAt);
       if (platformImpact) {
         beginPlatformStumble(platformImpact);
@@ -305,21 +305,22 @@ export function createRunnerGame({
       }
 
       const playerBox = player.getCollisionBox();
-      if (track.enterTunnel(dz, previousBox, playerBox)) {
+      const changedRoute = track.changeRoute(dz, previousBox, playerBox);
+      const underwater = track.isUnderwater();
+      if (changedRoute) {
         obstacles.reset();
         coins.reset();
         platforms.reset();
-        platforms.setUnderwater(true);
+        platforms.setUnderwater(underwater);
         eagle.reset();
         spawnTimer = 0;
-        onEnterTunnel();
+        onEnvironmentChange(underwater);
       }
-      const underwater = track.isUnderwater();
 
       spawnTimer -= dz;
       if (spawnTimer <= 0) {
         const spawnZ = underwater ? RUNNER_CONFIG.tunnelSpawnZ : RUNNER_CONFIG.spawnZ;
-        if (!track.hasWaterBetween(spawnZ - 6, spawnZ + dz + 6)) {
+        if (!track.blocksSpawnBetween(spawnZ - 6, spawnZ + dz + 6)) {
           obstacles.spawnRow(x => !platforms.blocksObstacleAt(spawnZ, x), underwater);
         }
         spawnTimer = RUNNER_CONFIG.spawnDistanceMin + Math.random() * (RUNNER_CONFIG.spawnDistanceMax - RUNNER_CONFIG.spawnDistanceMin);
@@ -360,7 +361,7 @@ export function createRunnerGame({
           updateKangarooStumble(0);
         }
       }
-      gold += coins.update(dt, dz, playerBox, activeObstacles, platforms.getGroundHeight, track.hasWaterBetween);
+      gold += coins.update(dt, dz, playerBox, activeObstacles, platforms.getGroundHeight, track.blocksSpawnBetween);
       if (!underwater) eagle.update(dt);
       hud.showScore(distance, gold);
     }
