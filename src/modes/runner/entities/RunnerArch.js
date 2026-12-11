@@ -4,6 +4,9 @@ import { addSnowLayer, addSnowPatch } from './ScenerySnow.js';
 
 const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
 const mossGeometry = new THREE.IcosahedronGeometry(1, 0);
+const lightGeometry = new THREE.SphereGeometry(0.1, 8, 6);
+const garlandLights = [0xff4a48, 0xffcb55, 0x7ae4ba, 0xbadfff]
+  .map(color => new THREE.MeshBasicMaterial({ color }));
 const icicleGeometry = new THREE.ConeGeometry(1, 1, 5);
 icicleGeometry.rotateZ(Math.PI);
 const iceMaterial = new THREE.MeshPhongMaterial({ color: 0xb9e4f5, emissive: 0x10232b, shininess: 85 });
@@ -173,6 +176,51 @@ export function createRunnerArch(index, trackWidth) {
     case 1: addTimberGate(group, halfTrack); break;
     case 2: addTrilithon(group, halfTrack); break;
     case 3: addStoneArch(group, halfTrack, true); break;
+  }
+
+  const snow = group.userData.snowLayer;
+  if (snow) {
+    const [offset, shoulder, rise, wrapWidth, wrapDepth] = [
+      [0.95, 4.06, 3.2, 0.96, 0.95],
+      [0.93, 6.05, 0, 0.67, 0.69],
+      [1.13, 5.89, 0, 0.96, 1.02],
+      [0.95, 4.06, 2.55, 0.96, 1.01]
+    ][index];
+    const span = halfTrack + offset;
+    const spine = [
+      new THREE.Vector3(-span, 0.65, 0),
+      new THREE.Vector3(-span, shoulder - 0.75, 0)
+    ];
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12;
+      spine.push(new THREE.Vector3(rise ? -span * Math.cos(Math.PI * t) : span * (2 * t - 1),
+        shoulder + rise * Math.sin(Math.PI * t), 0));
+    }
+    spine.push(new THREE.Vector3(span, shoulder - 0.75, 0), new THREE.Vector3(span, 0.65, 0));
+    const arch = new THREE.CatmullRomCurve3(spine);
+    const points = Array.from({ length: 145 }, (_, i) => {
+      const t = i / 144;
+      const point = arch.getPointAt(t);
+      const tangent = arch.getTangentAt(t);
+      const angle = t * Math.PI * 18 + Math.PI / 2;
+      const radial = wrapWidth * Math.cos(angle);
+      point.x -= tangent.y * radial;
+      point.y += tangent.x * radial;
+      point.z = wrapDepth * Math.sin(angle);
+      return point;
+    });
+    const curve = new THREE.CatmullRomCurve3(points);
+    const cable = new THREE.TubeGeometry(curve, 192, 0.045, 5, false);
+    snow.add(new THREE.Mesh(cable, material(0x224b35)));
+    for (let i = 0; i <= 54; i++) {
+      const t = i / 54;
+      const light = new THREE.Mesh(lightGeometry, garlandLights[i % garlandLights.length]);
+      light.position.copy(curve.getPoint(t));
+      const angle = t * Math.PI * 18 + Math.PI / 2;
+      light.position.z += 0.09 * Math.sin(angle);
+      light.scale.y = 1.25;
+      snow.add(light);
+    }
   }
 
   return group;

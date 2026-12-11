@@ -7,6 +7,7 @@ const box = new THREE.BoxGeometry(1, 1, 1);
 const towerWall = new THREE.CylinderGeometry(0.43, 0.5, 1, 8);
 const round = new THREE.IcosahedronGeometry(1, 1);
 const bowlGeometry = new THREE.CylinderGeometry(0.16, 0.095, 0.075, 10);
+const santaHat = new THREE.ConeGeometry(1, 1, 12);
 const roofShape = new THREE.Shape();
 roofShape.moveTo(-0.5, 0);
 roofShape.lineTo(0.5, 0);
@@ -29,6 +30,9 @@ function getMaterials() {
     roof: material(0x784c39, wood),
     dark: material(0x352f28),
     cloth: material(0xa65034),
+    santaRed: material(0xbc232a),
+    santaFur: material(0xfff3dd),
+    santaGold: material(0xe4b14e),
     tapir: material(0x444139),
     polarFur: material(0xfff7e8),
     polarMuzzle: material(0xe8e3d8),
@@ -74,6 +78,22 @@ function buildCabinGuest(group, material, side) {
   piece(guest, round, material.braces, 0, 1.43, 0.02, 0.17, 0.11, 0.16);
   piece(guest, box, material.skin, -0.23, 0.91, 0.15, 0.13, 0.22, 0.23).rotation.x = -0.55;
   group.add(guest);
+
+  const costume = new THREE.Group();
+  costume.position.copy(guest.position);
+  costume.rotation.copy(guest.rotation);
+  group.userData.snowLayer.add(costume);
+  piece(costume, box, material.santaRed, 0, 0.88, 0.01, 0.49, 0.59, 0.33);
+  piece(costume, box, material.santaFur, 0, 0.64, 0.01, 0.51, 0.08, 0.35);
+  piece(costume, box, material.dark, 0, 0.76, 0.01, 0.51, 0.07, 0.35);
+  piece(costume, box, material.santaGold, 0, 0.76, 0.20, 0.10, 0.085, 0.028);
+  for (const x of [-0.13, 0.13]) {
+    piece(costume, box, material.santaRed, x, 0.58, 0.20, 0.22, 0.23, 0.47);
+  }
+  piece(costume, round, material.santaFur, 0, 1.17, 0.19, 0.155, 0.18, 0.10);
+  piece(costume, round, material.santaFur, 0, 1.43, 0.03, 0.19, 0.085, 0.18);
+  piece(costume, santaHat, material.santaRed, 0.04, 1.61, 0.03, 0.165, 0.30, 0.15).rotation.z = -0.3;
+  piece(costume, round, material.santaFur, 0.085, 1.76, 0.03, 0.065, 0.065, 0.065);
 
   if (eating) {
     const bowl = piece(guest, bowlGeometry, material.braces, -0.10, 0.73, 0.42, 1.3, 1, 1.3);

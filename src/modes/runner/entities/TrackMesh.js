@@ -516,10 +516,20 @@ export function createTrackSegments() {
     });
 
     const treeCount = 8;
-    const trunks = new THREE.InstancedMesh(trunkGeometry, barkMaterial, treeCount);
-    const branches = new THREE.InstancedMesh(branchGeometry, barkMaterial, treeCount * 2);
-    const crowns = new THREE.InstancedMesh(canopyGeometry, canopyMaterial, treeCount * 3);
-    const firCount = treeCount + 1;
+    const winterBroadleafCount = 2;
+    function createBroadleafMeshes(count) {
+      const trunks = new THREE.InstancedMesh(trunkGeometry, barkMaterial, count);
+      const branches = new THREE.InstancedMesh(branchGeometry, barkMaterial, count * 2);
+      const crowns = new THREE.InstancedMesh(canopyGeometry, canopyMaterial, count * 3);
+      for (const mesh of [trunks, branches, crowns]) {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+      }
+      return { trunks, branches, crowns };
+    }
+    const yearRoundTrees = createBroadleafMeshes(winterBroadleafCount);
+    const summerTrees = createBroadleafMeshes(treeCount - winterBroadleafCount);
+    const firCount = treeCount - winterBroadleafCount + 1;
     const tierCount = firCount * firTiers.length;
     const firTrunks = new THREE.InstancedMesh(trunkGeometry, barkMaterial, firCount);
     const firBranches = new THREE.InstancedMesh(firGeometry, firMaterial, tierCount);
@@ -557,12 +567,6 @@ export function createTrackSegments() {
       addInstance(stars, tree, x, height * 1.025, z, starSize, starSize, starSize, 0xffd768);
     }
 
-    trunks.castShadow = true;
-    branches.castShadow = true;
-    crowns.castShadow = true;
-    trunks.receiveShadow = true;
-    branches.receiveShadow = true;
-    crowns.receiveShadow = true;
     for (let tree = 0; tree < treeCount; tree++) {
       const side = tree % 2 ? 1 : -1;
       const depth = Math.floor(tree / 2);
@@ -574,17 +578,22 @@ export function createTrackSegments() {
       const x = side * clearLandmarks(index, side, safeDistance, treeZ, 3.2);
       const z = bankPosition(x, treeZ);
       const height = 4.5 + ((index * 7 + tree * 3) % 7) * 0.55;
-      addChristmasFir(tree, x, z, height);
+      // Alternate which row keeps its broadleaf trees through winter.
+      const slot = tree ^ (index % 2 ? 2 : 0);
+      const yearRound = slot < winterBroadleafCount;
+      const { trunks, branches, crowns } = yearRound ? yearRoundTrees : summerTrees;
+      const instance = yearRound ? slot : slot - winterBroadleafCount;
+      if (!yearRound) addChristmasFir(instance, x, z, height);
       const treeTint = (index + tree) % leaves.length;
-      addInstance(trunks, tree, x, height / 2 - 0.1, z, 1, height, 1, 0xffffff, tree * 0.75);
-      addInstance(branches, tree * 2, x - side * 0.47, height * 0.71, z + 0.16,
+      addInstance(trunks, instance, x, height / 2 - 0.1, z, 1, height, 1, 0xffffff, tree * 0.75);
+      addInstance(branches, instance * 2, x - side * 0.47, height * 0.71, z + 0.16,
         1.2, height * 0.40, 1.2, 0xffffff, 0.2, side * 0.5);
-      addInstance(branches, tree * 2 + 1, x + side * 0.66, height * 0.77, z - 0.20,
+      addInstance(branches, instance * 2 + 1, x + side * 0.66, height * 0.77, z - 0.20,
         1.25, height * 0.43, 1.25, 0xffffff, -0.38, -side * 0.54);
-      addInstance(crowns, tree * 3, x, height, z, crownHalfWidth, 2.2, crownHalfDepth, leaves[treeTint], tree * 0.62);
-      addInstance(crowns, tree * 3 + 1, x + side * 1.15, height + 0.9, z + 0.42,
+      addInstance(crowns, instance * 3, x, height, z, crownHalfWidth, 2.2, crownHalfDepth, leaves[treeTint], tree * 0.62);
+      addInstance(crowns, instance * 3 + 1, x + side * 1.15, height + 0.9, z + 0.42,
         2.05, 1.75, 2.05, leaves[(treeTint + 1) % leaves.length], index * 0.78);
-      addInstance(crowns, tree * 3 + 2, x - side * 0.65, height + 1.15, z - 0.45,
+      addInstance(crowns, instance * 3 + 2, x - side * 0.65, height + 1.15, z - 0.45,
         1.62, 1.39, 1.65, leaves[treeTint], index * 0.48);
     }
     const rocks = new THREE.InstancedMesh(rockGeometry, pavingMaterial, 4);
@@ -619,7 +628,7 @@ export function createTrackSegments() {
     const palmOffset = ((index * 3) % 7) - 3;
     const palmX = palmSide * clearLandmarks(index, palmSide, archHalfWidth + 4.85 + index % 3 * 1.6, palmOffset, 3.6);
     const palmZ = bankPosition(palmX, palmOffset);
-    addChristmasFir(treeCount, palmX, palmZ, palmHeight);
+    addChristmasFir(firCount - 1, palmX, palmZ, palmHeight);
     palm.scale.y = palmHeight;
     palm.position.set(palmX, palmHeight / 2 - 0.1, palmZ);
     palm.castShadow = true;
@@ -643,9 +652,9 @@ export function createTrackSegments() {
       }
     }
     const summerScenery = new THREE.Group();
-    summerScenery.add(trunks, branches, crowns, palm, fronds);
+    summerScenery.add(...Object.values(summerTrees), palm, fronds);
     seasonalScenery.push({ summerScenery, winterScenery });
-    group.add(tiles, rocks, bushes, tufts, summerScenery, winterScenery);
+    group.add(tiles, rocks, bushes, tufts, ...Object.values(yearRoundTrees), summerScenery, winterScenery);
 
     if (archIndex !== -1) {
       const arch = createRunnerArch(archIndex % 4, trackWidth);
