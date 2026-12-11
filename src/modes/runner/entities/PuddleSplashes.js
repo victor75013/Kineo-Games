@@ -1,6 +1,6 @@
 import * as THREE from '../../../core/three.js';
 
-export function createPuddleSplashes(scene) {
+export function createPuddleSplashes(scene, heightAt) {
   const ringGeometry = new THREE.RingGeometry(0.87, 1, 24);
   ringGeometry.rotateX(-Math.PI / 2);
   const dropGeometry = new THREE.SphereGeometry(1, 5, 4);
@@ -16,10 +16,13 @@ export function createPuddleSplashes(scene) {
     group.add(ripple, ...drops);
     group.visible = false;
     scene.add(group);
-    return { group, ripple, drops, dropMaterial, age: 0, reduced: false };
+    return { group, ripple, drops, dropMaterial, height: 0, age: 0, reduced: false };
   });
 
-  function draw({ group, ripple, drops, dropMaterial, age, reduced }) {
+  function draw({ group, ripple, drops, dropMaterial, height, age, reduced }) {
+    const z = group.position.z;
+    group.position.y = height + heightAt(z);
+    ripple.rotation.x = -Math.atan((heightAt(z + 0.1) - heightAt(z - 0.1)) / 0.2);
     const progress = age / 0.36;
     const radius = 0.09 + progress * 0.44;
     ripple.scale.set(radius, 1, radius * 0.76);
@@ -46,6 +49,7 @@ export function createPuddleSplashes(scene) {
       next = (next + 1) % splashes.length;
       splash.age = 0;
       splash.reduced = reduced;
+      splash.height = y;
       splash.group.position.set(x, y, z);
       draw(splash);
     },

@@ -7,8 +7,6 @@
 export const RUNNER_CONFIG = {
   lanes: [-2.5, 0, 2.5],
   speedStart: 14,
-  speedMax: 45,
-  speedGain: 0.35,
   gravity: 28,
   jumpVelocity: 10,
   slideTime: 0.7,
@@ -25,7 +23,6 @@ export const RUNNER_CONFIG = {
   tunnelChance: 0.15,
   tunnelEntranceWidth: 2.15,
   tunnelExitSpacing: 64,
-  tunnelRevealTime: 0.45,
 
   // Obstacles
   spawnDistanceMin: 14,

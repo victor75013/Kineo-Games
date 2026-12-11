@@ -84,6 +84,7 @@ function returnHome() {
 const runner = createRunnerMode({
   scene,
   camera,
+  renderer,
   pauseScreen,
   getImuRoll: imuConnection.getRoll,
   onCustomize: (setting, onRestart) => runnerWardrobe.showAfterDefeat(setting, onRestart),

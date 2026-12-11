@@ -352,35 +352,8 @@ export function createRunnerTunnel(scene) {
     if (mermaid) chunk.add(mermaid.swimmer);
     return { chunk, schools, patrol, mermaid };
   });
-  const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    uniforms: { opacity: { value: 0 }, tint: { value: new THREE.Color(palette.background) } },
-    vertexShader: `
-      varying vec2 vUv;
-      void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
-    `,
-    fragmentShader: `
-      varying vec2 vUv;
-      uniform vec3 tint;
-      uniform float opacity;
-      void main() {
-        float edge = smoothstep(0.12, 0.69, length(vUv - 0.5));
-        gl_FragColor = vec4(tint, opacity * (0.64 + 0.36 * edge));
-      }
-    `,
-    transparent: true, depthTest: false, depthWrite: false
-  }));
-  veil.frustumCulled = false;
-  veil.renderOrder = 100;
-  veil.visible = false;
-  scene.add(veil);
   group.visible = false;
   scene.add(group);
-  let elapsed = 0;
-  function reveal(reducedMotion) {
-    elapsed = 0;
-    veil.visible = true;
-    veil.material.uniforms.opacity.value = reducedMotion ? 0.32 : 0.92;
-  }
 
   function updateWildlife() {
     for (const [index, { schools, patrol, mermaid }] of chunks.entries()) {
@@ -419,21 +392,11 @@ export function createRunnerTunnel(scene) {
 
   return {
     exits,
-    reveal,
-    clearReveal() { veil.visible = false; },
-    updateReveal(dt, reducedMotion) {
-      if (!veil.visible) return;
-      elapsed += dt;
-      const opacity = Math.max(0, 1 - elapsed / RUNNER_CONFIG.tunnelRevealTime) ** 2;
-      veil.visible = opacity > 0;
-      veil.material.uniforms.opacity.value = opacity * (reducedMotion ? 0.32 : 0.92);
-    },
-    start(reducedMotion) {
+    start() {
       chunks.forEach(({ chunk }, index) => { chunk.position.z = length * (0.5 - index); });
       exits.forEach((door, index) => placeExit(door, -(index + 0.5) * tunnelExitSpacing));
       time.value = 0;
       updateWildlife();
-      reveal(reducedMotion);
     },
     setVisible(visible) { group.visible = visible; },
     update(distance, dt, reducedMotion) {

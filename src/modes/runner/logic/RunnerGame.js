@@ -33,8 +33,6 @@ export function createRunnerGame({
   onHome
 }) {
   let state = 'ready';
-  let speed = RUNNER_CONFIG.speedStart;
-  let time = 0;
   let distance = 0;
   let gold = 0;
   let spawnTimer = RUNNER_CONFIG.initialSpawnTimer;
@@ -46,6 +44,8 @@ export function createRunnerGame({
   const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const groundHeightAt = x => platforms.getGroundHeight(0, x);
   const deckCenterAt = x => platforms.getDeckCenter(0, x);
+  const blocksPlatformBetween = (minZ, maxZ) =>
+    track.blocksSpawnBetween(minZ, maxZ) || track.hasSlopeBetween(minZ, maxZ);
 
   function start() {
     onStart();
@@ -56,8 +56,6 @@ export function createRunnerGame({
     eagle.reset();
     player.reset();
     track.reset();
-    speed = RUNNER_CONFIG.speedStart;
-    time = 0;
     distance = 0;
     gold = 0;
     character = RUNNER_CHARACTERS[getRunnerCharacter()].name;
@@ -136,11 +134,12 @@ export function createRunnerGame({
     const { elapsed } = kangarooStumble;
     const settle = easePhase(elapsed, 0.30, duration);
     const recoil = reducedMotion?.matches ? 0 : 0.32 * Math.sin(Math.PI * easePhase(elapsed, 0, 0.30));
-    player.object.position.z = stopZ * (1 - settle) + recoil;
+    const previousZ = player.object.position.z;
+    player.object.position.z = elapsed === duration ? 0 : stopZ * (1 - settle) + recoil;
+    player.object.position.y += track.heightAt(player.object.position.z) - track.heightAt(previousZ);
     if (!reducedMotion?.matches) player.showKangarooStumble(elapsed, direction);
     letPass(step);
     if (elapsed === duration) {
-      player.object.position.z = 0;
       kangarooStumble = null;
     }
   }
@@ -190,6 +189,7 @@ export function createRunnerGame({
     } else if (hitBeam) {
       obstacle.mesh.rotation.x = Math.sin(progress * Math.PI * 3) * (1 - progress) * 0.1;
     }
+    obstacle.mesh.position.y = track.heightAt(obstacle.mesh.position.z);
 
     const forwardReach = player.showCrash(frame, -side, obstacle.type);
     const obstacleFront = obstacle.mesh.position.z + obstacle.hz + 0.16;
@@ -238,6 +238,7 @@ export function createRunnerGame({
       );
     }
 
+    player.object.position.y += track.heightAt(player.object.position.z);
     if (progress === 1) gameOver();
   }
 
@@ -290,14 +291,12 @@ export function createRunnerGame({
         updateKangarooStumble(dt);
         return;
       }
-      time += dt;
-      speed = Math.min(RUNNER_CONFIG.speedMax, RUNNER_CONFIG.speedStart + time * RUNNER_CONFIG.speedGain);
-      distance += speed * dt;
-      const dz = speed * dt;
+      const dz = RUNNER_CONFIG.speedStart * dt;
+      distance += dz;
       const previousBox = player.getCollisionBox();
 
       track.update(dz, dt);
-      platforms.update(dz, obstacles.getActive(), track.blocksSpawnBetween);
+      platforms.update(dz, obstacles.getActive(), blocksPlatformBetween, track.heightAt);
       const platformImpact = player.update(dt, groundHeightAt, deckCenterAt);
       if (platformImpact) {
         beginPlatformStumble(platformImpact);
@@ -326,7 +325,7 @@ export function createRunnerGame({
         spawnTimer = RUNNER_CONFIG.spawnDistanceMin + Math.random() * (RUNNER_CONFIG.spawnDistanceMax - RUNNER_CONFIG.spawnDistanceMin);
       }
 
-      obstacles.update(dz);
+      obstacles.update(dz, track.heightAt);
 
       if (track.missedWaterJump(dz, previousBox, playerBox)) {
         crash = { water: true, elapsed: 0, y: player.object.position.y };
@@ -361,7 +360,8 @@ export function createRunnerGame({
           updateKangarooStumble(0);
         }
       }
-      gold += coins.update(dt, dz, playerBox, activeObstacles, platforms.getGroundHeight, track.blocksSpawnBetween);
+      gold += coins.update(dt, dz, playerBox, activeObstacles, platforms.getGroundHeight,
+        track.blocksSpawnBetween, track.heightAt);
       if (!underwater) eagle.update(dt);
       hud.showScore(distance, gold);
     }

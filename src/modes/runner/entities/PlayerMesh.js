@@ -389,13 +389,14 @@ export function createPlayerMesh() {
     updateVisibility();
   }
 
-  function updateContactShadow(groundY = 0, dt = 0) {
+  function updateContactShadow(groundY = 0, dt = 0, slope = 0) {
     const height = Math.max(0, root.position.y - groundY);
-    contactShadow.position.y = groundY + 0.013 - root.position.y;
     const spread = 1 + height * 0.32;
     const sliding = pose === 'slide' && height < 0.075;
     contactShadow.position.x = sliding ? -0.12 : 0;
     contactShadow.position.z = sliding ? 0.18 : 0;
+    contactShadow.position.y = groundY + slope * contactShadow.position.z + 0.013 - root.position.y;
+    contactShadow.rotation.x = -Math.PI / 2 - Math.atan(slope);
     contactShadow.scale.set(spread * (sliding ? 1.36 : 1), spread * (sliding ? 1.25 : 1), 1);
     contactShadow.material.opacity = 1 / (1 + height * 2.6);
 
@@ -413,8 +414,9 @@ export function createPlayerMesh() {
       if (!puff.visible) return;
       const progress = (phase % 0.28) / 0.28;
       const size = 0.13 + progress * 0.31;
+      const z = 0.16 + progress * 1.25;
       puff.position.set(-0.46 + index * 0.13 - progress * 0.12,
-        groundY - root.position.y + 0.075 + progress * 0.10, 0.16 + progress * 1.25);
+        groundY - root.position.y + slope * z + 0.075 + progress * 0.10, z);
       puff.scale.set(size * 1.55, size * 0.62, 1);
       puff.material.opacity = Math.sin(Math.PI * progress) * 0.43 * dustFade;
     });

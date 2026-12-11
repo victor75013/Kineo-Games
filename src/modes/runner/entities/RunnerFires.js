@@ -70,8 +70,9 @@ export function createRunnerFires(scene, segments, halfTrack, waterGaps) {
       }
       fires.sort((a, b) => Math.abs(a.z - cameraZ + 8) - Math.abs(b.z - cameraZ + 8));
       lights.forEach((light, index) => {
-        const { fire, z, intensity } = fires[index];
-        light.position.set(fire.position.x, 0.88, z);
+        const { fire, intensity } = fires[index];
+        fire.getWorldPosition(light.position);
+        light.position.y += 0.97;
         light.intensity = intensity;
       });
     }

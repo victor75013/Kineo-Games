@@ -153,10 +153,11 @@ export function createPlatformLogic(scene) {
       return x;
     },
 
-    update(distance, obstacles, hasWaterBetween) {
+    update(distance, obstacles, blocksSpawnBetween, heightAt) {
       for (const deck of decks) {
         if (!deck.mesh.visible) continue;
         deck.mesh.position.z += distance;
+        deck.mesh.position.y = heightAt(deck.mesh.position.z);
         if (deck.mesh.position.z - deck.style.length > RUNNER_CONFIG.despawnZ) deck.mesh.visible = false;
       }
 
@@ -164,12 +165,12 @@ export function createPlatformLogic(scene) {
       if (remaining > 0) return;
       for (const z of entryPositions) {
         const available = decks.filter(({ mesh, style }) =>
-          !mesh.visible && !hasWaterBetween(z - style.length - obstacleClearance, z + obstacleClearance)).flatMap(deck =>
+          !mesh.visible && !blocksSpawnBetween(z - style.length - obstacleClearance, z + obstacleClearance)).flatMap(deck =>
           RUNNER_CONFIG.lanes.filter(x => canPlaceDeck(deck.style, z, x, obstacles)).map(x => ({ deck, x }))
         );
         if (!available.length) continue;
         const { deck, x } = available[Math.floor(Math.random() * available.length)];
-        deck.mesh.position.set(x, 0, z);
+        deck.mesh.position.set(x, heightAt(z), z);
         deck.mesh.visible = true;
         remaining = 72 + Math.random() * 53;
         return;

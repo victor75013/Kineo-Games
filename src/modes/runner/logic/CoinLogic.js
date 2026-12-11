@@ -17,7 +17,7 @@ export function createCoinLogic(scene) {
   const coins = [];
   let remaining = 0;
 
-  function spawnCoin(obstacles, groundHeightAt) {
+  function spawnCoin(obstacles, groundHeightAt, heightAt) {
     const safeLanes = RUNNER_CONFIG.lanes.filter(x => obstacles.every(({ mesh, hz }) =>
       mesh.position.x !== x || Math.abs(mesh.position.z - spawnZ) > hz + 4
     ));
@@ -25,7 +25,8 @@ export function createCoinLogic(scene) {
     const x = safeLanes[Math.floor(Math.random() * safeLanes.length)];
 
     const coin = new THREE.Group();
-    coin.position.set(x, coinY + groundHeightAt(spawnZ, x), spawnZ);
+    coin.userData.height = coinY + groundHeightAt(spawnZ, x);
+    coin.position.set(x, coin.userData.height + heightAt(spawnZ), spawnZ);
     coin.add(new THREE.Mesh(coinGeometry, gold));
     for (const side of [-1, 1]) {
       const rim = new THREE.Mesh(rimGeometry, highlight);
@@ -46,19 +47,21 @@ export function createCoinLogic(scene) {
       remaining = 0;
     },
 
-    update(dt, distance, playerBox, obstacles, groundHeightAt = () => 0, hasWaterBetween = () => false) {
+    update(dt, distance, playerBox, obstacles, groundHeightAt = () => 0,
+      blocksSpawnBetween = () => false, heightAt = () => 0) {
       let collected = 0;
       for (let index = coins.length - 1; index >= 0; index--) {
         const coin = coins[index];
         const previousZ = coin.position.z;
         coin.position.z += distance;
+        coin.position.y = coin.userData.height + heightAt(coin.position.z);
         coin.rotation.y += dt * 4;
         const nearestZ = Math.max(previousZ, Math.min(0, coin.position.z));
         const pickedUp = checkPlayerObstacleCollision(playerBox, {
           x: coin.position.x,
           z: nearestZ,
-          minY: coin.position.y - radius,
-          maxY: coin.position.y + radius,
+          minY: coin.userData.height - radius,
+          maxY: coin.userData.height + radius,
           hx: radius + 0.1,
           hz: radius
         });
@@ -71,7 +74,7 @@ export function createCoinLogic(scene) {
 
       remaining -= distance;
       if (remaining <= 0) {
-        if (!hasWaterBetween(spawnZ - 0.5, spawnZ + 0.5)) spawnCoin(obstacles, groundHeightAt);
+        if (!blocksSpawnBetween(spawnZ - 0.5, spawnZ + 0.5)) spawnCoin(obstacles, groundHeightAt, heightAt);
         remaining = 17 + Math.random() * 19;
       }
       return collected;

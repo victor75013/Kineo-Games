@@ -17,7 +17,7 @@ export function startEngineLoop({ renderer, scene, camera, getActiveMode, adjust
 
     const activeMode = getActiveMode();
     if (activeMode && activeMode.update) {
-      activeMode.update(Math.min(frameTime, 0.05));
+      activeMode.update(Math.min(frameTime, 0.05), frameTime);
     }
 
     if (activeMode || needsRender) {

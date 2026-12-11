@@ -44,11 +44,12 @@ export function createObstacleLogic(scene) {
       }
     },
 
-    update(distance) {
+    update(distance, heightAt) {
       for (let i = obstacles.length - 1; i >= 0; i--) {
         const obstacle = obstacles[i];
         obstacle.previousZ = obstacle.mesh.position.z;
         obstacle.mesh.position.z += distance;
+        obstacle.mesh.position.y = heightAt(obstacle.mesh.position.z);
         if (obstacle.mesh.position.z > RUNNER_CONFIG.despawnZ) {
           scene.remove(obstacle.mesh);
           obstacles.splice(i, 1);

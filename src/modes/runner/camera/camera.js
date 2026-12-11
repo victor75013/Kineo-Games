@@ -17,10 +17,11 @@ export const RUNNER_CAMERA_CONFIG = {
   lookAtZ: -10
 };
 
-export function updateRunnerCamera(camera, playerX) {
+export function updateRunnerCamera(camera, playerX, heightAt) {
+  const { height, distanceZ, lookAtY, lookAtZ } = RUNNER_CAMERA_CONFIG;
   camera.position.x += (playerX * RUNNER_CAMERA_CONFIG.playerFollowMultiplier - camera.position.x) * RUNNER_CAMERA_CONFIG.followLerp;
-  camera.position.set(camera.position.x, RUNNER_CAMERA_CONFIG.height, RUNNER_CAMERA_CONFIG.distanceZ);
-  camera.lookAt(playerX * RUNNER_CAMERA_CONFIG.lookAtMultiplierX, RUNNER_CAMERA_CONFIG.lookAtY, RUNNER_CAMERA_CONFIG.lookAtZ);
+  camera.position.set(camera.position.x, height + heightAt(distanceZ) * 0.6, distanceZ);
+  camera.lookAt(playerX * RUNNER_CAMERA_CONFIG.lookAtMultiplierX, lookAtY + heightAt(lookAtZ), lookAtZ);
 }
 
 export function updateRunnerAppearanceCamera(camera, progress = 0, entryDistance = 0) {

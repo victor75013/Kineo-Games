@@ -19,7 +19,7 @@ import { createGameOverScreen } from './ui/GameOverScreen.js';
 import { registerRunnerInput } from './input/RunnerInput.js';
 import { createAudioManager } from './audio/AudioManager.js';
 
-export function createRunnerMode({ scene, camera, pauseScreen, getImuRoll, onCustomize, onHome }) {
+export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuRoll, onCustomize, onHome }) {
   let isModeActive = false;
   let isAppearancePreview = false;
   let turnElapsed = null;
@@ -30,7 +30,33 @@ export function createRunnerMode({ scene, camera, pauseScreen, getImuRoll, onCus
   let selectedWeather = 'normal';
 
   const runnerLights = setupRunnerLights(scene);
-  const track = createTrackLogic(scene);
+  const outgoingScene = document.createElement('canvas');
+  outgoingScene.className = 'runner-scene-fade';
+  outgoingScene.setAttribute('aria-hidden', 'true');
+  const outgoingContext = outgoingScene.getContext('2d');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let sceneFade;
+
+  function clearSceneFade() {
+    sceneFade?.cancel();
+    sceneFade = undefined;
+    outgoingScene.remove();
+    outgoingScene.width = 0;
+  }
+
+  const track = createTrackLogic(scene, () => {
+    if (reducedMotion.matches || !outgoingContext) return;
+    clearSceneFade();
+    const canvas = renderer.domElement;
+    outgoingScene.width = canvas.width;
+    outgoingScene.height = canvas.height;
+    // Copy the WebGL frame before the track and lighting change.
+    renderer.render(scene, camera);
+    outgoingContext.drawImage(canvas, 0, 0);
+    document.body.prepend(outgoingScene);
+    sceneFade = outgoingScene.animate({ opacity: [1, 0] }, { duration: 260, easing: 'ease-out' });
+    sceneFade.onfinish = clearSceneFade;
+  });
   const weather = createRunnerWeather(scene, runnerLights, track);
   const player = createPlayerLogic(scene);
   const obstacles = createObstacleLogic(scene);
@@ -52,6 +78,8 @@ export function createRunnerMode({ scene, camera, pauseScreen, getImuRoll, onCus
     pauseScreen,
     gameOverScreen,
     onStart: () => {
+      hud.setFpsVisible(true);
+      clearSceneFade();
       if (!weatherPrepared) weather.pick(selectedWeather);
       weatherPrepared = false;
       audio.playRun().catch(() => { });
@@ -61,12 +89,15 @@ export function createRunnerMode({ scene, camera, pauseScreen, getImuRoll, onCus
       else weather.restoreSurface();
     },
     onPause: () => {
+      hud.setFpsVisible(false);
       audio.pause().catch(() => { });
     },
     onResume: () => {
+      hud.setFpsVisible(true);
       audio.resume().catch(() => { });
     },
     onGameOver: () => {
+      hud.setFpsVisible(false);
       audio.stop().catch(() => { });
     },
     onHome: () => {
@@ -109,6 +140,8 @@ export function createRunnerMode({ scene, camera, pauseScreen, getImuRoll, onCus
   }
 
   function deactivate() {
+    hud.setFpsVisible(false);
+    clearSceneFade();
     isModeActive = false;
     updateImuInput();
     isAppearancePreview = false;
@@ -127,9 +160,10 @@ export function createRunnerMode({ scene, camera, pauseScreen, getImuRoll, onCus
     runnerGame.stop();
   }
 
-  function update(dt) {
+  function update(dt, frameTime) {
     updateImuInput();
     if (isModeActive) {
+      hud.updateFps(frameTime);
       if (turnElapsed !== null) {
         turnElapsed += dt;
         const progress = Math.min(1, turnElapsed / 0.58);
@@ -149,9 +183,11 @@ export function createRunnerMode({ scene, camera, pauseScreen, getImuRoll, onCus
           }
         }
         if (isAppearancePreview) updateRunnerAppearanceCamera(camera, 0, entryOffset);
-        else updateRunnerCamera(camera, player.object.position.x);
+        else updateRunnerCamera(camera, player.object.position.x, track.heightAt);
       }
-      player.updateContactShadow(platforms.getGroundHeight(player.object.position.z, player.object.position.x), dt);
+      const { x, z } = player.object.position;
+      const groundY = platforms.getGroundHeight(z, x) + track.heightAt(z);
+      player.updateContactShadow(groundY, dt, (track.heightAt(z + 0.4) - track.heightAt(z - 0.4)) / 0.8);
       weather.update(dt, camera.position);
       if (runnerGame.isPlaying() && scene.fog) track.cullBehindFog(camera.position.z, scene.fog.far);
     }
