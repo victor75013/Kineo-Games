@@ -13,6 +13,7 @@ import { createObstacleLogic } from './logic/ObstacleLogic.js';
 import { createCoinLogic } from './logic/CoinLogic.js';
 import { createPlatformLogic } from './logic/PlatformLogic.js';
 import { createEagleFlight } from './entities/EagleFlight.js';
+import { applyTrackOffset } from './entities/TrackOffset.js';
 import { createRunnerGame } from './logic/RunnerGame.js';
 import { createHudRunner } from './ui/HudRunner.js';
 import { createGameOverScreen } from './ui/GameOverScreen.js';
@@ -183,8 +184,10 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuR
           }
         }
         if (isAppearancePreview) updateRunnerAppearanceCamera(camera, 0, entryOffset);
-        else updateRunnerCamera(camera, player.object.position.x, track.heightAt);
+        else updateRunnerCamera(camera, player.object.position.x, track.heightAt, track.offsetAt);
       }
+      applyTrackOffset(player.object, track.offsetAt);
+      for (const { mesh } of obstacles.getActive()) applyTrackOffset(mesh, track.offsetAt);
       const { x, z } = player.object.position;
       const groundY = platforms.getGroundHeight(z, x) + track.heightAt(z);
       player.updateContactShadow(groundY, dt, (track.heightAt(z + 0.4) - track.heightAt(z - 0.4)) / 0.8);

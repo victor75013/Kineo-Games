@@ -1,6 +1,7 @@
 import * as THREE from '../../../core/three.js';
+import { applyTrackOffset } from './TrackOffset.js';
 
-export function createPuddleSplashes(scene, heightAt) {
+export function createPuddleSplashes(scene, heightAt, offsetAt) {
   const ringGeometry = new THREE.RingGeometry(0.87, 1, 24);
   ringGeometry.rotateX(-Math.PI / 2);
   const dropGeometry = new THREE.SphereGeometry(1, 5, 4);
@@ -22,6 +23,7 @@ export function createPuddleSplashes(scene, heightAt) {
   function draw({ group, ripple, drops, dropMaterial, height, age, reduced }) {
     const z = group.position.z;
     group.position.y = height + heightAt(z);
+    applyTrackOffset(group, offsetAt);
     ripple.rotation.x = -Math.atan((heightAt(z + 0.1) - heightAt(z - 0.1)) / 0.2);
     const progress = age / 0.36;
     const radius = 0.09 + progress * 0.44;

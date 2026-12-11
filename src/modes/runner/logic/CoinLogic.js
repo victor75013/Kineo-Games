@@ -1,6 +1,7 @@
 import * as THREE from '../../../core/three.js';
 import { RUNNER_CONFIG } from '../config/config.js';
 import { checkPlayerObstacleCollision } from './CollisionLogic.js';
+import { applyTrackOffset } from '../entities/TrackOffset.js';
 
 const radius = 0.38;
 const coinY = radius + 0.01;
@@ -17,7 +18,7 @@ export function createCoinLogic(scene) {
   const coins = [];
   let remaining = 0;
 
-  function spawnCoin(obstacles, groundHeightAt, heightAt) {
+  function spawnCoin(obstacles, groundHeightAt, heightAt, offsetAt) {
     const safeLanes = RUNNER_CONFIG.lanes.filter(x => obstacles.every(({ mesh, hz }) =>
       mesh.position.x !== x || Math.abs(mesh.position.z - spawnZ) > hz + 4
     ));
@@ -27,6 +28,7 @@ export function createCoinLogic(scene) {
     const coin = new THREE.Group();
     coin.userData.height = coinY + groundHeightAt(spawnZ, x);
     coin.position.set(x, coin.userData.height + heightAt(spawnZ), spawnZ);
+    applyTrackOffset(coin, offsetAt);
     coin.add(new THREE.Mesh(coinGeometry, gold));
     for (const side of [-1, 1]) {
       const rim = new THREE.Mesh(rimGeometry, highlight);
@@ -48,7 +50,7 @@ export function createCoinLogic(scene) {
     },
 
     update(dt, distance, playerBox, obstacles, groundHeightAt = () => 0,
-      blocksSpawnBetween = () => false, heightAt = () => 0) {
+      blocksSpawnBetween = () => false, heightAt = () => 0, offsetAt = () => 0) {
       let collected = 0;
       for (let index = coins.length - 1; index >= 0; index--) {
         const coin = coins[index];
@@ -56,6 +58,7 @@ export function createCoinLogic(scene) {
         coin.position.z += distance;
         coin.position.y = coin.userData.height + heightAt(coin.position.z);
         coin.rotation.y += dt * 4;
+        applyTrackOffset(coin, offsetAt);
         const nearestZ = Math.max(previousZ, Math.min(0, coin.position.z));
         const pickedUp = checkPlayerObstacleCollision(playerBox, {
           x: coin.position.x,
@@ -74,7 +77,7 @@ export function createCoinLogic(scene) {
 
       remaining -= distance;
       if (remaining <= 0) {
-        if (!blocksSpawnBetween(spawnZ - 0.5, spawnZ + 0.5)) spawnCoin(obstacles, groundHeightAt, heightAt);
+        if (!blocksSpawnBetween(spawnZ - 0.5, spawnZ + 0.5)) spawnCoin(obstacles, groundHeightAt, heightAt, offsetAt);
         remaining = 17 + Math.random() * 19;
       }
       return collected;

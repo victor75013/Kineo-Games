@@ -29,9 +29,12 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
   const kangaroos = segments.filter(segment => segment.userData.kangaroo);
   const loopLength = segmentLength * segmentCount;
   const elevation = createTrackElevation(segmentLength, loopLength, waterGaps);
+  const curvature = createTrackElevation(segmentLength, loopLength, waterGaps, {
+    first: 70, interval: 190, amplitude: 11, variation: 4, turn: true
+  });
   const fires = createRunnerFires(scene, segments, RUNNER_CONFIG.trackWidth / 2, waterGaps);
   const wolf = createNightWolf(RUNNER_CONFIG.trackWidth / 2);
-  const splashes = createPuddleSplashes(scene, elevation.heightAt);
+  const splashes = createPuddleSplashes(scene, elevation.heightAt, curvature.heightAt);
   const toads = createRainToads(segments, gapSegments, RUNNER_CONFIG.trackWidth / 2);
   const towerLanterns = segments.flatMap(segment => segment.userData.nightLantern ? [segment.userData.nightLantern] : []);
   const owls = [];
@@ -65,10 +68,14 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
   function placeSegment(segment) {
     const nearY = elevation.heightAt(segment.position.z + segmentLength / 2);
     const farY = elevation.heightAt(segment.position.z - segmentLength / 2);
+    const nearX = curvature.heightAt(segment.position.z + segmentLength / 2);
+    const farX = curvature.heightAt(segment.position.z - segmentLength / 2);
+    segment.position.x = (nearX + farX) / 2;
     segment.position.y = (nearY + farY) / 2;
     segment.updateMatrix();
     // Shear along Z so adjacent banks, tiles and terrain meet without shortening the track.
     segment.matrix.elements[9] = (nearY - farY) / segmentLength;
+    segment.matrix.elements[8] = (nearX - farX) / segmentLength;
   }
 
   function chooseCrossing(gap) {
@@ -97,6 +104,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
 
   function resetSurface() {
     elevation.reset();
+    curvature.reset();
     segments.forEach((segment, index) => {
       segment.position.z = segmentLength * (1 - index);
       placeSegment(segment);
@@ -114,7 +122,9 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
     setSnow,
     isUnderwater: () => underwater,
     heightAt: z => underwater ? 0 : elevation.heightAt(z),
-    hasSlopeBetween: (minZ, maxZ) => !underwater && elevation.overlaps(minZ, maxZ),
+    offsetAt: z => underwater ? 0 : curvature.heightAt(z),
+    hasGradeOrBendBetween: (minZ, maxZ) => !underwater &&
+      (elevation.overlaps(minZ, maxZ) || curvature.overlaps(minZ, maxZ)),
     changeRoute(distance, previousBox, playerBox) {
       if (underwater) {
         const tookExit = tunnel.exits.some(door => door.visible &&
@@ -269,6 +279,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
         return;
       }
       elevation.update(distance);
+      curvature.update(distance);
       if (raining) {
         splashCooldown = Math.max(0, splashCooldown - dt);
         splashes.update(distance, dt);
@@ -295,7 +306,10 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
         segment.userData.kangaroo.update(sceneryTime, segment.position.z, reducedMotion?.matches);
       }
       wolf.update(dt, distanceToRiver, reducedMotion?.matches);
-      if (wolf.group.visible) wolf.group.position.y += elevation.heightAt(wolf.group.position.z);
+      if (wolf.group.visible) {
+        wolf.group.position.y += elevation.heightAt(wolf.group.position.z);
+        wolf.group.position.x += curvature.heightAt(wolf.group.position.z);
+      }
     }
   };
 }

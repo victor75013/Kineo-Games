@@ -45,7 +45,7 @@ export function createRunnerGame({
   const groundHeightAt = x => platforms.getGroundHeight(0, x);
   const deckCenterAt = x => platforms.getDeckCenter(0, x);
   const blocksPlatformBetween = (minZ, maxZ) =>
-    track.blocksSpawnBetween(minZ, maxZ) || track.hasSlopeBetween(minZ, maxZ);
+    track.blocksSpawnBetween(minZ, maxZ) || track.hasGradeOrBendBetween(minZ, maxZ);
 
   function start() {
     onStart();
@@ -296,7 +296,7 @@ export function createRunnerGame({
       const previousBox = player.getCollisionBox();
 
       track.update(dz, dt);
-      platforms.update(dz, obstacles.getActive(), blocksPlatformBetween, track.heightAt);
+      platforms.update(dz, obstacles.getActive(), blocksPlatformBetween, track.heightAt, track.offsetAt);
       const platformImpact = player.update(dt, groundHeightAt, deckCenterAt);
       if (platformImpact) {
         beginPlatformStumble(platformImpact);
@@ -361,7 +361,7 @@ export function createRunnerGame({
         }
       }
       gold += coins.update(dt, dz, playerBox, activeObstacles, platforms.getGroundHeight,
-        track.blocksSpawnBetween, track.heightAt);
+        track.blocksSpawnBetween, track.heightAt, track.offsetAt);
       if (!underwater) eagle.update(dt);
       hud.showScore(distance, gold);
     }

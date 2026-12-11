@@ -2,6 +2,7 @@ import * as THREE from '../../../core/three.js';
 import { RUNNER_CONFIG } from '../config/config.js';
 import { getRunnerTexture } from '../theme/materials.js';
 import { RUNNER_THEME } from '../theme/theme.js';
+import { applyTrackOffset } from '../entities/TrackOffset.js';
 
 const entryPositions = [-72, RUNNER_CONFIG.spawnZ - 9];
 const obstacleClearance = 6;
@@ -153,11 +154,12 @@ export function createPlatformLogic(scene) {
       return x;
     },
 
-    update(distance, obstacles, blocksSpawnBetween, heightAt) {
+    update(distance, obstacles, blocksSpawnBetween, heightAt, offsetAt) {
       for (const deck of decks) {
         if (!deck.mesh.visible) continue;
         deck.mesh.position.z += distance;
         deck.mesh.position.y = heightAt(deck.mesh.position.z);
+        applyTrackOffset(deck.mesh, offsetAt);
         if (deck.mesh.position.z - deck.style.length > RUNNER_CONFIG.despawnZ) deck.mesh.visible = false;
       }
 
@@ -171,6 +173,7 @@ export function createPlatformLogic(scene) {
         if (!available.length) continue;
         const { deck, x } = available[Math.floor(Math.random() * available.length)];
         deck.mesh.position.set(x, heightAt(z), z);
+        applyTrackOffset(deck.mesh, offsetAt);
         deck.mesh.visible = true;
         remaining = 72 + Math.random() * 53;
         return;
