@@ -1,5 +1,6 @@
 import { getRunnerCharacter, RUNNER_CHARACTERS } from '../../runner/theme/wardrobe.js';
 import { drawExerciseAvatar, lightWorkingLeg, onExerciseAvatarReady } from './ExerciseAvatar.js';
+import { drawExerciseModel } from './ExerciseModel.js';
 import { exerciseMotion, sampleDemo, sampleExercisePose } from './ExerciseMotion.js';
 
 // Side-view joint positions inside a 152 × 120 drawing. Each pair shows
@@ -121,11 +122,12 @@ function limb(context, points, width, color) {
   stroke(context, points, width, color);
 }
 
-function drawPose(context, pose, character, avatar) {
+function drawPose(context, pose, character, avatar, top, height, view) {
   const { joints, prop, farLeg, weight, focus, effort, footLift } = pose;
   const [head, shoulder, hip, knee, ankle, elbow, hand] = joints;
   const { skin, hair, shirt, pants, shorts, longSleeves } = character;
   const legColor = shorts ? skin : pants;
+  if (drawExerciseModel(context, pose, avatar, top, height, view)) return;
   context.lineJoin = context.lineCap = 'round';
   if (pose.training) {
     context.fillStyle = '#0a14209c';
@@ -207,6 +209,24 @@ export function createExerciseIllustration(key, onPlay, { training = false } = {
   play.type = 'button';
   play.className = 'coaching-demo-play';
   play.textContent = 'Lire le mouvement';
+  const views = document.createElement('div');
+  views.className = 'coaching-exercise-views';
+  views.setAttribute('role', 'group');
+  views.setAttribute('aria-label', 'Angle de vue du personnage');
+  let view = 'profile';
+  for (const [angle, label] of [['front', 'Face'], ['profile', 'Profil'], ['back', 'Dos']]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'coaching-demo-play';
+    button.textContent = label;
+    button.setAttribute('aria-pressed', String(angle === view));
+    button.onclick = () => {
+      view = angle;
+      for (const choice of views.children) choice.setAttribute('aria-pressed', String(choice === button));
+      draw(lastAmount, lastReturning);
+    };
+    views.append(button);
+  }
   const [from, to] = poses[key];
   const { focus, timing } = exerciseMotion[key];
   const floorExercise = from.prop === 'mat' || from.prop === 'band';
@@ -221,7 +241,7 @@ export function createExerciseIllustration(key, onPlay, { training = false } = {
   const [startX, startY] = from.joints[cueJoint];
   const [endX, endY] = to.joints[cueJoint];
   const direction = overrideDirection ?? [endX - startX, endY - startY];
-  figure.append(stanceLabel, canvas, caption, play);
+  figure.append(stanceLabel, views, canvas, caption, play);
 
   const avatar = getRunnerCharacter();
   const preset = RUNNER_CHARACTERS[avatar];
@@ -258,8 +278,8 @@ export function createExerciseIllustration(key, onPlay, { training = false } = {
       bilateral: stance === bothLegs,
       effort: key === 'eccentricCurl' ? .85 - .3 * amount : amount,
       footLift: (to.footLift ?? 0) * amount
-    }, character, avatar);
-    if (!training && amount > .28 && !(returning && overrideDirection)) {
+    }, character, avatar, -offset, frameHeight, view);
+    if (view === 'profile' && !training && amount > .28 && !(returning && overrideDirection)) {
       const arrow = returning ? [-direction[0], -direction[1]] : direction;
       drawCue(context, joints[cueJoint], arrow, -offset, frameHeight - offset, Boolean(overrideDirection));
     }

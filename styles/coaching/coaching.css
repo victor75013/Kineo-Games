@@ -606,6 +606,18 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
   object-fit: contain;
 }
 
+.coaching-exercise-views {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .3rem;
+}
+
+.coaching-exercise-views [aria-pressed="true"] {
+  background: #345940;
+  color: #fff5dc;
+}
+
 #coaching-exercises-list .coaching-exercise-illustration {
   grid-row: span 4;
   grid-template-rows: subgrid;
@@ -689,7 +701,7 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
   display: grid;
   grid-template:
     "heading stage" auto
-    "console stage" minmax(0, 1fr)
+    "console stage" minmax(min-content, 1fr)
     / clamp(14rem, 25vw, 24rem) minmax(0, 1fr);
   gap: clamp(1.25rem, 3vw, 2.75rem);
   padding: var(--training-gutter);
@@ -705,7 +717,7 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
   display: grid;
   justify-items: start;
   align-content: start;
-  gap: clamp(1.5rem, 6vh, 4.5rem);
+  gap: clamp(.85rem, 3vh, 2rem);
 }
 
 #coaching-training-back {
@@ -721,7 +733,7 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
 
 #coaching-training-title {
   margin: 0;
-  font: 700 clamp(1.75rem, 3.6vw, 3.55rem)/1.06 "Eastman", var(--font-main);
+  font: 700 clamp(1.65rem, 2.8vw, 2.8rem)/1.1 "Eastman", var(--font-main);
   letter-spacing: -.045em;
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -745,12 +757,22 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
   position: absolute;
   inset: clamp(.85rem, 2.5vw, 2rem) clamp(.7rem, 2vw, 1.75rem);
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) minmax(3.75rem, 11%);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   min-height: 0;
-  gap: 0;
+  gap: clamp(.35rem, 1vh, .7rem);
   padding: 0;
   background: transparent;
   color: inherit;
+}
+
+#coaching-training-stage .coaching-exercise-views {
+  align-items: center;
+}
+
+#coaching-training-stage .coaching-exercise-views button {
+  min-width: 3.5rem;
+  min-height: 2rem;
+  padding: .3rem .65rem;
 }
 
 #coaching-training-stage canvas {
@@ -791,8 +813,8 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
   grid-area: console;
   align-self: start;
   display: grid;
-  gap: 1.2rem;
-  padding-top: 1.15rem;
+  gap: .85rem;
+  padding-top: .85rem;
   border-top: 1px solid #ffffff30;
 }
 
