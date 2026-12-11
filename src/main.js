@@ -15,7 +15,7 @@ import { setupFullscreenButton } from './ui/screens/FullscreenButton.js';
 import { createRunnerMode } from './modes/runner/bootstrap.js';
 import { createRunnerWardrobe } from './modes/runner/ui/RunnerWardrobe.js';
 import { createCoachingMode } from './modes/coaching/bootstrap.js';
-import { createImuConnectionModel } from './features/imu/model/imuConnectionModel.js';
+import { createImuConnectionModel, createImuDebugWindow } from './features/imu/index.js';
 
 // Initialisation du rendu Three.js
 const { scene, camera, renderer, adjustRenderScale, updateShadowCadence } = createRenderer();
@@ -24,7 +24,15 @@ const { scene, camera, renderer, adjustRenderScale, updateShadowCadence } = crea
 setupFullscreenButton();
 setupMenuNavigation();
 const imuConnection = createImuConnectionModel();
-const homeScreen = createHomeScreen(imuConnection);
+let imuDebug;
+const homeScreen = createHomeScreen(imuConnection, () => {
+  if (!imuDebug) {
+    imuDebug = createImuDebugWindow({ onCalibrate: imuConnection.calibrate });
+    imuConnection.subscribe(imuDebug.update);
+  }
+  imuDebug.open();
+  imuDebug.update(imuConnection.getState());
+});
 
 const pauseScreen = createPauseScreen();
 const pauseButton = document.getElementById('pause-btn');
@@ -86,7 +94,7 @@ const runner = createRunnerMode({
   camera,
   renderer,
   pauseScreen,
-  getImuRoll: imuConnection.getRoll,
+  getImuSample: imuConnection.getTelemetry,
   onCustomize: (setting, onRestart) => runnerWardrobe.showAfterDefeat(setting, onRestart),
   onHome: returnHome
 });

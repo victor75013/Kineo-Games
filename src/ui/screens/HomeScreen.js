@@ -32,7 +32,7 @@ async function changeScene(update) {
   }
 }
 
-export function createHomeScreen(imuConnection) {
+export function createHomeScreen(imuConnection, openImuDebug) {
   const homeScreen = document.getElementById('home-screen');
   const menu = homeScreen.querySelector('.home-mode-picker');
   const creditsDialog = document.getElementById('home-credits-dialog');
@@ -45,6 +45,7 @@ export function createHomeScreen(imuConnection) {
   const imuDetails = document.getElementById('home-imu-details');
   const imuToggle = document.getElementById('home-imu-toggle');
   const imuCalibrate = document.getElementById('home-imu-calibrate');
+  const imuVisualizer = document.getElementById('home-imu-visualizer');
   const imuMonitor = createImuMonitor(document.getElementById('home-imu-monitor'), imuConnection.getTelemetry);
   const deviceBack = document.getElementById('home-device-back');
   const helpButton = document.getElementById('home-help-btn');
@@ -69,30 +70,32 @@ export function createHomeScreen(imuConnection) {
 
   imuToggle.onclick = imuConnection.toggleConnection;
   imuCalibrate.onclick = imuConnection.calibrate;
-  imuConnection.subscribe(({ status, name, error, hasData, message }) => {
+  imuVisualizer.onclick = openImuDebug;
+  imuConnection.subscribe(({ status, deviceName, error, imuData, scanMessage, isSupported }) => {
     const connected = status === 'connected';
     const connecting = status === 'connecting';
     const label = connected ? 'Capteur IMU connecté' : connecting ? 'Connexion du capteur IMU…' : 'Capteur IMU non connecté';
     deviceButton.toggleAttribute('data-connected', connected);
     deviceButton.querySelector('.home-action-label').textContent = label;
     deviceStatus.textContent = label;
-    imuToggle.hidden = !imuConnection.supportsBluetooth;
+    imuToggle.hidden = !isSupported;
     imuToggle.disabled = connecting;
     imuToggle.textContent = connected ? 'Déconnecter le capteur Bluetooth' : 'Connecter en Bluetooth';
-    imuCalibrate.hidden = !connected || !hasData;
+    imuCalibrate.hidden = !connected || (!imuData && imuCalibrate.hidden);
+    imuVisualizer.hidden = !connected;
 
     if (connected) {
-      const instructions = error || (hasData
-        ? 'Place le capteur en position neutre puis calibre-le. Dans le premier jeu, incline-le à gauche ou à droite pour changer de voie.'
+      const instructions = error || (imuData
+        ? 'Tiens le capteur en position neutre au début de la course. Incline-le à gauche ou à droite pour changer de voie. Relève-le pour sauter, abaisse-le pour glisser, puis reviens au neutre.'
         : 'Démarrage des mesures en cours. Cela peut prendre quelques secondes.');
-      imuDetails.textContent = `${name} connecté en Bluetooth. ${instructions}`;
+      imuDetails.textContent = `${deviceName} connecté en Bluetooth. ${instructions}`;
     } else if (error) {
       imuDetails.textContent = `Connexion Bluetooth impossible. ${error}`;
     } else if (connecting) {
-      imuDetails.textContent = message || label;
-    } else if (message) {
-      imuDetails.textContent = message;
-    } else if (!imuConnection.supportsBluetooth) {
+      imuDetails.textContent = scanMessage || label;
+    } else if (scanMessage) {
+      imuDetails.textContent = scanMessage;
+    } else if (!isSupported) {
       imuDetails.textContent = 'Les connexions au capteur sont indisponibles sur cette page.';
     } else {
       imuDetails.textContent = label;

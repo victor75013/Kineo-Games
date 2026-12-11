@@ -142,6 +142,10 @@ function quatToCssMatrix3d(q) {
 function createMadgwickFilter(betaParam = 0.04) {
   let beta = betaParam;
   let q0 = 1, q1 = 0, q2 = 0, q3 = 0;
+  let magHardIron = [0, 0, 0];
+  let magSoftIron = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  let magAxisOrder = [0, 1, 2];
+  let magAxisSign = [1, 1, 1];
 
   function update(gx, gy, gz, ax, ay, az, dt) {
     // gx/gy/gz en rad/s, ax/ay/az normalisés ou en g
@@ -196,6 +200,129 @@ function createMadgwickFilter(betaParam = 0.04) {
     q0 = blended.w; q1 = blended.x; q2 = blended.y; q3 = blended.z;
   }
 
+  function update9(gx, gy, gz, ax, ay, az, mx, my, mz, dt) {
+    if (![gx, gy, gz, ax, ay, az, mx, my, mz, dt].every((value) => Number.isFinite(value))) {
+      return;
+    }
+
+    const accNorm = Math.hypot(ax, ay, az);
+    const magNorm = Math.hypot(mx, my, mz);
+    if (accNorm < 0.001 || magNorm < 0.001) {
+      update(gx, gy, gz, ax, ay, az, dt);
+      return;
+    }
+
+    ax /= accNorm;
+    ay /= accNorm;
+    az /= accNorm;
+
+    const rawMag = [mx, my, mz];
+    const hardCorrected = [
+      rawMag[0] - (magHardIron[0] || 0),
+      rawMag[1] - (magHardIron[1] || 0),
+      rawMag[2] - (magHardIron[2] || 0)
+    ];
+
+    const softCorrected = [0, 0, 0];
+    for (let row = 0; row < 3; row += 1) {
+      softCorrected[row] =
+        (magSoftIron[row]?.[0] || 0) * hardCorrected[0] +
+        (magSoftIron[row]?.[1] || 0) * hardCorrected[1] +
+        (magSoftIron[row]?.[2] || 0) * hardCorrected[2];
+    }
+
+    const reordered = [
+      softCorrected[magAxisOrder[0] ?? 0] * (magAxisSign[0] ?? 1),
+      softCorrected[magAxisOrder[1] ?? 1] * (magAxisSign[1] ?? 1),
+      softCorrected[magAxisOrder[2] ?? 2] * (magAxisSign[2] ?? 1)
+    ];
+
+    mx = reordered[0];
+    my = reordered[1];
+    mz = reordered[2];
+
+    const correctedMagNorm = Math.hypot(mx, my, mz);
+    if (correctedMagNorm < 0.001) {
+      update(gx, gy, gz, ax, ay, az, dt);
+      return;
+    }
+    mx /= correctedMagNorm;
+    my /= correctedMagNorm;
+    mz /= correctedMagNorm;
+
+    let qDot1 = 0.5 * (-q1 * gx - q2 * gy - q3 * gz);
+    let qDot2 = 0.5 * (q0 * gx + q2 * gz - q3 * gy);
+    let qDot3 = 0.5 * (q0 * gy - q1 * gz + q3 * gx);
+    let qDot4 = 0.5 * (q0 * gz + q1 * gy - q2 * gx);
+
+    const _2q0 = 2 * q0;
+    const _2q1 = 2 * q1;
+    const _2q2 = 2 * q2;
+    const _2q3 = 2 * q3;
+
+    const q0q0 = q0 * q0;
+    const q1q1 = q1 * q1;
+    const q2q2 = q2 * q2;
+    const q3q3 = q3 * q3;
+
+    const hx = 2 * mx * (0.5 - q2q2 - q3q3)
+      + 2 * my * (q1 * q2 - q0 * q3)
+      + 2 * mz * (q1 * q3 + q0 * q2);
+    const hy = 2 * mx * (q1 * q2 + q0 * q3)
+      + 2 * my * (0.5 - q1q1 - q3q3)
+      + 2 * mz * (q2 * q3 - q0 * q1);
+    const hz = 2 * mx * (q1 * q3 - q0 * q2)
+      + 2 * my * (q2 * q3 + q0 * q1)
+      + 2 * mz * (0.5 - q1q1 - q2q2);
+
+    const bx = Math.hypot(hx, hy);
+    const bz = hz;
+    const _2bx = 2 * bx;
+    const _2bz = 2 * bz;
+
+    const f1 = _2q1 * q3 - _2q0 * q2 - ax;
+    const f2 = _2q0 * q1 + _2q2 * q3 - ay;
+    const f3 = 2 * (0.5 - q1q1 - q2q2) - az;
+
+    const f4 = _2bx * (0.5 - q2q2 - q3q3)
+      + _2bz * (q1 * q3 - q0 * q2) - mx;
+    const f5 = _2bx * (q1 * q2 - q0 * q3)
+      + _2bz * (q0 * q1 + q2 * q3) - my;
+    const f6 = _2bx * (q0 * q2 + q1 * q3)
+      + _2bz * (0.5 - q1q1 - q2q2) - mz;
+
+    const J = [
+      [-_2q2,  2 * q3, 0,     -_2bz * q2, -2 * bx * q3 + _2bz * q1, 2 * bx * q2],
+      [ 2 * q3, 2 * q2, -4 * q1, _2bz * q3, 2 * bx * q2 + _2bz * q3, 2 * bx * q3 - 4 * bz * q1],
+      [-_2q0,  2 * q1, -4 * q2, -4 * bx * q2 - _2bz * q0, 2 * bx * q1 + _2bz * q0, 2 * bx * q0 - 4 * bz * q2],
+      [ 2 * q1, 2 * q0, -4 * q3, -4 * bx * q3 + _2bz * q1, -2 * bx * q0 + _2bz * q2, 2 * bx * q1]
+    ];
+    const f = [f1, f2, f3, f4, f5, f6];
+
+    const s0 = J[0].reduce((sum, value, index) => sum + value * f[index], 0);
+    const s1 = J[1].reduce((sum, value, index) => sum + value * f[index], 0);
+    const s2 = J[2].reduce((sum, value, index) => sum + value * f[index], 0);
+    const s3 = J[3].reduce((sum, value, index) => sum + value * f[index], 0);
+
+    const gradientNorm = Math.hypot(s0, s1, s2, s3) || 1;
+
+    qDot1 -= beta * s0 / gradientNorm;
+    qDot2 -= beta * s1 / gradientNorm;
+    qDot3 -= beta * s2 / gradientNorm;
+    qDot4 -= beta * s3 / gradientNorm;
+
+    q0 += qDot1 * dt;
+    q1 += qDot2 * dt;
+    q2 += qDot3 * dt;
+    q3 += qDot4 * dt;
+
+    const quaternionNorm = Math.hypot(q0, q1, q2, q3) || 1;
+    q0 /= quaternionNorm;
+    q1 /= quaternionNorm;
+    q2 /= quaternionNorm;
+    q3 /= quaternionNorm;
+  }
+
   function getQuaternion() {
     return { w: q0, x: q1, y: q2, z: q3 };
   }
@@ -212,7 +339,23 @@ function createMadgwickFilter(betaParam = 0.04) {
     beta = b;
   }
 
-  return { update, updateAccelOnly, getQuaternion, setQuaternion, reset, setBeta };
+  function setMagnetometerCalibration(calibration) {
+    if (!calibration) return;
+    if (Array.isArray(calibration.hardIron) && calibration.hardIron.length === 3) {
+      magHardIron = calibration.hardIron.slice();
+    }
+    if (Array.isArray(calibration.softIron) && calibration.softIron.length === 3) {
+      magSoftIron = calibration.softIron.map((row) => Array.isArray(row) ? row.slice() : [0, 0, 0]);
+    }
+    if (Array.isArray(calibration.axisOrder) && calibration.axisOrder.length === 3) {
+      magAxisOrder = calibration.axisOrder.slice();
+    }
+    if (Array.isArray(calibration.axisSign) && calibration.axisSign.length === 3) {
+      magAxisSign = calibration.axisSign.slice();
+    }
+  }
+
+  return { update, updateAccelOnly, update9, getQuaternion, setQuaternion, reset, setBeta, setMagnetometerCalibration };
 }
 
 // --- Filtre principal IMU ---
@@ -222,11 +365,21 @@ export function createImuSignalFilter(customConfig = {}) {
 
   let isInitialized = false;
   let lastTimestamp = 0;
+  let lastSensorTimestampMs = null;
   let stillnessDurationMs = 0;
   let isStationary = true;
 
   // Filtre Madgwick (quaternion interne)
   const madgwick = createMadgwickFilter(config.madgwickBeta || 0.04);
+  madgwick.setMagnetometerCalibration({
+    hardIron: config.magHardIron,
+    softIron: config.magSoftIron,
+    axisOrder: config.magAxisOrder,
+    axisSign: config.magAxisSign
+  });
+
+  let latestMag = null;
+  let latestMagReceivedAtMs = 0;
 
   // Quaternion de tarage (zéro utilisateur)
   let tareQuat = null;
@@ -249,11 +402,37 @@ export function createImuSignalFilter(customConfig = {}) {
   // Mémoire multi-caractéristiques BLE
   const characteristicsMemory = new Map();
 
+  function setMagnetometerMeasurement(magnetometer) {
+    if (!magnetometer) {
+      latestMag = null;
+      latestMagReceivedAtMs = 0;
+      return;
+    }
+
+    const mx = Number(magnetometer.mx);
+    const my = Number(magnetometer.my);
+    const mz = Number(magnetometer.mz);
+    if (![mx, my, mz].every(Number.isFinite)) {
+      return;
+    }
+
+    const norm = Math.hypot(mx, my, mz);
+    if (norm < (config.magNormMin ?? 20) || norm > (config.magNormMax ?? 70)) {
+      return;
+    }
+
+    latestMag = { mx, my, mz };
+    latestMagReceivedAtMs = Date.now();
+  }
+
   function reset() {
     isInitialized = false;
     lastTimestamp = 0;
+    lastSensorTimestampMs = null;
     stillnessDurationMs = 0;
     isStationary = true;
+    latestMag = null;
+    latestMagReceivedAtMs = 0;
 
     madgwick.reset();
     tareQuat = null;
@@ -291,9 +470,24 @@ export function createImuSignalFilter(customConfig = {}) {
     const parsed = rawInput.rawAx !== undefined ? rawInput : parseImuMeasurement(rawInput);
 
     const timestamp = parsed.timestamp || Date.now();
-    const dt = lastTimestamp > 0
-      ? Math.max(0.001, Math.min(0.2, (timestamp - lastTimestamp) / 1000))
-      : 0.02;
+    const hasSensorTs = typeof parsed.sensorTimestampMs === 'number'
+      && Number.isFinite(parsed.sensorTimestampMs)
+      && parsed.sensorTimestampMs >= 0;
+
+    let dt;
+    if (hasSensorTs) {
+      if (lastSensorTimestampMs !== null) {
+        const deltaMs = (parsed.sensorTimestampMs - lastSensorTimestampMs) >>> 0;
+        dt = deltaMs > 0 ? Math.max(0.001, Math.min(0.2, deltaMs / 1000)) : 0.001;
+      } else {
+        dt = 0.02;
+      }
+      lastSensorTimestampMs = parsed.sensorTimestampMs;
+    } else {
+      dt = lastTimestamp > 0
+        ? Math.max(0.001, Math.min(0.2, (timestamp - lastTimestamp) / 1000))
+        : 0.02;
+    }
     lastTimestamp = timestamp;
 
     let rawAx = parsed.ax;
@@ -397,15 +591,37 @@ export function createImuSignalFilter(customConfig = {}) {
       madgwick.setBeta(beta);
 
       if (hasGyro) {
-        madgwick.update(
-          filteredGx * DEG_TO_RAD,
-          filteredGy * DEG_TO_RAD,
-          filteredGz * DEG_TO_RAD,
-          filteredAx,
-          filteredAy,
-          filteredAz,
-          dt
-        );
+        const magAgeMs = latestMagReceivedAtMs > 0
+          ? Date.now() - latestMagReceivedAtMs
+          : Number.POSITIVE_INFINITY;
+        const hasFreshMag = config.magEnabled !== false
+          && latestMag !== null
+          && magAgeMs <= (config.magStaleThresholdMs ?? 500);
+
+        if (hasFreshMag) {
+          madgwick.update9(
+            filteredGx * DEG_TO_RAD,
+            filteredGy * DEG_TO_RAD,
+            filteredGz * DEG_TO_RAD,
+            filteredAx,
+            filteredAy,
+            filteredAz,
+            latestMag.mx,
+            latestMag.my,
+            latestMag.mz,
+            dt
+          );
+        } else {
+          madgwick.update(
+            filteredGx * DEG_TO_RAD,
+            filteredGy * DEG_TO_RAD,
+            filteredGz * DEG_TO_RAD,
+            filteredAx,
+            filteredAy,
+            filteredAz,
+            dt
+          );
+        }
       } else {
         // Sans gyro : fusion douce accéléromètre uniquement
         madgwick.updateAccelOnly(filteredAx, filteredAy, filteredAz);
@@ -414,6 +630,9 @@ export function createImuSignalFilter(customConfig = {}) {
 
     // 4. Quaternion résultant
     let resultQuat = madgwick.getQuaternion();
+    // For short vertical gestures around rest, the change in total acceleration
+    // above or below 1 g gives the direction regardless of the sensor mounting.
+    const verticalAccelerationG = parsed.isQuaternion ? 0 : Math.hypot(rawAx, rawAy, rawAz) - 1;
 
     // 5. Application du tarage (rotation dans le repère de référence)
     let displayQuat = resultQuat;
@@ -451,11 +670,14 @@ export function createImuSignalFilter(customConfig = {}) {
       sourceType: parsed.sourceType,
       uuid: parsed.uuid,
       timestamp,
+      sensorTimestampMs: hasSensorTs ? parsed.sensorTimestampMs : null,
+      dt,
       format: parsed.format,
       // Accéléromètre et gyroscope stabilisés
       ax: stableAx,
       ay: stableAy,
       az: stableAz,
+      verticalAccelerationG,
       gx: stableGx,
       gy: stableGy,
       gz: stableGz,
@@ -490,6 +712,7 @@ export function createImuSignalFilter(customConfig = {}) {
     resetTare,
     isCalibrated: () => isTareActive,
     getTareQuat: () => tareQuat,
-    isStationary: () => isStationary
+    isStationary: () => isStationary,
+    setMagnetometerMeasurement
   };
 }

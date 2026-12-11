@@ -7,6 +7,12 @@
 import { IMU_CONFIG } from '../config/imuConfig.js';
 
 const RAD_TO_DEG = 180 / Math.PI;
+const DATA_6AXIS_CHAR_UUID = '19b10001-e8f2-537e-4f6c-d104768a1214';
+export const MAG_DATA_CHAR_UUID = '19b10008-e8f2-537e-4f6c-d104768a1214';
+
+function isData6AxisCharacteristic(uuid) {
+  return typeof uuid === 'string' && uuid.trim().toLowerCase() === DATA_6AXIS_CHAR_UUID;
+}
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -184,6 +190,32 @@ function tryParseFloat32x3(view, length) {
   };
 }
 
+function tryParseInt16x6WithTimestamp(view, length) {
+  if (length !== 16) {
+    return null;
+  }
+
+  const ax = view.getInt16(0, true) / IMU_CONFIG.accelInt16Scale;
+  const ay = view.getInt16(2, true) / IMU_CONFIG.accelInt16Scale;
+  const az = view.getInt16(4, true) / IMU_CONFIG.accelInt16Scale;
+  const gx = view.getInt16(6, true) / IMU_CONFIG.gyroInt16Scale;
+  const gy = view.getInt16(8, true) / IMU_CONFIG.gyroInt16Scale;
+  const gz = view.getInt16(10, true) / IMU_CONFIG.gyroInt16Scale;
+  const sensorTimestampMs = view.getUint32(12, true);
+
+  return {
+    format: 'int16x6-ts',
+    ax,
+    ay,
+    az,
+    gx,
+    gy,
+    gz,
+    norm: Math.hypot(ax, ay, az),
+    sensorTimestampMs
+  };
+}
+
 function tryParseInt16x6(view, length) {
   if (length < 12) {
     return null;
@@ -298,7 +330,7 @@ function parseFallback(bytes) {
   };
 }
 
-export function parseRawPayload(bytes) {
+export function parseRawPayload(bytes, uuid = '') {
   if (!bytes || bytes.length === 0) {
     return parseFallback([]);
   }
@@ -306,6 +338,11 @@ export function parseRawPayload(bytes) {
   const length = bytes.length;
   const buffer = Uint8Array.from(bytes).buffer;
   const view = new DataView(buffer);
+
+  // 0. Protocole KINEO_SENSOR (19b10001) : 16 octets stricts Int16x6 + Uint32 LE
+  if (isData6AxisCharacteristic(uuid) && length === 16) {
+    return tryParseInt16x6WithTimestamp(view, length);
+  }
 
   // 1. Chaîne ASCII (CSV)
   const asciiResult = tryParseAscii(bytes);
@@ -366,7 +403,7 @@ export function parseImuMeasurement(measurement) {
   }
 
   const bytes = measurement?.bytes || [];
-  const parsed = parseRawPayload(bytes);
+  const parsed = parseRawPayload(bytes, measurement?.uuid || '');
 
   // Si le quaternion a déjà calculé roll et pitch
   let roll = parsed.roll;
@@ -406,6 +443,45 @@ export function parseImuMeasurement(measurement) {
     rawPitch: pitch,
     rawYaw: yaw,
     isQuaternion: !!parsed.quaternion,
-    quaternion: parsed.quaternion || null
+    quaternion: parsed.quaternion || null,
+    sensorTimestampMs: typeof parsed.sensorTimestampMs === 'number' ? parsed.sensorTimestampMs : null
+  };
+}
+
+export function parseMagnetometerMeasurement(measurement) {
+  const bytes = measurement?.bytes;
+  if (!Array.isArray(bytes) || bytes.length !== 16) {
+    return null;
+  }
+
+  const uuid = typeof measurement?.uuid === 'string'
+    ? measurement.uuid.trim().toLowerCase()
+    : '';
+  if (uuid !== MAG_DATA_CHAR_UUID) {
+    return null;
+  }
+
+  const buffer = Uint8Array.from(bytes).buffer;
+  const view = new DataView(buffer);
+  const mx = view.getFloat32(0, true);
+  const my = view.getFloat32(4, true);
+  const mz = view.getFloat32(8, true);
+  const sensorTimestampMs = view.getUint32(12, true);
+
+  if (![mx, my, mz].every(isFiniteNumber)) {
+    return null;
+  }
+
+  return {
+    format: 'float32x3-ts-mag',
+    mx,
+    my,
+    mz,
+    norm: Math.hypot(mx, my, mz),
+    sensorTimestampMs,
+    sourceType: measurement?.type || 'notification',
+    uuid,
+    timestamp: measurement?.timestamp || Date.now(),
+    hex: measurement?.hex || ''
   };
 }

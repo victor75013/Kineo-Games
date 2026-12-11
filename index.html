@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="./styles/theme.css">
   <link rel="stylesheet" href="./styles/base.css">
   <link rel="stylesheet" href="./styles/menus.css">
+  <link rel="stylesheet" href="./styles/imu.css">
   <link rel="stylesheet" href="./styles/credits.css">
   <link rel="stylesheet" href="./styles/runner/variables.css">
   <link rel="stylesheet" href="./styles/runner/runner.css">
@@ -116,6 +117,7 @@
       <p id="home-imu-details" role="status"></p>
       <button id="home-imu-toggle" class="home-action" type="button">Connecter en Bluetooth</button>
       <button id="home-imu-calibrate" class="home-action" type="button" hidden>Calibrer la position neutre</button>
+      <button id="home-imu-visualizer" class="home-action" type="button" hidden>Ouvrir la visualisation IMU</button>
       <section id="home-imu-monitor" aria-labelledby="home-imu-monitor-title">
         <div class="imu-monitor-header">
           <h3 id="home-imu-monitor-title">Mesures en direct</h3>
@@ -318,6 +320,59 @@
   </div>
   <script type="module" src="./src/main.js"></script>
   <script type="module" src="./src/ui/audio/ClickSfx.js"></script>
+  <dialog id="imu-debug-dialog" aria-labelledby="imu-debug-title">
+    <div class="imu-debug-head">
+      <h2 id="imu-debug-title">Visualisation IMU</h2>
+      <div class="imu-debug-head-actions">
+        <button id="imu-debug-calibrate-btn" type="button">Calibrer le zéro</button>
+        <button id="imu-debug-close-btn" type="button">Fermer</button>
+      </div>
+    </div>
+    <div class="imu-debug-grid">
+      <section class="imu-debug-card">
+        <h3 id="imu-debug-board-title">Carte IMU</h3>
+        <div class="imu-nano-stage">
+          <canvas id="imu-board-canvas" width="280" height="200" aria-label="Modèle 3D Arduino Nano 33 BLE Sense Rev2"></canvas>
+          <div class="imu-nano-axes" aria-hidden="true">
+            <span class="imu-axis-x">X (Opposé USB / +Z)</span>
+            <span class="imu-axis-y">Y (Droite / +X)</span>
+            <span class="imu-axis-z">Z (Face composants / +Y)</span>
+          </div>
+        </div>
+      </section>
+      <section class="imu-debug-card imu-debug-meta">
+        <p><strong id="imu-debug-status-label">Etat:</strong> <span id="imu-debug-status-value">idle</span></p>
+        <p><strong id="imu-debug-stability-label">Stabilité:</strong> <span id="imu-debug-stability-value">--</span></p>
+        <p><strong id="imu-debug-source-label">Source:</strong> <span id="imu-debug-source-value">--</span></p>
+        <p><strong id="imu-debug-payload-label">Payload:</strong> <span id="imu-debug-hex-value">--</span></p>
+        <p><strong id="imu-debug-roll-label">Roll:</strong> <span id="imu-debug-roll-value">0 deg</span></p>
+        <p><strong id="imu-debug-pitch-label">Pitch:</strong> <span id="imu-debug-pitch-value">0 deg</span></p>
+        <p><strong id="imu-debug-yaw-label">Yaw:</strong> <span id="imu-debug-yaw-value">0 deg</span></p>
+        <p><strong>Magnétomètre:</strong> <span id="imu-debug-mag-status-value">Non trouvé</span></p>
+        <p><strong>Mx/My/Mz (µT):</strong> <span id="imu-debug-mag-vector-value">-- / -- / --</span></p>
+        <p><strong>Norme (µT):</strong> <span id="imu-debug-mag-norm-value">--</span></p>
+        <p><strong>Réception:</strong> <span id="imu-debug-mag-frequency-value">-- Hz</span></p>
+        <p><strong>Dernière mesure:</strong> <span id="imu-debug-mag-age-value">--</span></p>
+        <p><strong>Service:</strong> <span id="imu-debug-mag-service-value">--</span></p>
+        <p><strong>Caractéristique:</strong> <span id="imu-debug-mag-characteristic-value">--</span></p>
+        <p><strong>Propriétés:</strong> <span id="imu-debug-mag-properties-value">--</span></p>
+        <p><strong>Abonnement:</strong> <span id="imu-debug-mag-subscription-value">--</span></p>
+        <p><strong>Erreur BLE:</strong> <span id="imu-debug-mag-error-value">--</span></p>
+        <p><strong>Notifications:</strong> <span id="imu-debug-mag-notifications-value">0</span></p>
+        <p><strong>Octets reçus:</strong> <span id="imu-debug-mag-bytes-value">0</span></p>
+        <p><strong>Paquets valides:</strong> <span id="imu-debug-mag-valid-packets-value">0</span></p>
+        <p><strong>Paquets invalides:</strong> <span id="imu-debug-mag-invalid-packets-value">0</span></p>
+      </section>
+    </div>
+    <section class="imu-debug-card">
+      <h3 id="imu-debug-accel-title">Acceleration</h3>
+      <canvas id="imu-accel-graph" width="520" height="160"></canvas>
+    </section>
+    <section class="imu-debug-card">
+      <h3 id="imu-debug-gyro-title">Vitesse angulaire</h3>
+      <canvas id="imu-gyro-graph" width="520" height="160"></canvas>
+    </section>
+  </dialog>
 </body>
 
 </html>
