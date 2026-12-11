@@ -2,6 +2,8 @@ import { createExerciseIllustration } from './ExerciseIllustration.js';
 
 const staticExercises = new Set(['quadriceps', 'hamstringIso', 'heelPress']);
 const dot = (a, b) => a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z;
+const clamp = value => Math.max(0, Math.min(1, value));
+const routeTolerance = Math.cos(12 * Math.PI / 360);
 
 export function createExerciseTraining(getOrientation) {
   const dialog = document.getElementById('coaching-training-dialog');
@@ -17,33 +19,66 @@ export function createExerciseTraining(getOrientation) {
   let request;
   let from;
   let to;
+  let arcAngle;
+  let arcTangent;
+  let phase;
+  let reps;
   let previousAmount;
   let lastFrame;
   let onBack;
+  let spaceHeld = false;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   function showAmount(amount) {
     if (previousAmount !== undefined && Math.abs(amount - previousAmount) < .003) return;
-    illustration.draw(amount);
+    illustration.draw(amount, phase === 'return');
     previousAmount = amount;
   }
 
   function followSensor(now) {
     if (!dialog.open || !to) return;
     const sample = getOrientation();
-    const message = sample ? 'Suivi du capteur actif' : 'Signal du capteur interrompu. Recalibre si le capteur a été déplacé.';
-    if (status.textContent !== message) status.textContent = message;
-    if (sample) {
-      // Align quaternion signs, then project onto the start-to-end orientation change.
-      const sign = dot(from, sample) < 0 ? -1 : 1;
-      const amount = sign * (dot(sample, to) - dot(sample, from)) / (2 * (1 - dot(from, to))) + .5;
-      const target = Math.min(1, Math.max(0, amount));
-      const elapsed = lastFrame === undefined ? 0 : Math.min(now - lastFrame, 50);
-      const blend = reducedMotion.matches ? 1 : 1 - Math.exp(-elapsed / 55);
-      const current = previousAmount ?? target;
-      const difference = target - current;
-      showAmount(Math.abs(difference) < .02 ? target : current + difference * blend);
+    let instruction;
+    if (!sample) {
+      phase = 'start';
+      instruction = 'Signal interrompu. Reviens au départ quand le capteur transmet à nouveau.';
+    } else {
+      // Project the measured orientation onto the calibrated arc, preserving its direction.
+      // Quaternions q and -q represent the same orientation.
+      const onStart = dot(from, sample);
+      const sign = onStart < 0 ? -1 : 1;
+      const onTangent = sign * dot(arcTangent, sample);
+      const along = Math.atan2(onTangent, Math.abs(onStart));
+      const amount = along / arcAngle;
+      const maxOffset = Math.min(arcAngle * .25, 6 * Math.PI / 180);
+      const onRoute = Math.hypot(onStart, onTangent) >= routeTolerance
+        && along >= -maxOffset && along <= arcAngle + maxOffset;
+      if (!onRoute) {
+        phase = 'start';
+        instruction = 'Hors du mouvement calibré. Reviens à la position de départ.';
+      } else {
+        if (phase === 'return' && amount <= .1) {
+          reps++;
+          phase = 'out';
+        } else if (phase === 'start' && amount <= .1) {
+          phase = 'out';
+        } else if (phase === 'out' && amount >= .9) {
+          phase = 'return';
+        }
+        instruction = phase === 'start' ? 'Reviens à la position de départ.'
+          : phase === 'out' ? 'Va jusqu’à la position finale.'
+          : 'Effectue le retour jusqu’à la position de départ.';
+
+        const target = clamp(amount);
+        const elapsed = lastFrame === undefined ? 0 : Math.min(now - lastFrame, 50);
+        const blend = reducedMotion.matches ? 1 : 1 - Math.exp(-elapsed / 55);
+        const current = previousAmount ?? target;
+        const difference = target - current;
+        showAmount(Math.abs(difference) < .02 ? target : current + difference * blend);
+      }
     }
+    const message = `Répétitions complètes : ${reps}. ${instruction}`;
+    if (status.textContent !== message) status.textContent = message;
     lastFrame = now;
     request = requestAnimationFrame(followSensor);
   }
@@ -59,6 +94,9 @@ export function createExerciseTraining(getOrientation) {
     if (!from || to) {
       from = sample;
       to = null;
+      spaceHeld = false;
+      contract.disabled = true;
+      contract.setAttribute('aria-pressed', 'false');
       illustration.play.hidden = true;
       illustration.draw(1);
       previousAmount = 1;
@@ -73,18 +111,54 @@ export function createExerciseTraining(getOrientation) {
       return;
     }
     to = similarity < 0 ? { w: -sample.w, x: -sample.x, y: -sample.y, z: -sample.z } : sample;
+    const cosine = clamp(Math.abs(similarity));
+    arcAngle = Math.acos(cosine);
+    const sine = Math.sin(arcAngle);
+    arcTangent = {
+      w: (to.w - cosine * from.w) / sine,
+      x: (to.x - cosine * from.x) / sine,
+      y: (to.y - cosine * from.y) / sine,
+      z: (to.z - cosine * from.z) / sine
+    };
+    phase = 'start';
+    reps = 0;
     calibrate.textContent = 'Recalibrer';
     lastFrame = undefined;
     request = requestAnimationFrame(followSensor);
   };
 
-  contract.onclick = () => {
-    const pressed = contract.getAttribute('aria-pressed') !== 'true';
+  function simulate(pressed) {
     contract.setAttribute('aria-pressed', String(pressed));
     illustration.showEffort(Number(pressed));
+  }
+
+  contract.onclick = () => {
+    if (!from) simulate(contract.getAttribute('aria-pressed') !== 'true');
   };
 
+  dialog.addEventListener('keydown', event => {
+    if (event.code !== 'Space' || !dialog.open || from) return;
+    event.preventDefault();
+    if (event.repeat || spaceHeld) return;
+    spaceHeld = true;
+    simulate(true);
+  });
+
+  function releaseSpace() {
+    if (!spaceHeld) return;
+    spaceHeld = false;
+    if (dialog.open && !from) simulate(false);
+  }
+
+  window.addEventListener('keyup', event => {
+    if (event.code !== 'Space' || !spaceHeld) return;
+    event.preventDefault();
+    releaseSpace();
+  });
+  window.addEventListener('blur', releaseSpace);
+
   function hide() {
+    spaceHeld = false;
     cancelAnimationFrame(request);
     illustration?.stop();
     if (dialog.open) dialog.close();
@@ -107,13 +181,15 @@ export function createExerciseTraining(getOrientation) {
       title.textContent = exercise.name;
       calibrate.hidden = isStatic;
       calibrate.textContent = 'Enregistrer le départ';
-      contract.hidden = !isStatic;
+      contract.hidden = false;
+      contract.disabled = false;
+      contract.textContent = isStatic ? 'Simuler la contraction' : 'Simuler le mouvement';
       contract.setAttribute('aria-pressed', 'false');
       guided.hidden = !exercise.isometric;
       guided.onclick = onGuided;
       status.textContent = isStatic
-        ? 'Utilise le bouton pour visualiser la contraction. L’IMU mesure les changements d’orientation.'
-        : 'Fixe le capteur sur le segment qui bouge, puis enregistre la position de départ.';
+        ? 'Maintiens Espace pour contracter, puis relâche pour revenir au repos.'
+        : 'Maintiens Espace pour tester le mouvement sans capteur. Pour utiliser le capteur, enregistre la position de départ.';
       illustration?.play.remove();
       illustration = createExerciseIllustration(exercise.illustration, () => {
         contract.setAttribute('aria-pressed', 'false');
