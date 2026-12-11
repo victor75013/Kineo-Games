@@ -410,6 +410,14 @@ export function createImuConnectionModel() {
         : 0;
     }
 
+    filter.setMagnetometerMeasurement({
+      mx: mag.mx,
+      my: mag.my,
+      mz: mag.mz,
+      sensorTimestampMs: mag.sensorTimestampMs,
+      receivedAtMs
+    });
+
     setState({
       magData: {
         ...currentMagData,

@@ -31,8 +31,18 @@ export const IMU_CONFIG = {
   deadbandAccelG: 0.008,        // En g à l'arrêt
 
   // Diagnostic magnétique (LOT B1)
+  magEnabled: true,
   magStaleThresholdMs: 500,
-  magReceptionWindowSize: 10,
+  magNormMin: 20,
+  magNormMax: 70,
+  magHardIron: [0, 0, 0],
+  magSoftIron: [
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1]
+  ],
+  magAxisOrder: [0, 1, 2],
+  magAxisSign: [1, 1, 1],
 
   // Visualisation & Historique
   maxGraphPoints: 90,
