@@ -60,18 +60,11 @@
       <section class="imu-debug-card">
         <h3 id="imu-debug-board-title">Carte IMU</h3>
         <div class="imu-nano-stage">
-          <div class="imu-nano-scene">
-            <div id="imu-nano-board" class="imu-nano-board">
-              <div class="imu-face imu-face-front">
-                <span class="imu-nano-chip"></span>
-                <span class="imu-face-label">FRONT</span>
-              </div>
-              <div class="imu-face imu-face-back">BACK</div>
-              <div class="imu-face imu-face-top">TOP</div>
-              <div class="imu-face imu-face-bottom">BTM</div>
-              <div class="imu-face imu-face-left">L</div>
-              <div class="imu-face imu-face-right">R</div>
-            </div>
+          <canvas id="imu-board-canvas" width="280" height="200" aria-label="Modèle 3D Arduino Nano 33 BLE Sense Rev2"></canvas>
+          <div class="imu-nano-axes" aria-hidden="true">
+            <span class="imu-axis-x">X (Opposé USB / +Z)</span>
+            <span class="imu-axis-y">Y (Droite / +X)</span>
+            <span class="imu-axis-z">Z (Face composants / +Y)</span>
           </div>
         </div>
       </section>
@@ -83,6 +76,20 @@
         <p><strong id="imu-debug-roll-label">Roll:</strong> <span id="imu-debug-roll-value">0 deg</span></p>
         <p><strong id="imu-debug-pitch-label">Pitch:</strong> <span id="imu-debug-pitch-value">0 deg</span></p>
         <p><strong id="imu-debug-yaw-label">Yaw:</strong> <span id="imu-debug-yaw-value">0 deg</span></p>
+        <p><strong>Magnétomètre:</strong> <span id="imu-debug-mag-status-value">Non trouvé</span></p>
+        <p><strong>Mx/My/Mz (µT):</strong> <span id="imu-debug-mag-vector-value">-- / -- / --</span></p>
+        <p><strong>Norme (µT):</strong> <span id="imu-debug-mag-norm-value">--</span></p>
+        <p><strong>Réception:</strong> <span id="imu-debug-mag-frequency-value">-- Hz</span></p>
+        <p><strong>Dernière mesure:</strong> <span id="imu-debug-mag-age-value">--</span></p>
+        <p><strong>Service:</strong> <span id="imu-debug-mag-service-value">--</span></p>
+        <p><strong>Caractéristique:</strong> <span id="imu-debug-mag-characteristic-value">--</span></p>
+        <p><strong>Propriétés:</strong> <span id="imu-debug-mag-properties-value">--</span></p>
+        <p><strong>Abonnement:</strong> <span id="imu-debug-mag-subscription-value">--</span></p>
+        <p><strong>Erreur BLE:</strong> <span id="imu-debug-mag-error-value">--</span></p>
+        <p><strong>Notifications:</strong> <span id="imu-debug-mag-notifications-value">0</span></p>
+        <p><strong>Octets reçus:</strong> <span id="imu-debug-mag-bytes-value">0</span></p>
+        <p><strong>Paquets valides:</strong> <span id="imu-debug-mag-valid-packets-value">0</span></p>
+        <p><strong>Paquets invalides:</strong> <span id="imu-debug-mag-invalid-packets-value">0</span></p>
       </section>
     </div>
     <section class="imu-debug-card">

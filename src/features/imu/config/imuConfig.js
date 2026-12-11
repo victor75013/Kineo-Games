@@ -5,9 +5,9 @@
 -------------------------------------------------- */
 
 export const IMU_CONFIG = {
-  // Facteurs d'échelle pour entiers 16 bits
-  accelInt16Scale: 16384, // Plage standard +/- 2g (16384 LSB/g)
-  gyroInt16Scale: 131,    // Plage standard +/- 250 deg/s (131 LSB / (deg/s))
+  // Facteurs d'échelle pour entiers 16 bits (Arduino_BMI270_BMM150 v1.2.4 : ±4g, ±2000 deg/s)
+  accelInt16Scale: 8192,  // Plage ±4g (8192 LSB/g)
+  gyroInt16Scale: 16.384, // Plage ±2000 deg/s (16.384 LSB / (deg/s))
   gravityMps2: 9.80665,   // Gravité terrestre standard (m/s^2)
 
   // Seuils de détection d'immobilité (stationnaire vs mouvement)
@@ -16,9 +16,9 @@ export const IMU_CONFIG = {
   restHoldDurationMs: 180,        // Temps minimum avant validation de l'état stationnaire
 
   // Coefficients de lissage exponentiel (EMA : 0 = aucun lissage, 1 = figé)
-  alphaRestAccel: 0.92,   // Lissage fort à l'arrêt pour éliminer tout tremblement
+  alphaRestAccel: 0.75,   // Lissage stable à l'arrêt
   alphaMotionAccel: 0.35, // Lissage réactif en mouvement pour supprimer la latence
-  alphaRestGyro: 0.92,
+  alphaRestGyro: 0.75,
   alphaMotionGyro: 0.35,
 
   // Filtre Madgwick AHRS
@@ -29,6 +29,10 @@ export const IMU_CONFIG = {
   deadbandRestAngleDeg: 0.25,   // En degrés à l'arrêt
   deadbandMotionAngleDeg: 0.0,  // En degrés en mouvement (désactivé = réactif)
   deadbandAccelG: 0.008,        // En g à l'arrêt
+
+  // Diagnostic magnétique (LOT B1)
+  magStaleThresholdMs: 500,
+  magReceptionWindowSize: 10,
 
   // Visualisation & Historique
   maxGraphPoints: 90,

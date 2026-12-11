@@ -9,20 +9,16 @@ const BLE_OPTIONAL_SERVICES = [
   0x1843
 ];
 const IMU_SERVICE_UUID = '19b10000-e8f2-537e-4f6c-d104768a1214';
+const IMU_DATA_CHARACTERISTIC_UUIDS = new Set([
+  '19b10001-e8f2-537e-4f6c-d104768a1214',
+  '19b10002-e8f2-537e-4f6c-d104768a1214',
+  '19b10003-e8f2-537e-4f6c-d104768a1214',
+  '19b10004-e8f2-537e-4f6c-d104768a1214',
+  '19b10008-e8f2-537e-4f6c-d104768a1214'
+]);
+const ALL_OPTIONAL_SERVICES = [...BLE_OPTIONAL_SERVICES, IMU_SERVICE_UUID];
 
-const IMU_NAME_HINTS = ['imu', 'motion', 'sensor', 'gyro', 'accel', 'mpu', 'bno', 'lsm'];
-const SCAN_DURATION_MS = 6000;
-const SCAN_TICK_MS = 300;
-
-function wait(durationMs) {
-  return new Promise((resolve) => {
-    setTimeout(resolve, durationMs);
-  });
-}
-
-function toPercent(value) {
-  return Math.max(0, Math.min(100, Math.round(value)));
-}
+const IMU_NAME_HINTS = ['kineo', 'imu', 'motion', 'sensor', 'gyro', 'accel', 'mpu', 'bno', 'lsm'];
 
 function report(onProgress, payload) {
   if (typeof onProgress === 'function') {
@@ -30,152 +26,14 @@ function report(onProgress, payload) {
   }
 }
 
-function normalizeName(name) {
-  return (name || '').trim().toLowerCase();
-}
-
-function looksLikeImu(name) {
-  const normalized = normalizeName(name);
-  return IMU_NAME_HINTS.some((hint) => normalized.includes(hint));
-}
-
-function buildRequestOptions(candidates) {
-  const knownServiceSet = new Set();
-  const namePrefixSet = new Set();
-
-  candidates.forEach((candidate) => {
-    candidate.uuids.forEach((uuid) => knownServiceSet.add(uuid));
-
-    if (candidate.name) {
-      const rawPrefix = candidate.name.slice(0, 6).trim();
-      if (rawPrefix.length >= 3) {
-        namePrefixSet.add(rawPrefix);
-      }
-    }
-  });
-
-  const knownServices = Array.from(knownServiceSet).slice(0, 6);
-  const namePrefixes = Array.from(namePrefixSet).slice(0, 6);
-  const filters = [];
-
-  knownServices.forEach((serviceUuid) => {
-    filters.push({ services: [serviceUuid] });
-  });
-
-  namePrefixes.forEach((namePrefix) => {
-    filters.push({ namePrefix });
-  });
-
-  if (filters.length === 0) {
-    return {
-      acceptAllDevices: true,
-      optionalServices: BLE_OPTIONAL_SERVICES
-    };
-  }
-
+function buildPrimaryRequestOptions() {
   return {
-    filters,
-    optionalServices: [...BLE_OPTIONAL_SERVICES, ...knownServices]
-  };
-}
-
-async function runLeScan(onProgress) {
-  if (!('requestLEScan' in navigator.bluetooth)) {
-    report(onProgress, {
-      progress: 20,
-      message: 'Scan passif indisponible, bascule vers le selecteur systeme',
-      log: true
-    });
-
-    return {
-      method: 'chooser-only',
-      candidates: []
-    };
-  }
-
-  let scan = null;
-  const candidates = new Map();
-  const totalTicks = Math.ceil(SCAN_DURATION_MS / SCAN_TICK_MS);
-  let currentTick = 0;
-
-  const onAdvertisement = (event) => {
-    const key = event.device.id;
-    const name = event.device.name || '';
-    const uuids = Array.isArray(event.uuids) ? event.uuids : [];
-
-    candidates.set(key, {
-      id: event.device.id,
-      name,
-      uuids,
-      rssi: typeof event.rssi === 'number' ? event.rssi : -999,
-      isImuLike: looksLikeImu(name)
-    });
-
-    report(onProgress, {
-      progress: 24,
-      message: `Detection BLE: ${candidates.size} appareil(s)`,
-      log: false
-    });
-  };
-
-  try {
-    navigator.bluetooth.addEventListener('advertisementreceived', onAdvertisement);
-    scan = await navigator.bluetooth.requestLEScan({
-      acceptAllAdvertisements: true,
-      keepRepeatedDevices: false
-    });
-
-    report(onProgress, {
-      progress: 22,
-      message: 'Scan BLE actif lance',
-      log: true
-    });
-
-    while (currentTick < totalTicks) {
-      currentTick += 1;
-      const sweepProgress = 22 + (currentTick / totalTicks) * 26;
-
-      report(onProgress, {
-        progress: sweepProgress,
-        message: `Analyse environnement BLE ${currentTick}/${totalTicks}`,
-        log: currentTick === 1 || currentTick === totalTicks
-      });
-
-      await wait(SCAN_TICK_MS);
-    }
-  } catch (error) {
-    report(onProgress, {
-      progress: 48,
-      message: 'Scan BLE actif non autorise ou non disponible',
-      log: true
-    });
-
-    return {
-      method: 'chooser-only',
-      candidates: []
-    };
-  } finally {
-    scan?.stop();
-    navigator.bluetooth.removeEventListener('advertisementreceived', onAdvertisement);
-  }
-
-  const sortedCandidates = Array.from(candidates.values()).sort((left, right) => {
-    if (left.isImuLike !== right.isImuLike) {
-      return Number(right.isImuLike) - Number(left.isImuLike);
-    }
-
-    return right.rssi - left.rssi;
-  });
-
-  report(onProgress, {
-    progress: 50,
-    message: `Scan termine: ${sortedCandidates.length} appareil(s) detecte(s)`,
-    log: true
-  });
-
-  return {
-    method: 'le-scan',
-    candidates: sortedCandidates
+    filters: [
+      { services: [IMU_SERVICE_UUID] },
+      { namePrefix: 'KINEO' },
+      ...IMU_NAME_HINTS.map((hint) => ({ namePrefix: hint.toUpperCase() }))
+    ],
+    optionalServices: ALL_OPTIONAL_SERVICES
   };
 }
 
@@ -256,15 +114,39 @@ export function createWebBluetoothImuConnector() {
 
   async function configureCharacteristics(characteristics, onProgress) {
     const discovered = [];
+    const characteristicsDebug = characteristics.map((characteristic) => ({
+      uuid: characteristic.uuid,
+      read: !!characteristic.properties.read,
+      notify: !!characteristic.properties.notify,
+      indicate: !!characteristic.properties.indicate,
+      write: !!characteristic.properties.write
+    }));
 
-    for (const characteristic of characteristics) {
+    for (const characteristicDebug of characteristicsDebug) {
+      report(onProgress, {
+        progress: 90,
+        message: `Découverte: ${characteristicDebug.uuid} read=${characteristicDebug.read} notify=${characteristicDebug.notify} indicate=${characteristicDebug.indicate}`,
+        log: true
+      });
+    }
+
+    const knownImuCharacteristics = characteristics.filter((characteristic) =>
+      IMU_DATA_CHARACTERISTIC_UUIDS.has(characteristic.uuid.toLowerCase())
+    );
+    const targetCharacteristics = knownImuCharacteristics.length > 0 ? knownImuCharacteristics : characteristics;
+
+    for (const characteristic of targetCharacteristics) {
       const properties = characteristic.properties;
       const descriptor = {
         uuid: characteristic.uuid,
         read: !!properties.read,
         notify: !!properties.notify,
         indicate: !!properties.indicate,
-        write: !!properties.write
+        write: !!properties.write,
+        subscription: 'not-attempted',
+        subscriptionErrorName: null,
+        subscriptionErrorMessage: null,
+        notificationActive: false
       };
 
       discovered.push(descriptor);
@@ -276,23 +158,45 @@ export function createWebBluetoothImuConnector() {
       });
 
       if (descriptor.notify || descriptor.indicate) {
-        await characteristic.startNotifications();
+        try {
+          await characteristic.startNotifications();
 
-        const listener = (event) => {
-          const target = event.target;
-          emitData(characteristic, target?.value, 'notification');
-        };
+          const listener = (event) => {
+            const target = event.target;
+            emitData(characteristic, target?.value, 'notification');
+          };
 
-        characteristic.addEventListener('characteristicvaluechanged', listener);
+          characteristic.addEventListener('characteristicvaluechanged', listener);
 
-        notificationCleanups.push(() => {
-          characteristic.removeEventListener('characteristicvaluechanged', listener);
-          characteristic.stopNotifications().catch(() => {});
-        });
+          notificationCleanups.push(() => {
+            characteristic.removeEventListener('characteristicvaluechanged', listener);
+            characteristic.stopNotifications().catch(() => {});
+          });
 
+          descriptor.notificationActive = true;
+          descriptor.subscription = 'subscribed';
+
+          report(onProgress, {
+            progress: 93,
+            message: `Notifications activees: ${descriptor.uuid}`,
+            log: true
+          });
+        } catch (error) {
+          descriptor.notificationActive = false;
+          descriptor.subscription = 'subscription-error';
+          descriptor.subscriptionErrorName = error instanceof Error ? error.name : 'UnknownError';
+          descriptor.subscriptionErrorMessage = error instanceof Error ? error.message : String(error);
+          report(onProgress, {
+            progress: 93,
+            message: `Notifications indisponibles: ${descriptor.uuid} name=${descriptor.subscriptionErrorName} message=${descriptor.subscriptionErrorMessage}`,
+            log: true
+          });
+        }
+      } else {
+        descriptor.subscription = 'unsupported';
         report(onProgress, {
           progress: 93,
-          message: `Notifications activees: ${descriptor.uuid}`,
+          message: `Caractéristique sans Notify/Indicate: ${descriptor.uuid} read=${descriptor.read}`,
           log: true
         });
       }
@@ -329,14 +233,10 @@ export function createWebBluetoothImuConnector() {
     resetRuntimeState();
     dataCallback = typeof onData === 'function' ? onData : null;
 
-    const scanResult = await runLeScan(onProgress);
-    const primaryRequest = buildRequestOptions(scanResult.candidates);
-    const optionalServices = new Set(primaryRequest.optionalServices || []);
-    optionalServices.add(IMU_SERVICE_UUID);
-    primaryRequest.optionalServices = Array.from(optionalServices);
+    const primaryRequest = buildPrimaryRequestOptions();
 
     report(onProgress, {
-      progress: 58,
+      progress: 40,
       message: 'Ouverture du selecteur systeme BLE',
       log: true
     });
@@ -353,14 +253,14 @@ export function createWebBluetoothImuConnector() {
       }
 
       report(onProgress, {
-        progress: 62,
+        progress: 55,
         message: 'Aucun resultat filtre, reprise en scan universel',
         log: true
       });
 
       requestedDevice = await navigator.bluetooth.requestDevice({
         acceptAllDevices: true,
-        optionalServices: BLE_OPTIONAL_SERVICES
+        optionalServices: ALL_OPTIONAL_SERVICES
       });
     }
 
@@ -380,6 +280,11 @@ export function createWebBluetoothImuConnector() {
     });
 
     const imuService = await resolveImuService(gattServer, onProgress);
+    report(onProgress, {
+      progress: 88,
+      message: `Service découvert: ${imuService.uuid}`,
+      log: true
+    });
     const characteristics = await imuService.getCharacteristics();
     activeCharacteristics = characteristics;
     const discoveredCharacteristics = await configureCharacteristics(characteristics, onProgress);
@@ -400,8 +305,8 @@ export function createWebBluetoothImuConnector() {
     return {
       id: requestedDevice.id,
       name: requestedDevice.name || 'IMU BLE',
-      scanMethod: scanResult.method,
-      candidatesCount: scanResult.candidates.length,
+      scanMethod: 'request-device',
+      candidatesCount: 1,
       servicesCount: services.length,
       serviceUuid: imuService.uuid,
       characteristics: discoveredCharacteristics

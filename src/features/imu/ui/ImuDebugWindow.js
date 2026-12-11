@@ -1,5 +1,6 @@
 import { COMMON_TEXTS } from '../../../../content/common/texts.js';
 import { IMU_CONFIG } from '../config/imuConfig.js';
+import { createImuBoard3dView } from './ImuBoard3dView.js';
 
 const MAX_GRAPH_POINTS = IMU_CONFIG.maxGraphPoints || 90;
 
@@ -69,7 +70,22 @@ export function createImuDebugWindow({ onCalibrate } = {}) {
   const rollValue = document.getElementById('imu-debug-roll-value');
   const pitchValue = document.getElementById('imu-debug-pitch-value');
   const yawValue = document.getElementById('imu-debug-yaw-value');
-  const board = document.getElementById('imu-nano-board');
+  const magStatusValue = document.getElementById('imu-debug-mag-status-value');
+  const magVectorValue = document.getElementById('imu-debug-mag-vector-value');
+  const magNormValue = document.getElementById('imu-debug-mag-norm-value');
+  const magFrequencyValue = document.getElementById('imu-debug-mag-frequency-value');
+  const magAgeValue = document.getElementById('imu-debug-mag-age-value');
+  const magServiceValue = document.getElementById('imu-debug-mag-service-value');
+  const magCharacteristicValue = document.getElementById('imu-debug-mag-characteristic-value');
+  const magPropertiesValue = document.getElementById('imu-debug-mag-properties-value');
+  const magSubscriptionValue = document.getElementById('imu-debug-mag-subscription-value');
+  const magErrorValue = document.getElementById('imu-debug-mag-error-value');
+  const magNotificationsValue = document.getElementById('imu-debug-mag-notifications-value');
+  const magBytesValue = document.getElementById('imu-debug-mag-bytes-value');
+  const magValidPacketsValue = document.getElementById('imu-debug-mag-valid-packets-value');
+  const magInvalidPacketsValue = document.getElementById('imu-debug-mag-invalid-packets-value');
+  const boardCanvas = document.getElementById('imu-board-canvas');
+  const board3dView = createImuBoard3dView(boardCanvas);
   const accelCanvas = document.getElementById('imu-accel-graph');
   const gyroCanvas = document.getElementById('imu-gyro-graph');
 
@@ -77,43 +93,22 @@ export function createImuDebugWindow({ onCalibrate } = {}) {
   let closedForCurrentConnection = false;
   const graphHistory = [];
 
-  // Animation frame smoothing for the 3D board
-  let targetMatrix = null;
-  let currentMatrix = null;
-  let animFrameId = null;
-
-  function lerp(a, b, t) {
-    return a + (b - a) * t;
-  }
-
-  function lerpMatrixStrings(mA, mB, t) {
-    if (!mA) return mB;
-    // Parse both matrix3d strings and lerp each of the 16 values
-    const parse = (s) => s.replace('matrix3d(', '').replace(')', '').split(',').map(Number);
-    const a = parse(mA);
-    const b = parse(mB);
-    const result = a.map((v, i) => lerp(v, b[i], t));
-    return `matrix3d(${result.join(',')})`;
-  }
-
-  function tickAnimation() {
-    if (!board || !targetMatrix) {
-      animFrameId = null;
-      return;
+  function resetNeutralView(state) {
+    if (statusValue) {
+      statusValue.textContent = state?.deviceStatus ? `${state.status} (${state.deviceStatus})` : (state?.status || 'idle');
     }
-
-    currentMatrix = lerpMatrixStrings(currentMatrix, targetMatrix, 0.25);
-    board.style.transform = currentMatrix;
-
-    // Keep ticking if still moving
-    animFrameId = requestAnimationFrame(tickAnimation);
-  }
-
-  function scheduleMatrixUpdate(matrix3d) {
-    targetMatrix = matrix3d;
-    if (!animFrameId) {
-      animFrameId = requestAnimationFrame(tickAnimation);
+    if (sourceValue) {
+      sourceValue.textContent = state?.deviceStatus ? `statut (${state.deviceStatus})` : '--';
     }
+    if (lastHexValue) {
+      lastHexValue.textContent = '--';
+    }
+    if (rollValue) rollValue.textContent = '0.0°';
+    if (pitchValue) pitchValue.textContent = '0.0°';
+    if (yawValue) yawValue.textContent = '0.0°';
+    updateMagnetometer(state);
+    if (stabilityValue) stabilityValue.textContent = '--';
+    board3dView.reset();
   }
 
   function applyTexts() {
@@ -149,6 +144,7 @@ export function createImuDebugWindow({ onCalibrate } = {}) {
   function open() {
     if (dialog && !dialog.open) {
       dialog.showModal();
+      board3dView.resize();
     }
   }
 
@@ -156,14 +152,61 @@ export function createImuDebugWindow({ onCalibrate } = {}) {
     if (dialog && dialog.open) {
       dialog.close();
     }
-    if (animFrameId) {
-      cancelAnimationFrame(animFrameId);
-      animFrameId = null;
+  }
+
+  function updateMagnetometer(state) {
+    const mag = state?.magData;
+    const statusLabels = {
+      'not-found': 'Caractéristique non trouvée',
+      unsupported: 'Notify/Indicate absent',
+      'subscription-error': 'Erreur abonnement',
+      'waiting-data': 'Abonnement réussi — attente données',
+      connected: 'Connecté',
+      stale: 'Données périmées'
+    };
+
+    if (!mag) {
+      if (magStatusValue) magStatusValue.textContent = 'Non trouvé';
+      return;
     }
+
+    if (magStatusValue) magStatusValue.textContent = statusLabels[mag.status] || mag.status;
+
+    if (magVectorValue) {
+      magVectorValue.textContent = mag.mx !== null
+        ? `${mag.mx.toFixed(2)} / ${mag.my.toFixed(2)} / ${mag.mz.toFixed(2)}`
+        : '-- / -- / --';
+    }
+
+    if (magNormValue) magNormValue.textContent = mag.norm !== null ? mag.norm.toFixed(2) : '--';
+    if (magFrequencyValue) magFrequencyValue.textContent = mag.receptionFrequencyHz > 0 ? `${mag.receptionFrequencyHz.toFixed(1)} Hz` : '-- Hz';
+    if (magAgeValue) magAgeValue.textContent = mag.ageMs !== null ? `${Math.round(mag.ageMs)} ms` : '--';
+    if (magServiceValue) magServiceValue.textContent = mag.serviceUuid || '--';
+    if (magCharacteristicValue) magCharacteristicValue.textContent = mag.characteristicUuid || '--';
+
+    if (magPropertiesValue) {
+      magPropertiesValue.textContent = mag.properties
+        ? `Read=${!!mag.properties.read} Notify=${!!mag.properties.notify} Indicate=${!!mag.properties.indicate}`
+        : '--';
+    }
+
+    if (magSubscriptionValue) magSubscriptionValue.textContent = mag.subscription || '--';
+
+    if (magErrorValue) {
+      magErrorValue.textContent = mag.subscriptionErrorName || mag.subscriptionErrorMessage
+        ? `${mag.subscriptionErrorName || 'Erreur'}: ${mag.subscriptionErrorMessage || ''}`
+        : '--';
+    }
+
+    if (magNotificationsValue) magNotificationsValue.textContent = String(mag.notificationsReceived || 0);
+    if (magBytesValue) magBytesValue.textContent = String(mag.bytesReceived || 0);
+    if (magValidPacketsValue) magValidPacketsValue.textContent = String(mag.validPackets || 0);
+    if (magInvalidPacketsValue) magInvalidPacketsValue.textContent = String(mag.invalidPackets || 0);
   }
 
   function applyMeasurement(state) {
-    if (!statusValue || !rollValue || !pitchValue || !board) return;
+    updateMagnetometer(state);
+    if (!statusValue || !rollValue || !pitchValue) return;
 
     // imuData is already the processed+filtered measurement from imuConnectionModel
     const measurement = state.imuData;
@@ -196,16 +239,11 @@ export function createImuDebugWindow({ onCalibrate } = {}) {
       }
     }
 
-    // --- 3D Board: use matrix3d (quaternion-derived, full 360° no gimbal lock) ---
-    if (measurement.matrix3d) {
-      scheduleMatrixUpdate(measurement.matrix3d);
+    // --- 3D Board: application directe du quaternion dans Three.js ---
+    if (measurement.quaternion) {
+      board3dView.setQuaternion(measurement.quaternion);
     } else {
-      // Fallback: Euler angles (for older data without quaternion) — still better clamp-free
-      const roll = measurement.roll || 0;
-      const pitch = measurement.pitch || 0;
-      const yaw = measurement.yaw || 0;
-      const fallbackMatrix = `rotateZ(${yaw}deg) rotateY(${roll}deg) rotateX(${-pitch}deg)`;
-      if (board) board.style.transform = fallbackMatrix;
+      board3dView.reset();
     }
 
     // Graphs
@@ -253,10 +291,13 @@ export function createImuDebugWindow({ onCalibrate } = {}) {
   return {
     open,
     close,
+    dispose: () => board3dView.dispose(),
     update(state) {
       if (state.status !== 'connected') {
         wasConnected = false;
         closedForCurrentConnection = false;
+        graphHistory.length = 0;
+        resetNeutralView(state);
         close();
         return;
       }
@@ -269,6 +310,9 @@ export function createImuDebugWindow({ onCalibrate } = {}) {
 
       if (state.imuData) {
         applyMeasurement(state);
+      } else {
+        resetNeutralView(state);
+        updateMagnetometer(state);
       }
     }
   };

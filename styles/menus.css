@@ -202,122 +202,17 @@
 }
 
 .imu-nano-stage {
+  position: relative;
   display: grid;
   place-items: center;
-  min-height: 180px;
-  perspective: 600px;
-  perspective-origin: 50% 40%;
+  min-height: 200px;
 }
 
-.imu-nano-scene {
-  position: relative;
-  width: 160px;
-  height: 100px;
-  transform-style: preserve-3d;
-}
-
-.imu-nano-board {
-  width: 160px;
-  height: 100px;
-  position: relative;
-  transform-style: preserve-3d;
-  /* transition removed for instant/real-time response — applied via JS requestAnimationFrame */
-  will-change: transform;
-}
-
-/* --- 6 faces du boîtier IMU --- */
-.imu-face {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: rgb(255 255 255 / 60%);
-  backface-visibility: visible;
-}
-
-/* Épaisseur de la carte = 20px */
-.imu-face-front {
-  width: 160px;
-  height: 100px;
-  background: linear-gradient(135deg, #2d6ca7, #183f63);
-  border: 1.5px solid rgb(255 255 255 / 15%);
-  border-radius: 10px;
-  transform: translateZ(10px);
-  flex-direction: column;
-  gap: 6px;
-}
-
-.imu-face-back {
-  width: 160px;
-  height: 100px;
-  background: linear-gradient(135deg, #142e52, #0c1f36);
-  border: 1.5px solid rgb(255 255 255 / 8%);
-  border-radius: 10px;
-  transform: rotateY(180deg) translateZ(10px);
-}
-
-.imu-face-top {
-  width: 160px;
-  height: 20px;
-  background: linear-gradient(90deg, #1f4e82, #122e52);
-  border: 1px solid rgb(255 255 255 / 10%);
-  transform: rotateX(90deg) translateZ(10px);
-}
-
-.imu-face-bottom {
-  width: 160px;
-  height: 20px;
-  background: linear-gradient(90deg, #122e52, #0c1f36);
-  border: 1px solid rgb(255 255 255 / 10%);
-  transform: rotateX(-90deg) translateZ(90px);
-}
-
-.imu-face-left {
-  width: 20px;
-  height: 100px;
-  background: linear-gradient(180deg, #1a3f6e, #0f2444);
-  border: 1px solid rgb(255 255 255 / 10%);
-  transform: rotateY(-90deg) translateZ(10px);
-}
-
-.imu-face-right {
-  width: 20px;
-  height: 100px;
-  background: linear-gradient(180deg, #1a3f6e, #0f2444);
-  border: 1px solid rgb(255 255 255 / 10%);
-  transform: rotateY(90deg) translateZ(150px);
-}
-
-.imu-nano-chip {
-  width: 44px;
-  height: 28px;
-  border-radius: 6px;
-  background: #151515;
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 15%), inset 0 0 0 1px rgb(255 255 255 / 5%);
-  position: relative;
-}
-
-.imu-nano-chip::after {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border-radius: 2px;
-  background: repeating-linear-gradient(
-    0deg,
-    rgb(80 180 255 / 15%) 0px,
-    rgb(80 180 255 / 15%) 1px,
-    transparent 1px,
-    transparent 4px
-  );
-}
-
-.imu-face-label {
-  font-size: 9px;
-  letter-spacing: 0.15em;
-  color: rgb(255 255 255 / 35%);
+#imu-board-canvas {
+  width: 100%;
+  height: 200px;
+  display: block;
+  border-radius: 8px;
 }
 
 /* Axes indicator overlay */
@@ -326,10 +221,10 @@
   bottom: 6px;
   right: 8px;
   display: flex;
-  gap: 4px;
-  font-size: 9px;
+  gap: 8px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
   pointer-events: none;
 }
 

@@ -222,6 +222,7 @@ export function createImuSignalFilter(customConfig = {}) {
 
   let isInitialized = false;
   let lastTimestamp = 0;
+  let lastSensorTimestampMs = null;
   let stillnessDurationMs = 0;
   let isStationary = true;
 
@@ -252,6 +253,7 @@ export function createImuSignalFilter(customConfig = {}) {
   function reset() {
     isInitialized = false;
     lastTimestamp = 0;
+    lastSensorTimestampMs = null;
     stillnessDurationMs = 0;
     isStationary = true;
 
@@ -291,9 +293,24 @@ export function createImuSignalFilter(customConfig = {}) {
     const parsed = rawInput.rawAx !== undefined ? rawInput : parseImuMeasurement(rawInput);
 
     const timestamp = parsed.timestamp || Date.now();
-    const dt = lastTimestamp > 0
-      ? Math.max(0.001, Math.min(0.2, (timestamp - lastTimestamp) / 1000))
-      : 0.02;
+    const hasSensorTs = typeof parsed.sensorTimestampMs === 'number'
+      && Number.isFinite(parsed.sensorTimestampMs)
+      && parsed.sensorTimestampMs >= 0;
+
+    let dt;
+    if (hasSensorTs) {
+      if (lastSensorTimestampMs !== null) {
+        const deltaMs = (parsed.sensorTimestampMs - lastSensorTimestampMs) >>> 0;
+        dt = deltaMs > 0 ? Math.max(0.001, Math.min(0.2, deltaMs / 1000)) : 0.001;
+      } else {
+        dt = 0.02;
+      }
+      lastSensorTimestampMs = parsed.sensorTimestampMs;
+    } else {
+      dt = lastTimestamp > 0
+        ? Math.max(0.001, Math.min(0.2, (timestamp - lastTimestamp) / 1000))
+        : 0.02;
+    }
     lastTimestamp = timestamp;
 
     let rawAx = parsed.ax;
@@ -451,6 +468,8 @@ export function createImuSignalFilter(customConfig = {}) {
       sourceType: parsed.sourceType,
       uuid: parsed.uuid,
       timestamp,
+      sensorTimestampMs: hasSensorTs ? parsed.sensorTimestampMs : null,
+      dt,
       format: parsed.format,
       // Accéléromètre et gyroscope stabilisés
       ax: stableAx,
