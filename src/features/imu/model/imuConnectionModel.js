@@ -65,6 +65,9 @@ export function createImuConnectionModel() {
   let magStaleTimer = null;
   let magConnectedAtMs = null;
   const magReceptionTimes = [];
+  const UI_REFRESH_INTERVAL_MS = 1000 / 30;
+  let uiRefreshTimer = null;
+  let lastUiRefreshAt = 0;
   let state = {
     ...INITIAL_STATE,
     isSupported: connector.isSupported()
@@ -115,6 +118,7 @@ export function createImuConnectionModel() {
       scanLog: ['Initialisation connexion IMU BLE']
     });
 
+    clearUiRefreshTimer();
     clearMagStaleTimer();
     resetMagData('not-found');
 
@@ -150,7 +154,7 @@ export function createImuConnectionModel() {
 
           processed.hex = rawMeasurement.hex || '';
 
-          setState({
+          setSensorState({
             imuData: processed,
             dataHistory: [...state.dataHistory, processed].slice(-IMU_CONFIG.maxHistoryPoints)
           });
@@ -209,6 +213,7 @@ export function createImuConnectionModel() {
 
       disposeDisconnection();
       disposeDisconnection = connector.onDisconnected(() => {
+        clearUiRefreshTimer();
         clearMagStaleTimer();
         filter.reset();
         setState({
@@ -254,6 +259,7 @@ export function createImuConnectionModel() {
   }
 
   function disconnect() {
+    clearUiRefreshTimer();
     clearMagStaleTimer();
     disposeDisconnection();
     disposeDisconnection = () => {};
@@ -371,6 +377,45 @@ export function createImuConnectionModel() {
     magStaleTimer = setInterval(updateMagStaleStatus, 250);
   }
 
+  function clearUiRefreshTimer() {
+    if (uiRefreshTimer !== null) {
+      clearTimeout(uiRefreshTimer);
+      uiRefreshTimer = null;
+    }
+    lastUiRefreshAt = 0;
+  }
+
+  function scheduleUiRefresh() {
+    const now = Date.now();
+    const elapsed = now - lastUiRefreshAt;
+
+    if (lastUiRefreshAt === 0 || elapsed >= UI_REFRESH_INTERVAL_MS) {
+      if (uiRefreshTimer !== null) {
+        clearTimeout(uiRefreshTimer);
+        uiRefreshTimer = null;
+      }
+      lastUiRefreshAt = now;
+      emit();
+      return;
+    }
+
+    if (uiRefreshTimer === null) {
+      uiRefreshTimer = setTimeout(() => {
+        uiRefreshTimer = null;
+        lastUiRefreshAt = Date.now();
+        emit();
+      }, UI_REFRESH_INTERVAL_MS - elapsed);
+    }
+  }
+
+  function setSensorState(nextState) {
+    state = {
+      ...state,
+      ...nextState
+    };
+    scheduleUiRefresh();
+  }
+
   function processMagnetometer(rawMeasurement) {
     const bytesLength = rawMeasurement?.bytes?.length || 0;
     const currentMagData = state.magData;
@@ -438,9 +483,24 @@ export function createImuConnectionModel() {
     });
   }
 
+  function getLatestOrientation() {
+    const measurement = state.imuData;
+    if (!measurement) return null;
+
+    return {
+      quaternion: measurement.quaternion,
+      roll: measurement.roll,
+      pitch: measurement.pitch,
+      yaw: measurement.yaw,
+      timestamp: measurement.timestamp,
+      sensorTimestampMs: measurement.sensorTimestampMs
+    };
+  }
+
   return {
     subscribe,
     getState,
+    getLatestOrientation,
     connect,
     disconnect,
     toggleConnection,
