@@ -22,8 +22,12 @@ export const IMU_CONFIG = {
   alphaMotionGyro: 0.35,
 
   // Filtre Madgwick AHRS
-  madgwickBeta: 0.04, // Coefficient de correction accéléromètre
-                      // 0.01 = très réactif gyro, 0.1 = forte correction accel
+  madgwickBetaMotion: 0.01,
+  madgwickBetaRest: 0.08,
+  madgwickAdaptiveRestEnabled: true,
+  madgwickBetaRestMax: 0.20,
+  madgwickThetaCDeg: 10,
+  madgwickAdaptiveMaxDtMs: 20, // Deux périodes nominales à 100 Hz.
 
   // Zone morte (Deadband / hystérésis pour verrouiller les micro-fluctuations à l'arrêt)
   deadbandRestAngleDeg: 0.25,   // En degrés à l'arrêt

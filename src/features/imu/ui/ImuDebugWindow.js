@@ -88,6 +88,9 @@ export function createImuDebugWindow({ onCalibrate } = {}) {
   const board3dView = createImuBoard3dView(boardCanvas);
   const accelCanvas = document.getElementById('imu-accel-graph');
   const gyroCanvas = document.getElementById('imu-gyro-graph');
+  const magCanvas = document.getElementById('imu-mag-graph');
+  const magReadings = document.getElementById('imu-mag-readings');
+  const magHistory = [];
 
   let wasConnected = false;
   let closedForCurrentConnection = false;
@@ -156,6 +159,24 @@ export function createImuDebugWindow({ onCalibrate } = {}) {
 
   function updateMagnetometer(state) {
     const mag = state?.magData;
+    const last = magHistory[magHistory.length - 1];
+    if (state?.status !== 'connected' || mag?.status !== 'connected'
+      || ![mag.mx, mag.my, mag.mz].every(Number.isFinite)) {
+      if (magReadings) magReadings.textContent = mag?.status === 'stale'
+        ? 'Données périmées' : 'En attente de mesures';
+      if (last) {
+        magHistory.length = 0;
+        magCanvas?.getContext('2d')?.clearRect(0, 0, magCanvas.width, magCanvas.height);
+      }
+    } else if (!last || last.validPackets !== mag.validPackets) {
+      pushPoint(magHistory, mag);
+      if (magReadings) {
+        magReadings.textContent = `Mx ${mag.mx.toFixed(2)} · My ${mag.my.toFixed(2)} · Mz ${mag.mz.toFixed(2)} µT`;
+      }
+      const limit = IMU_CONFIG.magNormMax;
+      drawGraph(magCanvas, magHistory, ['mx', 'my', 'mz'], ['Mx', 'My', 'Mz'],
+        ['#cf3f2b', '#0e9d80', '#2742c8'], -limit, limit);
+    }
     const statusLabels = {
       'not-found': 'Caractéristique non trouvée',
       unsupported: 'Notify/Indicate absent',

@@ -131,7 +131,8 @@
 .imu-axis-z { color: #2742c8; }
 
 #imu-accel-graph,
-#imu-gyro-graph {
+#imu-gyro-graph,
+#imu-mag-graph {
   width: 100%;
   max-width: 100%;
   height: auto;

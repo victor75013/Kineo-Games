@@ -183,8 +183,23 @@ function quatToCssMatrix3d(q) {
 // --- Madgwick AHRS en JS (algorithme de référence, Sebastian Madgwick 2010) ---
 // Réf: https://x-io.co.uk/open-source-imu-and-ahrs-algorithms/
 
-function createMadgwickFilter(betaParam = 0.04) {
-  let beta = betaParam;
+function createMadgwickFilter(config) {
+  const validGain = (value) => Number.isFinite(value) && value >= 0;
+  const motion = validGain(config.madgwickBetaMotion) ? config.madgwickBetaMotion : IMU_CONFIG.madgwickBetaMotion;
+  const rest = validGain(config.madgwickBetaRest) ? config.madgwickBetaRest : IMU_CONFIG.madgwickBetaRest;
+  const max = validGain(config.madgwickBetaRestMax) ? Math.max(rest, config.madgwickBetaRestMax) : rest;
+  const theta = config.madgwickThetaCDeg;
+  const ecSquared = Number.isFinite(theta) && theta > 0 && theta <= 180
+    ? (2 * Math.sin((theta * Math.PI / 180) / 2)) ** 2 : 0;
+  let betaBase = motion;
+  let adaptiveRest = false;
+
+  function effectiveBeta(errorSquared) {
+    if (!Number.isFinite(errorSquared) || errorSquared <= 0) return betaBase;
+    const weight = errorSquared / (errorSquared + ecSquared);
+    return Math.min(max, betaBase + (max - betaBase) * weight);
+  }
+
   let q0 = 1, q1 = 0, q2 = 0, q3 = 0;
   let magHardIron = [0, 0, 0];
   let magSoftIron = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -310,6 +325,13 @@ function createMadgwickFilter(betaParam = 0.04) {
       recipNorm = 1.0 / (Math.hypot(s0, s1, s2, s3) || 1.0);
       s0 *= recipNorm; s1 *= recipNorm; s2 *= recipNorm; s3 *= recipNorm;
 
+      let beta = betaBase;
+      if (adaptiveRest && Number.isFinite(aNorm)) {
+        const f1 = _2q1 * q3 - _2q0 * q2 - ax;
+        const f2 = _2q0 * q1 + _2q2 * q3 - ay;
+        const f3 = 1 - 2 * (q1q1 + q2q2) - az;
+        beta = effectiveBeta(f1 * f1 + f2 * f2 + f3 * f3);
+      }
       qDot1 -= beta * s0;
       qDot2 -= beta * s1;
       qDot3 -= beta * s2;
@@ -415,6 +437,12 @@ function createMadgwickFilter(betaParam = 0.04) {
 
     const gradientNorm = Math.hypot(s0, s1, s2, s3) || 1;
 
+    let beta = betaBase;
+    if (adaptiveRest && Number.isFinite(accNorm) && Number.isFinite(correctedMagNorm)) {
+      const eaSquared = f1 * f1 + f2 * f2 + f3 * f3;
+      const emSquared = f4 * f4 + f5 * f5 + f6 * f6;
+      beta = effectiveBeta((eaSquared + emSquared) / 2);
+    }
     qDot1 -= beta * s0 / gradientNorm;
     qDot2 -= beta * s1 / gradientNorm;
     qDot3 -= beta * s2 / gradientNorm;
@@ -444,8 +472,13 @@ function createMadgwickFilter(betaParam = 0.04) {
     q0 = 1; q1 = 0; q2 = 0; q3 = 0;
   }
 
-  function setBeta(b) {
-    beta = b;
+  function selectBeta(isStationary, stillnessDurationMs, dt) {
+    betaBase = isStationary ? rest : motion;
+    // Au démarrage, isStationary peut précéder la confirmation du repos.
+    adaptiveRest = config.madgwickAdaptiveRestEnabled === true
+      && isStationary && stillnessDurationMs >= config.restHoldDurationMs
+      && ecSquared > 0 && max > rest
+      && dt > 0 && dt * 1000 <= config.madgwickAdaptiveMaxDtMs;
   }
 
   function setMagnetometerCalibration(calibration) {
@@ -472,7 +505,7 @@ function createMadgwickFilter(betaParam = 0.04) {
     setQuaternion,
     initializeFromAccelMag,
     reset,
-    setBeta,
+    selectBeta,
     setMagnetometerCalibration
   };
 }
@@ -489,7 +522,7 @@ export function createImuSignalFilter(customConfig = {}) {
   let isStationary = true;
 
   // Filtre Madgwick (quaternion interne)
-  const madgwick = createMadgwickFilter(config.madgwickBeta || 0.04);
+  const madgwick = createMadgwickFilter(config);
   madgwick.setMagnetometerCalibration({
     hardIron: config.magHardIron,
     softIron: config.magSoftIron,
@@ -742,9 +775,7 @@ export function createImuSignalFilter(customConfig = {}) {
 
     // 3. Mise à jour Madgwick AHRS (si pas de quaternion natif)
     if (!parsed.isQuaternion) {
-      // Ajuster beta : fort au repos (correction accéléro), faible en mouvement (trust gyro)
-      const beta = isStationary ? 0.08 : 0.01;
-      madgwick.setBeta(beta);
+      madgwick.selectBeta(isStationary, stillnessDurationMs, dt);
 
       const freshMag = getFreshMagnetometer(hasSensorTs ? parsed.sensorTimestampMs : null, receivedAtMs);
       if (freshMag
