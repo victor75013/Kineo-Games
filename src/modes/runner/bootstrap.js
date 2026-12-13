@@ -114,7 +114,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
         playSfx(`fallWater${characterVoice()}`);
       } else {
         playSfx(`collision${characterVoice()}`);
-        playSfx('fallImpact');
+        if (type === 'obstacle') playSfx('fallImpact');
       }
     },
     onEnvironmentChange(underwater) {
