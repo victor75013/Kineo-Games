@@ -17,12 +17,16 @@ export const RUNNER_CONFIG = {
 
   // Gestes de cuisse : Ax filtré en g, Gy filtré en °/s, durées en ms.
   imuGestures: {
+    sagittalMinPitchDeg: 30,
+    lateralMaxAxG: -0.90,
+    lateralTriggerDeg: 20,
+    lateralNeutralDeg: 8,
     neutralAxG: -0.85,
     triggerGyDps: 50,
     squatAxG: -0.75,
     kneeAxG: -0.10,
-    neutralMaxGyDps: 30,
-    neutralHoldMs: 80,
+    neutralMaxGyDps: 40,
+    neutralHoldMs: 20,
     peakDropG: 0.01,
     returnGyDps: -5,
     maxGestureMs: 5000,

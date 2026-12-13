@@ -51,49 +51,39 @@ export function registerRunnerInput({
   });
 
   const gestures = RUNNER_CONFIG.imuGestures;
+  let lateralArmed = false;
+  let lateralIssued = false;
   let lastSample = null;
   let phase = 'neutral';
   let neutralSince = null;
   let startedAt = null;
   let peakAx = -Infinity;
+  let peakPitch = -Infinity;
 
-  function resetImuInput() {
-    lastSample = null;
+  function resetVerticalInput() {
     phase = 'neutral';
     neutralSince = null;
     startedAt = null;
     peakAx = -Infinity;
+    peakPitch = -Infinity;
   }
 
-  function updateImuInput() {
-    if (!isActive() || !isPlaying()) return resetImuInput();
-    const sample = getImuSample();
-    if (!sample) return resetImuInput();
-    const { ax, gy, receivedAt: now } = sample;
-    if (!Number.isFinite(ax) || !Number.isFinite(gy) || !Number.isFinite(now)
-      || performance.now() - now > gestures.maxSampleGapMs) {
-      return resetImuInput();
-    }
-    if (sample === lastSample) return;
+  function resetImuInput() {
+    lateralArmed = false;
+    lateralIssued = false;
+    lastSample = null;
+    resetVerticalInput();
+  }
 
-    // Un trou de réception ou une rupture du compteur matériel annule le geste.
-    if (lastSample) {
-      const gap = now - lastSample.receivedAt;
-      const sensorGap = sample.sensorTimestampMs != null && lastSample.sensorTimestampMs != null
-        ? (sample.sensorTimestampMs - lastSample.sensorTimestampMs) | 0 : null;
-      if (sample.isTareActive !== lastSample.isTareActive || gap < 0 || gap > gestures.maxSampleGapMs
-        || (sensorGap !== null && (sensorGap <= 0 || sensorGap > gestures.maxSampleGapMs))) {
-        resetImuInput();
-      }
-    }
-    const previousGy = lastSample?.gy;
-    lastSample = sample;
-
-    // Même verrou au démarrage et après chaque décision, y compris un geste rejeté.
+  function updateVerticalInput(ax, gy, pitch, previousGy, now) {
+    const neutral = ax <= gestures.neutralAxG && Math.abs(gy) <= gestures.neutralMaxGyDps;
     if (phase === 'neutral') {
-      if (ax <= gestures.neutralAxG && Math.abs(gy) <= gestures.neutralMaxGyDps) {
+      if (neutral) {
         neutralSince ??= now;
-        if (now - neutralSince >= gestures.neutralHoldMs) phase = 'armed';
+        if (now - neutralSince >= gestures.neutralHoldMs) {
+          resetVerticalInput();
+          phase = 'armed';
+        }
       } else {
         neutralSince = null;
       }
@@ -106,24 +96,77 @@ export function registerRunnerInput({
       startedAt = now;
     }
 
-    // Ne jamais mettre une action IMU en attente pour l'atterrissage.
-    if (!isGrounded() || now - startedAt > gestures.maxGestureMs) return resetImuInput();
     peakAx = Math.max(peakAx, ax);
-    if (peakAx >= gestures.kneeAxG) {
-      resetImuInput();
-      onJump();
-      return;
+    peakPitch = Math.max(peakPitch, pitch);
+    const sagittal = peakPitch >= gestures.sagittalMinPitchDeg;
+    const jump = sagittal && peakAx >= gestures.kneeAxG;
+    const squat = sagittal && peakAx >= gestures.squatAxG && gy <= gestures.returnGyDps
+      && peakAx - ax >= gestures.peakDropG;
+    if (jump || squat || neutral) {
+      // Garder le pic de tangage jusqu'au réarmement, y compris pendant le retour.
+      phase = 'neutral';
+      neutralSince = neutral ? now : null;
+      // En vol, le geste reconnu reste consommé sans action à l'atterrissage.
+      if (!isGrounded()) return;
+      if (jump) onJump();
+      else if (squat) onSlide();
+    }
+  }
+
+  function updateImuInput() {
+    if (!isActive() || !isPlaying()) return resetImuInput();
+    const sample = getImuSample();
+    if (!sample) return resetImuInput();
+    const { ax, gy, pitch, roll, receivedAt: now } = sample;
+    if (!Number.isFinite(ax) || !Number.isFinite(gy) || !sample.isTareActive
+      || !Number.isFinite(pitch) || !Number.isFinite(now)
+      || performance.now() - now > gestures.maxSampleGapMs) {
+      return resetImuInput();
+    }
+    if (sample === lastSample) return;
+
+    // Un trou de réception ou une rupture du compteur matériel annule le geste.
+    const previous = lastSample;
+    if (previous) {
+      const gap = now - previous.receivedAt;
+      const sensorGap = sample.sensorTimestampMs != null && previous.sensorTimestampMs != null
+        ? (sample.sensorTimestampMs - previous.sensorTimestampMs) | 0 : null;
+      if (sample.isTareActive !== previous.isTareActive || gap < 0 || gap > gestures.maxSampleGapMs
+        || (sensorGap !== null && (sensorGap <= 0 || sensorGap > gestures.maxSampleGapMs))) {
+        resetImuInput();
+      }
+    }
+    const previousGy = lastSample?.gy;
+    lastSample = sample;
+    if (startedAt !== null && now - startedAt > gestures.maxGestureMs) {
+      return resetImuInput();
     }
 
-    // Le seuil du squat est aussi traversé par la montée de genou.
-    if (peakAx >= gestures.squatAxG && gy <= gestures.returnGyDps
-      && peakAx - ax >= gestures.peakDropG) {
-      resetImuInput();
-      onSlide();
+    const validRoll = Number.isFinite(roll);
+    const lateralNeutral = validRoll && Math.abs(roll) <= gestures.lateralNeutralDeg;
+    // Seule une commande exécutée verrouille le plan latéral.
+    if (lateralIssued) {
+      if (!validRoll) return resetImuInput();
+      if (!lateralNeutral) return;
+      lateralIssued = false;
+      startedAt = null;
+    }
+
+    updateVerticalInput(ax, gy, pitch, previousGy, now);
+    if (!validRoll || peakPitch >= gestures.sagittalMinPitchDeg) {
+      lateralArmed = false;
       return;
     }
-    if (ax <= gestures.neutralAxG && Math.abs(gy) <= gestures.neutralMaxGyDps) {
-      resetImuInput();
+    if (lateralNeutral) lateralArmed = true;
+
+    if (lateralArmed && Math.abs(roll) >= gestures.lateralTriggerDeg
+      && ax <= gestures.lateralMaxAxG) {
+      resetVerticalInput();
+      lateralArmed = false;
+      lateralIssued = true;
+      startedAt = now;
+      if (roll < 0) onLeft();
+      else onRight();
     }
   }
 
