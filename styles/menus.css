@@ -635,12 +635,21 @@ body:has(#home-screen:not([hidden])) #fullscreen-btn {
   gap: 12px;
 }
 
-#home-screen.runner-intro {
-  --arch-x: calc(50% - max(100vw, 177.58vh) * .026);
-  --arch-y: calc(50% + max(100vh, 56.31vw) * .065);
-  transform-origin: var(--arch-x) var(--arch-y);
+/* Centre the push into the illustrated arch before the live track appears. */
+#home-screen.runner-departure {
+  overflow: hidden;
+  transform-origin: calc(50% - max(100vw, 177.58vh) * .026) calc(50% + max(100vh, 56.31vw) * .065);
 }
 
-#home-screen.runner-intro :is(.home-header, .home-mode-picker) {
-  visibility: hidden;
+#home-screen.runner-departure::before {
+  animation: runner-banner-out 720ms cubic-bezier(.4,0,.2,1) 185ms both;
+}
+@keyframes runner-banner-out {
+  to { opacity: 0; transform: translateX(-14%); }
+}
+@media (max-width: 48rem) {
+  #home-screen.runner-departure::before { animation-name: runner-banner-down; }
+}
+@keyframes runner-banner-down {
+  to { opacity: 0; transform: translateY(8%); }
 }

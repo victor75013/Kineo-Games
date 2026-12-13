@@ -12,6 +12,8 @@ import { createPlayerLogic } from './logic/PlayerLogic.js';
 import { createObstacleLogic } from './logic/ObstacleLogic.js';
 import { createCoinLogic } from './logic/CoinLogic.js';
 import { createPlatformLogic } from './logic/PlatformLogic.js';
+import { createRunnerArch } from './entities/RunnerArch.js';
+import { RUNNER_CONFIG } from './config/config.js';
 import { createEagleFlight } from './entities/EagleFlight.js';
 import { applyTrackOffset } from './entities/TrackOffset.js';
 import { createRunnerGame } from './logic/RunnerGame.js';
@@ -24,8 +26,13 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
   let isModeActive = false;
   let isAppearancePreview = false;
   let turnElapsed = null;
-  const entryDistance = 3;
-  let entryOffset = 0;
+  // The starting segment extends to z=15. Frame its gate from just inside the track.
+  const gate = createRunnerArch(0, RUNNER_CONFIG.trackWidth);
+  gate.position.z = 6;
+  gate.visible = false;
+  scene.add(gate);
+  const approachSeconds = 3.05;
+  let approach = 1;
   let entry = null;
   let weatherPrepared = false;
   let selectedWeather = 'normal';
@@ -161,7 +168,8 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     resetImuInput();
     isAppearancePreview = false;
     turnElapsed = null;
-    entryOffset = 0;
+    approach = 1;
+    gate.visible = false;
     entry?.finish();
     entry = null;
     weatherPrepared = false;
@@ -190,14 +198,14 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
         runnerGame.update(dt);
         if (entry) {
           entry.elapsed += dt;
-          const progress = Math.min(entry.elapsed / 0.6, 1);
-          entryOffset = entryDistance * (1 - progress) ** 2;
-          if (progress === 1) {
+          approach = Math.min(entry.elapsed / approachSeconds, 1);
+          if (approach === 1) {
+            gate.visible = false;
             entry.finish();
             entry = null;
           }
         }
-        if (isAppearancePreview) updateRunnerAppearanceCamera(camera, 0, entryOffset);
+        if (isAppearancePreview) updateRunnerAppearanceCamera(camera, 0, approach);
         else updateRunnerCamera(camera, player.object.position.x, track.heightAt, track.offsetAt);
       }
       applyTrackOffset(player.object, track.offsetAt);
@@ -222,8 +230,10 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       isAppearancePreview = true;
       player.showAppearance(0, true);
       runnerLights.setAppearanceFill(1);
-      entryOffset = approaching ? entryDistance : 0;
-      updateRunnerAppearanceCamera(camera, 0, entryOffset);
+      approach = approaching ? 0 : 1;
+      gate.userData.snowLayer.visible = selectedWeather === 'snow';
+      gate.visible = approaching;
+      updateRunnerAppearanceCamera(camera, 0, approach);
       audio.playMenu().catch(() => { });
     },
     enterPreview() {

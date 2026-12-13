@@ -7,6 +7,7 @@ import { COMMON_TEXTS } from '../../../content/common/texts.js';
 import { loadTopRunnerScores } from '../../core/storage.js';
 import { setupCreditsScreen } from './CreditsScreen.js';
 import { setupDeviceGuide } from './DeviceGuide.js';
+import { enterRunner as playRunnerTransition } from './RunnerTransition.js';
 import { createImuMonitor } from './ImuMonitor.js';
 
 async function changeScene(update) {
@@ -139,30 +140,8 @@ export function createHomeScreen(imuConnection, openImuDebug) {
       runnerButton.onclick = select(runnerButton, onRunnerStart);
       coachingButton.onclick = select(coachingButton, () => changeScene(onCoachingStart));
     },
-    async enterRunner(prepare, enter) {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        prepare();
-        return;
-      }
-
-      homeScreen.inert = true;
-      homeScreen.classList.add('runner-intro');
-      let approach;
-      try {
-        prepare(true);
-        approach = homeScreen.animate([
-          { transform: 'scale(1)' },
-          { transform: 'scale(2.6)' }
-        ], { duration: 720, easing: 'ease-in', fill: 'forwards' });
-        await approach.finished;
-        homeScreen.hidden = true;
-        await enter();
-      } finally {
-        homeScreen.hidden = true;
-        approach?.cancel();
-        homeScreen.classList.remove('runner-intro');
-        homeScreen.inert = false;
-      }
+    enterRunner(prepare, enter) {
+      return playRunnerTransition(homeScreen, prepare, enter);
     },
     hide() {
       if (creditsDialog.open) creditsDialog.close();
