@@ -1,14 +1,15 @@
 import * as THREE from '../../../core/three.js';
+import { createValleySky } from './ValleySky.js';
 import { RUNNER_THEME } from '../theme/theme.js';
 
 const weatherOptions = {
   normal: {
-    sky: 'runner-horizon.png',
+    sky: 'sunny',
     background: RUNNER_THEME.background,
     fog: RUNNER_THEME.fog
   },
   overcast: {
-    sky: 'runner-horizon-overcast.jpg',
+    sky: 'overcast',
     canRain: true,
     background: 0x7d898d,
     fog: { color: 0x7d8986, near: 23, far: 94 },
@@ -18,7 +19,7 @@ const weatherOptions = {
     }
   },
   night: {
-    sky: 'runner-horizon-night-small-moon.jpg',
+    sky: 'night',
     background: 0x142848,
     fog: { color: 0x213c51, near: 19, far: 88 },
     lighting: {
@@ -29,7 +30,7 @@ const weatherOptions = {
   },
   underwater: RUNNER_THEME.tunnel,
   snow: {
-    sky: 'runner-horizon-snow.jpg',
+    sky: 'snow',
     snow: true,
     background: 0xa6bdce,
     fog: { color: 0xa8bdce, near: 19, far: 88 },
@@ -135,51 +136,19 @@ function createRain(scene) {
 }
 
 export function createRunnerWeather(scene, lights, track) {
+  const valley = createValleySky(scene);
   const rain = createRain(scene);
   const snow = createSnowfall(scene);
-  const moonSky = new THREE.Mesh(
-    new THREE.SphereGeometry(150, 48, 24),
-    new THREE.MeshBasicMaterial({
-      side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, toneMapped: false
-    })
-  );
-  moonSky.rotation.x = -0.18;
-  moonSky.renderOrder = -100;
-  moonSky.frustumCulled = false;
-  moonSky.visible = false;
-  scene.add(moonSky);
-
   let active;
   let surfaceWeather;
-  const textures = new Map();
-  const loader = new THREE.TextureLoader();
-
-  function showSky() {
-    const texture = textures.get(active.sky);
-    if (active.night && texture) {
-      moonSky.material.map = texture;
-      moonSky.material.needsUpdate = true;
-    }
-    moonSky.visible = Boolean(active.night && texture);
-    scene.background = !active.night && texture ? texture : new THREE.Color(active.background);
-  }
-
-  for (const option of Object.values(weatherOptions)) {
-    if (!option.sky) continue;
-    const url = new URL(`../../../../assets/art/${option.sky}`, import.meta.url);
-    loader.load(url.href, texture => {
-      if (!option.night) texture.mapping = THREE.EquirectangularReflectionMapping;
-      textures.set(option.sky, texture);
-      if (active === option) showSky();
-    });
-  }
 
   function applyWeather(option, raining) {
     active = option;
     lights.setLighting(active.lighting);
     const { color, near, far } = active.fog;
     scene.fog = raining ? new THREE.Fog(color, 17, 75) : new THREE.Fog(color, near, far);
-    showSky();
+    scene.background = new THREE.Color(active.background);
+    valley.setWeather(active === weatherOptions.underwater ? null : active);
     track.setNight(Boolean(active.night));
     rain.setVisible(raining);
     track.setRain(raining);
@@ -200,7 +169,7 @@ export function createRunnerWeather(scene, lights, track) {
     },
     hide() {
       active = undefined;
-      moonSky.visible = false;
+      valley.setWeather(null);
       track.setNight(false);
       rain.setVisible(false);
       track.setRain(false);
@@ -208,11 +177,12 @@ export function createRunnerWeather(scene, lights, track) {
       snow.setVisible(false);
       track.setSunny(false);
     },
-    update(dt, cameraPosition) {
+    update(dt, camera) {
+      const cameraPosition = camera.position;
+      valley.update(camera, track.heading());
       rain.update(dt, cameraPosition);
       snow.update(dt, cameraPosition);
       if (active?.night) {
-        moonSky.position.copy(cameraPosition);
         track.updateFires(dt, cameraPosition.z);
       }
     }

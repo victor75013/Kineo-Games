@@ -213,7 +213,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       const { x, z } = player.object.position;
       const groundY = platforms.getGroundHeight(z, x) + track.heightAt(z);
       player.updateContactShadow(groundY, dt, (track.heightAt(z + 0.4) - track.heightAt(z - 0.4)) / 0.8);
-      weather.update(dt, camera.position);
+      weather.update(dt, camera);
       if (runnerGame.isPlaying() && scene.fog) track.cullBehindFog(camera.position.z, scene.fog.far);
     }
   }

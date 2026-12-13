@@ -26,7 +26,10 @@ export function createTrackElevation(segmentLength, loopLength, waterGaps, {
     start = Math.min(...starts.map(z => z + Math.ceil((earliestStart - z) / loopLength) * loopLength));
     end = start + slopeLength;
     rise = (Math.random() < 0.5 ? -1 : 1) * (amplitude + Math.random() * variation);
-    exitGrade = approachGrade + (turn ? rise * (profile.at(-1) - profile.at(-2)) / segmentLength : 0);
+    const gradeChange = turn ? (profile.at(-1) - profile.at(-2)) / segmentLength : 0;
+    // Allow consecutive bends, but steer back before the endless route faces away.
+    if (turn && Math.abs(approachGrade + rise * gradeChange) > .67) rise = -rise;
+    exitGrade = approachGrade + rise * gradeChange;
   }
 
   function heightAtDistance(position) {
@@ -43,11 +46,12 @@ export function createTrackElevation(segmentLength, loopLength, waterGaps, {
   }
 
   return {
-    reset() {
+    heading: () => Math.atan(playerGrade),
+    reset(continueHeading = false) {
       distance = 0;
       plateauHeight = 0;
-      approachGrade = 0;
-      playerGrade = 0;
+      approachGrade = turn && continueHeading ? playerGrade : 0;
+      playerGrade = approachGrade;
       schedule(first + Math.random() * 90);
       playerHeight = heightAtDistance(distance);
     },

@@ -4,6 +4,7 @@ import * as THREE from '../../../core/three.js';
 import { RUNNER_CONFIG } from '../config/config.js';
 import { RUNNER_THEME } from '../theme/theme.js';
 import { getRunnerTexture } from '../theme/materials.js';
+import { createMeadow, meadowTexture, meadowStoneTexture } from './Meadow.js';
 import { createRunnerArch } from './RunnerArch.js';
 import { createKangaroo, createRunnerScenery, createWinterAnimals } from './RunnerScenery.js';
 
@@ -99,11 +100,13 @@ export function createTrackSegments() {
   const textureLoader = new THREE.TextureLoader();
   const material = color => new THREE.MeshLambertMaterial({ color });
   const mortarMaterial = material(mortar);
-  const grassUrl = new URL('../../../../assets/art/runner-grass.jpg', import.meta.url);
-  const grassTexture = textureLoader.load(grassUrl.href);
-  grassTexture.wrapS = grassTexture.wrapT = THREE.MirroredRepeatWrapping;
-  grassTexture.repeat.set(42, 2);
-  grassTexture.anisotropy = 8;
+  const grassTexture = meadowTexture();
+  grassTexture.repeat.set(18, 1);
+  const rockMaterial = new THREE.MeshLambertMaterial({
+    vertexColors: true, side: THREE.DoubleSide, map: meadowStoneTexture()
+  });
+  const jointMaterial = material(0x465929);
+  const leafMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const grassMaterial = new THREE.MeshLambertMaterial({ color: grass, map: grassTexture });
   const barkMaterial = new THREE.MeshLambertMaterial({ color: bark, map: getRunnerTexture('bark') });
   const canopyUrl = new URL('../../../../assets/art/runner-canopy.jpg', import.meta.url);
@@ -157,6 +160,8 @@ export function createTrackSegments() {
     };
   }
   coverGroundWithSnow(grassMaterial, 0.98);
+  coverGroundWithSnow(rockMaterial, 0.63);
+  coverGroundWithSnow(jointMaterial, 0.81);
   coverGroundWithSnow(mortarMaterial, 0.88);
   coverGroundWithSnow(pavingMaterial, 0.74);
 
@@ -306,7 +311,7 @@ export function createTrackSegments() {
   const trunkGeometry = new THREE.CylinderGeometry(0.16, 0.42, 1, 9, 4);
   const branchGeometry = new THREE.CylinderGeometry(0.07, 0.17, 1, 7);
   const canopyGeometry = createCanopyGeometry();
-  const rockGeometry = new THREE.IcosahedronGeometry(1, 0);
+  const pebbleGeometry = new THREE.IcosahedronGeometry(1, 0);
   const palmTrunkGeometry = new THREE.CylinderGeometry(0.13, 0.25, 1, 7);
   const frondGeometry = createPalmFrondGeometry();
   const firGeometry = new THREE.ConeGeometry(1, 1, 12);
@@ -402,7 +407,7 @@ export function createTrackSegments() {
       group.userData.bridge = bridge;
       group.add(bridge);
 
-      const pebbles = new THREE.InstancedMesh(rockGeometry, firMaterial, 64);
+      const pebbles = new THREE.InstancedMesh(pebbleGeometry, firMaterial, 64);
       for (let pebble = 0; pebble < 64; pebble++) {
         const side = pebble % 2 ? 1 : -1;
         const x = side * (trackWidth / 2 + 0.45 + (pebble * 23 % 67) * 0.55);
@@ -499,7 +504,7 @@ export function createTrackSegments() {
     tufts.receiveShadow = true;
     joints.forEach((joint, jointIndex) => {
       for (const z of hasWaterGap ? [-bankOffset, bankOffset] : [0]) {
-        const strip = new THREE.Mesh(hasWaterGap ? bankJoints[jointIndex] : jointGeometries[jointIndex], grassMaterial);
+        const strip = new THREE.Mesh(hasWaterGap ? bankJoints[jointIndex] : jointGeometries[jointIndex], jointMaterial);
         strip.position.set(joint, -0.028, z);
         strip.receiveShadow = true;
         group.add(strip);
@@ -599,32 +604,28 @@ export function createTrackSegments() {
       addInstance(crowns, instance * 3 + 2, x - side * 0.65, height + 1.15, z - 0.45,
         1.62, 1.39, 1.65, leaves[treeTint], index * 0.48);
     }
-    const rocks = new THREE.InstancedMesh(rockGeometry, pavingMaterial, 4);
-    const bushes = new THREE.InstancedMesh(canopyGeometry, canopyMaterial, 16);
-    rocks.receiveShadow = true;
-    bushes.receiveShadow = true;
-    rocks.castShadow = true;
-    bushes.castShadow = true;
-    let rockIndex = 0;
-    let bushIndex = 0;
-    for (let patch = 0; patch < 12; patch++) {
-      const side = patch % 2 ? 1 : -1;
-      const size = 0.3 + ((index * 3 + patch * 7) % 7) * 0.07;
-      const x = side * (trackWidth / 2 + 0.76 + ((index + patch * 5) % 11) * 0.24);
-      const z = bankPosition(x, ((index * 7 + patch * 3) % 19) * 0.5 - 4.5);
-      const yaw = index * 0.9 + patch * 0.72;
-      if (patch % 3 === 0) {
-        const rockTint = [0xaaa99c, 0x94968c, 0xb2a085][(index + rockIndex) % 3];
-        addInstance(rocks, rockIndex++, x, size * 0.14, z,
-          size, size * (0.46 + patch % 5 * 0.055), size * 0.78, rockTint, yaw, side * 0.1);
-      } else {
-        const bushTint = jungleLeaves[(index + patch) % jungleLeaves.length];
-        addInstance(bushes, bushIndex++, x, size * 0.22, z,
-          size, size * 0.66, size * 0.78, bushTint, yaw);
-        addInstance(bushes, bushIndex++, x + side * size * 0.52, size * 0.12, z + size * 0.4,
-          size * 0.63, size * 0.5, size * 0.63, bushTint, yaw + 0.65);
-      }
+    // Low crowns behind the trunks close the horizon without blocking the track.
+    const thicket = new THREE.InstancedMesh(canopyGeometry, canopyMaterial, 12);
+    thicket.receiveShadow = true;
+    for (let k=0; k<thicket.count; k++) {
+      const side = k%2 ? 1 : -1;
+      const far = k < 6;
+      const offset = (Math.floor(k/2)%3-1)*3.35;
+      const distance = far ? 17 + (k+index)%4 : 9 + (index+k*5)%4;
+      const x = side*clearLandmarks(index,side,distance,offset,2.1);
+      const z = bankPosition(x,offset);
+      const h = (far ? 3.2 : .95) + ((index*7+k*3)%9)*.13;
+      const radius = far ? 3.9 : 1.95;
+      addInstance(thicket,k,x,.12,z,radius,h,radius,
+        far ? [0x2d6350,0x457854,0x2c5742][(index+k)%3] : leaves[(k+index)%4],k+index*.8);
     }
+    const landmark = landmarks.find(item => item.section === index);
+    const { rocks, flowers } = createMeadow({
+      index, halfWidth: trackWidth / 2, length: segmentLength, bankPosition,
+      water: hasWaterGap, arch: archIndex !== -1, gateZ: RUNNER_CONFIG.previewGateZ,
+      landmark, rockMaterial, leafMaterial
+    });
+
     const palm = new THREE.Mesh(palmTrunkGeometry, barkMaterial);
     const palmSide = index % 2 ? 1 : -1;
     const palmHeight = 5.7 + index % 4 * 0.5;
@@ -655,9 +656,9 @@ export function createTrackSegments() {
       }
     }
     const summerScenery = new THREE.Group();
-    summerScenery.add(...Object.values(summerTrees), palm, fronds);
+    summerScenery.add(...Object.values(summerTrees), palm, fronds, flowers);
     seasonalScenery.push({ summerScenery, winterScenery });
-    group.add(tiles, rocks, bushes, tufts, ...Object.values(yearRoundTrees), summerScenery, winterScenery);
+    group.add(tiles, rocks, thicket, tufts, ...Object.values(yearRoundTrees), summerScenery, winterScenery);
 
     if (archIndex !== -1) {
       const arch = createRunnerArch(archIndex % 4, trackWidth);
@@ -665,7 +666,6 @@ export function createTrackSegments() {
       group.add(arch);
     }
 
-    const landmark = landmarks.find(item => item.section === index);
     if (landmark) {
       const scenery = createRunnerScenery(landmark.kind, landmark.side);
       scenery.position.set(landmark.x * landmark.side, -0.1, 0);

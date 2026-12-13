@@ -102,9 +102,9 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
     return Math.min(...waterGaps.map(gap => Math.abs(gap.position.z - z)));
   }
 
-  function resetSurface() {
+  function resetSurface(continueHeading = false) {
     elevation.reset();
-    curvature.reset();
+    curvature.reset(continueHeading);
     segments.forEach((segment, index) => {
       segment.position.z = segmentLength * (1 - index);
       placeSegment(segment);
@@ -122,6 +122,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
     setSnow,
     isUnderwater: () => underwater,
     heightAt: z => underwater ? 0 : elevation.heightAt(z),
+    heading: curvature.heading,
     offsetAt: z => underwater ? 0 : curvature.heightAt(z),
     hasGradeOrBendBetween: (minZ, maxZ) => !underwater &&
       (elevation.overlaps(minZ, maxZ) || curvature.overlaps(minZ, maxZ)),
@@ -133,7 +134,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
         onBeforeRouteChange();
         underwater = false;
         tunnel.setVisible(false);
-        resetSurface();
+        resetSurface(true);
         for (const segment of segments) segment.visible = true;
         return true;
       }

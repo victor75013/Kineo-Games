@@ -16,7 +16,7 @@ export const RUNNER_THEME = {
   track: {
     mortar: 0x6a5d4b,
     paving: [0xd5b594, 0xc6ab91, 0xd9bf9f, 0xbbae9c, 0xcdb099],
-    grass: 0x7c973d,
+    grass: 0xadbfbe,
     bark: 0x66513a,
     leaves: [0x376744, 0x588347, 0x7e9c4a, 0xa1b553]
   },
