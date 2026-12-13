@@ -33,6 +33,8 @@ const crashPoses = {
 };
 
 const runningBaselines = [[0.925, 0.943, 0.944, 0.925], [0.931, 0.949, 0.952, 0.928]];
+// Bottom opaque pixel in each 512 px portrait cell, in picker order.
+const portraitFeet = [494, 495, 471, 470];
 const appearanceBaselines = [[0.97, 0.971, 0.967, 0.962], [0.973, 0.974, 0.965, 0.965]];
 
 function createContactShadow() {
@@ -209,6 +211,11 @@ export function createPlayerMesh() {
   const visualHeight = RUNNER_CONFIG.player.height * 1.28;
   const runSize = visualHeight / 0.88;
   const runSprite = createSprite(spriteSets[0].run.texture, runSize, 0.95, 0.5);
+  // The selection artwork already includes its own highlights and shadows.
+  const playingMaterial = runSprite.material;
+  const portraitMaterial = new THREE.MeshBasicMaterial({
+    map: previewTexture, transparent: true, alphaTest: .05
+  });
   const slideHeight = visualHeight * RUNNER_CONFIG.slideScaleTarget * 1.14;
   const slideSize = slideHeight / 0.64;
   const slideWidth = slideSize * 1.38;
@@ -255,6 +262,7 @@ export function createPlayerMesh() {
 
   function showSprite(mesh, uniforms, source, cell) {
     const preview = (pose === 'preview' || pose === 'appearance' && frame === 0) && previewReady;
+    if (mesh === runSprite) mesh.material = preview ? portraitMaterial : playingMaterial;
     const paintedRun = source?.key === 'run' && (pose === 'run' || pose === 'sidestep') &&
       paintedRuns[presetIndex]?.ready ? paintedRuns[presetIndex] : null;
     const isSlide = source?.key === 'slide';
@@ -315,6 +323,8 @@ export function createPlayerMesh() {
     const isAppearance = source?.key === 'appearance' || source?.key === 'appearanceMedium';
     const cell = isAppearance && desiredKey !== 'appearance' ? 3 : frame;
     const impact = pose === 'crash' ? crashPoses[impactType] : null;
+    // Keep self-shadow bands off the flat portrait while the camera is close.
+    runSprite.receiveShadow = pose !== 'preview' && pose !== 'appearance';
     runSprite.visible = pose !== 'slide' && (Boolean(source) || pose === 'preview' && previewReady);
     if (runSprite.visible) showSprite(runSprite, runUniforms, source, cell);
     const light = impact?.lightCompensation?.[frame] ?? 1;
@@ -323,7 +333,7 @@ export function createPlayerMesh() {
     runSprite.scale.x = (pose === 'sidestep' || impact ? direction : 1) * scale;
     runSprite.scale.y = scale;
     const tilt = impact?.tilts[frame] ?? 0;
-    const baseline = pose === 'preview' && runUniforms.preview.value ? appearanceBaselines[character][0] :
+    const baseline = runSprite.material === portraitMaterial ? portraitFeet[presetIndex] / 512 :
       isAppearance ? appearanceBaselines[character][cell] : source?.key === 'run' ?
       runningBaselines[character][cell] : impact?.baselines?.[frame] ?? 0.95;
     const footAnchor = runSize * (baseline - 0.5) * scale;

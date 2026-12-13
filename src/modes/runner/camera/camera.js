@@ -17,26 +17,50 @@ export const RUNNER_CAMERA_CONFIG = {
   lookAtZ: -10
 };
 
-export function updateRunnerCamera(camera, playerX, heightAt, offsetAt) {
+// Shift the optical centre instead of pointing the lens away from the runner.
+// The off-axis projection keeps the horizon level and the road symmetrical.
+export function setRunnerFraming(camera, shift = 0) {
+  const offset = shift * camera.getFilmWidth();
+  if (camera.filmOffset === offset) return;
+  camera.filmOffset = offset;
+  camera.updateProjectionMatrix();
+}
+
+export function updateRunnerCamera(camera, playerX, heightAt, offsetAt, dt = 1 / 60) {
   const { height, distanceZ, lookAtY, lookAtZ } = RUNNER_CAMERA_CONFIG;
+  setRunnerFraming(camera);
   const followX = playerX * RUNNER_CAMERA_CONFIG.playerFollowMultiplier + offsetAt(distanceZ);
-  camera.position.x += (followX - camera.position.x) * RUNNER_CAMERA_CONFIG.followLerp;
+  camera.position.x += (followX - camera.position.x) * (1 - (1 - RUNNER_CAMERA_CONFIG.followLerp) ** (dt * 60));
   camera.position.set(camera.position.x, height + heightAt(distanceZ) * 0.6, distanceZ);
   camera.lookAt(playerX * RUNNER_CAMERA_CONFIG.lookAtMultiplierX + offsetAt(lookAtZ), lookAtY + heightAt(lookAtZ), lookAtZ);
 }
 
+const ease = t => t * t * t * (10 + t * (6 * t - 15));
+const mix = (a, b, t) => a + (b - a) * t;
+
 export function updateRunnerAppearanceCamera(camera, progress = 0, approach = 1) {
-  const blend = progress * progress * (3 - 2 * progress);
-  const portrait = camera.aspect < 1;
-  const previewDistance = portrait ? 4.2 : 3.15;
-  const previewTargetY = portrait ? 0.48 : 0.95;
-  // Ease the dolly at both ends. The small lateral arc separates nearby pillars
-  // from the distant canopy while keeping the player on the optical axis.
-  const travel = 1 - approach * approach * (3 - 2 * approach);
-  const side = (portrait ? 0.32 : 0.95) * travel * travel;
-  const cameraY = 2.15 + (RUNNER_CAMERA_CONFIG.height - 2.15) * blend;
-  const cameraZ = previewDistance + (RUNNER_CAMERA_CONFIG.distanceZ - previewDistance) * blend;
-  const targetY = previewTargetY + (RUNNER_CAMERA_CONFIG.lookAtY - previewTargetY) * blend;
-  camera.position.set(-side, cameraY + .75 * travel, cameraZ + (14.4 - cameraZ) * travel);
-  camera.lookAt(0, targetY + (4.15 - targetY) * travel, RUNNER_CAMERA_CONFIG.lookAtZ * blend);
+  const { height, distanceZ, lookAtY, lookAtZ } = RUNNER_CAMERA_CONFIG;
+  const stacked = camera.aspect <= 1;
+  const departure = ease(progress);
+  const arrival = approach * approach * (3 - 2 * approach);
+  const preview = arrival * (1 - departure);
+  const distance = stacked ? 3.85 : 3.62;
+  const eye = stacked ? 1.75 : 1.52;
+  const portraitPitch = Math.atan2(stacked ? -.77 : -.38, distance);
+  const x = -(stacked ? .32 : .95) * (1 - arrival) ** 2
+    + (stacked ? .12 : .38) * Math.sin(Math.PI * departure);
+  const y = mix(2.9, eye, arrival) + (height - eye) * departure;
+  const z = mix(14.4, distance, arrival) + (distanceZ - distance) * departure;
+  camera.position.set(x, y, z);
+
+  // Blend viewing angles, not target depths. A distant look-at point would
+  // otherwise pull the camera abruptly upward as soon as the runner turns.
+  const pitch = mix(Math.atan2(1.25, 14.4), portraitPitch, arrival)
+    + departure * (Math.atan2(lookAtY - height, distanceZ - lookAtZ) - portraitPitch);
+  const halfField = Math.tan(camera.fov * Math.PI / 360);
+  const rise = stacked ? Math.atan(halfField * .34) * preview : 0;
+  const shift = stacked ? 0 : Math.min(.18 * camera.aspect, .255);
+  setRunnerFraming(camera, shift * 2 * halfField * preview);
+  const yaw = Math.atan2(-x, z);
+  camera.lookAt(x + Math.sin(yaw), y + Math.tan(pitch - rise), z - Math.cos(yaw));
 }

@@ -6,7 +6,7 @@
 
 import { setupRunnerLights } from './lights/lights.js';
 import { createRunnerWeather } from './lights/RunnerWeather.js';
-import { updateRunnerCamera, updateRunnerAppearanceCamera } from './camera/camera.js';
+import { setRunnerFraming, updateRunnerCamera, updateRunnerAppearanceCamera } from './camera/camera.js';
 import { createTrackLogic } from './logic/TrackLogic.js';
 import { createPlayerLogic } from './logic/PlayerLogic.js';
 import { createObstacleLogic } from './logic/ObstacleLogic.js';
@@ -153,6 +153,10 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     audio.playMenu().catch(() => { });
   }
 
+  function previewLight(strength) {
+    runnerLights.setAppearanceFill(strength * (selectedWeather === 'night' ? 1.35 : 1));
+  }
+
   function start() {
     isAppearancePreview = false;
     turnElapsed = null;
@@ -162,6 +166,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
   }
 
   function deactivate() {
+    setRunnerFraming(camera);
     hud.setFpsVisible(false);
     clearSceneFade();
     isModeActive = false;
@@ -189,10 +194,10 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       hud.updateFps(frameTime);
       if (turnElapsed !== null) {
         turnElapsed += dt;
-        const progress = Math.min(1, turnElapsed / 0.58);
-        player.showAppearance(progress < 0.14 ? 0 : progress < 0.35 ? 1 : progress < 0.67 ? 2 : 3);
+        const progress = Math.min(1, turnElapsed / 1.08);
+        player.showAppearance(progress < .19 ? 0 : progress < .37 ? 1 : progress < .57 ? 2 : 3);
         updateRunnerAppearanceCamera(camera, progress);
-        runnerLights.setAppearanceFill(1 - progress);
+        previewLight(1 - progress);
         if (progress === 1) start();
       } else {
         runnerGame.update(dt);
@@ -206,7 +211,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
           }
         }
         if (isAppearancePreview) updateRunnerAppearanceCamera(camera, 0, approach);
-        else updateRunnerCamera(camera, player.object.position.x, track.heightAt, track.offsetAt);
+        else updateRunnerCamera(camera, player.object.position.x, track.heightAt, track.offsetAt, dt);
       }
       applyTrackOffset(player.object, track.offsetAt);
       for (const { mesh } of obstacles.getActive()) applyTrackOffset(mesh, track.offsetAt);
@@ -229,7 +234,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       player.setVisible(true);
       isAppearancePreview = true;
       player.showAppearance(0, true);
-      runnerLights.setAppearanceFill(1);
+      previewLight(1);
       approach = approaching ? 0 : 1;
       gate.userData.snowLayer.visible = selectedWeather === 'snow';
       gate.visible = approaching;
@@ -253,6 +258,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     refreshOutfit: player.refreshOutfit,
     selectWeather(selection) {
       selectedWeather = selection;
+      if (isAppearancePreview) previewLight(1);
       weather.pick(selectedWeather);
       weatherPrepared = true;
     },

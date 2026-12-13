@@ -589,15 +589,57 @@ body:has(#home-screen:not([hidden])) #fullscreen-btn {
 }
 
 #pause-menu {
-  width: min(28rem, calc(100% - 3rem));
-  box-sizing: border-box;
-  padding: clamp(1rem, 5vw, 2.5rem);
-  border: 2px solid #b7f5ea;
-  border-radius: 2rem .6rem;
-  background: linear-gradient(145deg, #176c7d, #10314d 78%);
-  color: #f8ffff;
+  width:min(23.5rem,calc(100% - 2rem));
+  max-height:calc(100dvh - 1.5rem);
+  box-sizing:border-box;
+  padding:1.25rem 1.45rem 1.6rem;
+  border:none;
+  border-radius:2rem;
+  background:#fffdf5;
+  color:#123e43;
+  text-align:center;
+  box-shadow:0 5px #b4d7cd,0 18px 44px #06282d44;
 }
-
+#pause-home-btn { display:flex; background:#e4f4eb; box-shadow:none }
+#pause-menu [hidden] { display:none }
+.pause-symbol {
+  width:4rem;
+  height:4rem;
+  margin:.25rem auto .85rem;
+  border-radius:50%;
+  background:#d9f3e7;
+  display:grid;
+  place-items:center;
+}
+.pause-symbol::before { content:""; width:.48rem; height:1.6rem; border-inline:.42rem solid #00766d }
+#pause-menu .home-actions { display:grid; gap:1rem; margin-top:1.55rem }
+#pause-warning { font-size:1rem; line-height:1.4; color:#426063 }
+.course-primary,#pause-replay-btn {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:.7rem;
+  width:100%;
+  margin:0;
+  border-radius:2rem;
+  padding:.95rem;
+  font:800 1.1rem "Eastman",var(--font-main);
+  background:#ffc34f;
+  color:#173839;
+  box-shadow:0 4px #d68a27;
+  transition:filter .18s, transform .18s;
+}
+#pause-replay-btn { background:#d9f3e7; color:#006a61; box-shadow:0 4px #aed9ca }
+.course-primary::before { content:""; border-left:.85rem solid; border-block:.55rem solid transparent }
+#pause-menu:has(#pause-warning:not([hidden])) .course-primary::before { display:none }
+#pause-replay-btn::before { content:"↻"; font:700 1.45rem/1 var(--font-main) }
+:is(.course-primary,#pause-replay-btn):hover { filter:brightness(1.05); transform:translateY(-2px) }
+:is(.course-primary,#pause-replay-btn):active { transform:translateY(2px) }
+@media(max-height:440px) {
+  .pause-symbol { display:none }
+  #pause-menu .home-actions { margin-top:.8rem; gap:.7rem }
+  #pause-menu { padding: .8rem 1rem 1rem }
+}
 #pause-menu::backdrop {
   background: #09242ba8;
   backdrop-filter: blur(4px);
@@ -612,22 +654,6 @@ body:has(#home-screen:not([hidden])) #fullscreen-btn {
 @keyframes pause-arrive {
   from { opacity: 0; transform: translateY(.65rem) scale(.96); }
   to { opacity: 1; transform: none; }
-}
-
-#pause-menu h2 {
-  margin: .75rem 0 1rem;
-  color: #9bf7e6;
-  font: italic 900 clamp(2.5rem, 10vw, 4rem)/1 "Eastman", var(--font-main);
-  text-transform: uppercase;
-}
-
-#pause-menu button:focus-visible {
-  outline: 3px solid #9bf7e6;
-  outline-offset: 3px;
-}
-
-#pause-replay-btn[hidden] {
-  display: none;
 }
 
 .overlay-actions {

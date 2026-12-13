@@ -285,16 +285,23 @@
   <div id="scene-transition" hidden></div>
   <dialog id="pause-menu" aria-labelledby="pause-title">
     <button id="pause-home-btn" class="menu-back home-button" type="button">Accueil</button>
-    <h2 id="pause-title">Pause</h2>
+    <div class="pause-symbol" aria-hidden="true"></div>
+    <h2 id="pause-title">En pause</h2>
+    <p id="pause-warning" hidden>Ta progression dans cette course sera perdue.</p>
     <div class="home-actions">
-      <button id="resume-btn" class="home-action" type="button" autofocus>Reprendre</button>
-      <button id="pause-replay-btn" class="home-action" type="button">Recommencer</button>
+      <button id="resume-btn" class="course-primary" type="button" autofocus>Reprendre</button>
+      <button id="pause-replay-btn" type="button">Recommencer</button>
     </div>
   </dialog>
-  <dialog id="runner-wardrobe" aria-label="Endless Runner">
-    <div id="runner-entry-actions" tabindex="-1">
-      <button id="runner-entry-home" class="menu-back home-button menu-back--screen" type="button">Accueil</button>
-      <button id="runner-weather-back" class="menu-back menu-back--screen" type="button" hidden>Retour</button>
+  <dialog id="runner-wardrobe" aria-labelledby="runner-wardrobe-title">
+    <button id="runner-entry-home" class="menu-back home-button menu-back--screen" type="button">Accueil</button>
+    <button id="runner-weather-back" class="menu-back menu-back--screen" type="button" hidden>Retour</button>
+    <div id="runner-entry-actions">
+      <h2 id="runner-wardrobe-title">Ta course</h2>
+      <fieldset class="wardrobe-characters">
+        <legend>Apparence</legend>
+        <div class="wardrobe-portraits"></div>
+      </fieldset>
       <fieldset class="runner-weather-control">
         <legend>Météo</legend>
         <div class="runner-weather-options">
@@ -320,20 +327,8 @@
           </label>
         </div>
       </fieldset>
-      <button id="runner-play" type="button">Jouer</button>
-      <button id="runner-appearance" type="button">Apparence</button>
+      <button id="runner-play" class="course-primary" type="button">Jouer</button>
     </div>
-    <section id="runner-appearance-panel" aria-labelledby="runner-wardrobe-title" hidden>
-      <button id="runner-wardrobe-back" class="menu-back" type="button">Retour</button>
-      <h2 id="runner-wardrobe-title">Apparence</h2>
-      <fieldset class="wardrobe-characters">
-        <legend>Personnage</legend>
-        <div class="wardrobe-portraits"></div>
-      </fieldset>
-      <div class="wardrobe-actions">
-        <button id="runner-wardrobe-confirm" class="home-action" type="button">Valider et jouer</button>
-      </div>
-    </section>
   </dialog>
   <div id="overlay"></div>
   <section id="coaching-entry" aria-labelledby="coaching-entry-title" hidden>
