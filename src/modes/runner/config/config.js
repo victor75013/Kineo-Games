@@ -37,6 +37,7 @@ export const RUNNER_CONFIG = {
   segmentLength: 10,
   segmentCount: 14,
   trackWidth: 8,
+  previewGateZ: 5.3,
   trackHeight: 0.4,
   tunnelChance: 0.15,
   tunnelEntranceWidth: 2.15,

@@ -90,7 +90,7 @@ export function createTrackSegments() {
   ].filter(landmark => landmark.section < segmentCount);
   const archSegments = Array.from({ length: segmentCount }, (_, index) => index)
     .filter(index => index % 3 === 2);
-  // Clear the widest arch (the overgrown rampart) with room for its silhouette.
+  // Keep the side pennants clear of the tree crowns on the banner segment.
   const archHalfWidth = trackWidth / 2 + 3.9;
   const archHalfDepth = 1.55;
   const crownHalfWidth = 2.9;
@@ -572,9 +572,12 @@ export function createTrackSegments() {
       const depth = Math.floor(tree / 2);
       const distanceFromPath = 7.5 + depth * 7 + ((index + tree * 3) % 5) * 0.6;
       const treeZ = ((index * 3 + tree * 7) % 9) - 4;
-      const nearArch = archSegments.some(archSegment =>
-        distanceAlongTrack(index, archSegment, treeZ) < archHalfDepth + Math.max(crownHalfWidth, crownHalfDepth));
-      const safeDistance = nearArch ? Math.max(distanceFromPath, archHalfWidth + crownHalfWidth) : distanceFromPath;
+      const clearance = archHalfDepth + Math.max(crownHalfWidth, crownHalfDepth);
+      const nearArch = Math.abs(group.position.z + treeZ - RUNNER_CONFIG.previewGateZ) < clearance ||
+        archSegments.some(archSegment => distanceAlongTrack(index, archSegment, treeZ) < clearance);
+      const besidePennants = archIndex % 4 === 3 && Math.abs(treeZ) < clearance;
+      const extent = besidePennants ? trackWidth / 2 + 5.95 : archHalfWidth;
+      const safeDistance = nearArch ? Math.max(distanceFromPath, extent + crownHalfWidth) : distanceFromPath;
       const x = side * clearLandmarks(index, side, safeDistance, treeZ, 3.2);
       const z = bankPosition(x, treeZ);
       const height = 4.5 + ((index * 7 + tree * 3) % 7) * 0.55;
