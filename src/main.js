@@ -95,7 +95,7 @@ const runner = createRunnerMode({
   renderer,
   pauseScreen,
   getImuSample: imuConnection.getTelemetry,
-  onCustomize: (setting, onRestart) => runnerWardrobe.showAfterDefeat(setting, onRestart),
+  onResult: result => runnerWardrobe.show(result),
   onHome: returnHome
 });
 

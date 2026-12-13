@@ -192,7 +192,6 @@
   outline:2px solid #00766d;
   outline-offset:2px;
 }
-#runner-weather-back { border-radius:2rem; background:#fffdf5; color:#123e43 }
 @media (prefers-reduced-motion:no-preference) {
   #runner-wardrobe[open] #runner-entry-actions { animation:pause-arrive .36s cubic-bezier(.2,.8,.25,1) both }
 }
@@ -220,66 +219,20 @@
   .wardrobe-portrait { width:4.7svh }
 }
 
-#overlay.runner-end-overlay {
-  justify-content: flex-end;
-  box-sizing: border-box;
-  padding: 0 12px max(24px, 7vh);
-  background: transparent;
-  pointer-events: none;
+#runner-result:not([hidden]) {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  padding:.8rem 0;
+  background:#d9f3e7;
+  border-radius:1.15rem;
+  color:#006a61;
+  text-align:center;
+  font:700 .8rem var(--font-main);
 }
-
-#runner-wardrobe:modal ~ #overlay.runner-end-overlay {
-  visibility: hidden;
+#runner-result div + div { border-left:1px solid #a6d8c8 }
+#runner-result strong { display:block; font:800 clamp(1rem,1.5vw,1.4rem) var(--font-main); font-variant-numeric:tabular-nums; color:#123e43 }
+#runner-entry-actions:has(#runner-result:not([hidden])) { gap:clamp(.65rem,1.8vh,1.15rem) }
+@media (max-height:545px), (max-aspect-ratio:1/1) {
+  #runner-result:not([hidden]) { padding:.35rem 0; font-size:.68rem }
+  #runner-entry-actions:has(#runner-result:not([hidden])) { gap:.45rem }
 }
-
-.runner-end-overlay .overlay-actions {
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-.runner-end-overlay .menu-back {
-  pointer-events: auto;
-}
-
-.runner-end-overlay .home-action {
-  min-height: 44px;
-  gap: .45rem;
-  padding: .4rem .8rem;
-  font-size: clamp(.9rem, 2vw, 1.15rem);
-  pointer-events: auto;
-}
-
-.runner-end-overlay .home-action-icon {
-  width: 1.65rem;
-}
-
-.runner-end-overlay .home-action:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 3px;
-}
-
-.runner-end-overlay .overlay-actions:focus {
-  outline: none;
-}
-
-.runner-end-overlay .home-action:focus-visible:not(:hover) {
-  background: #f8ffff;
-  color: #10314d;
-  transform: none;
-  box-shadow: 0 5px 0 #10314d22;
-}
-
-.runner-end-overlay .home-action:focus-visible:not(:hover) .home-action-icon {
-  background: var(--action-color);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .runner-end-overlay .overlay-actions {
-    animation: runner-end-fade 240ms cubic-bezier(.23, 1, .32, 1);
-  }
-}
-
-@keyframes runner-end-fade {
-  from { opacity: 0; }
-}
-

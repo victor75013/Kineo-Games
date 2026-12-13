@@ -11,8 +11,6 @@ export function registerRunnerInput({
   isActive = () => true,
   isPlaying,
   isGrounded,
-  canQuickStart = () => false,
-  onStart,
   onLeft,
   onRight,
   onJump,
@@ -24,16 +22,7 @@ export function registerRunnerInput({
     // Ne rien faire si le mode Runner n'est pas le mode actif
     if (!isActive()) return;
 
-    if (!isPlaying()) {
-      // Autoriser le démarrage rapide uniquement si permis (ex: après un Game Over)
-      if (canQuickStart() && !(e.target instanceof HTMLButtonElement)) {
-        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
-          e.preventDefault();
-          onStart();
-        }
-      }
-      return;
-    }
+    if (!isPlaying()) return;
 
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
       e.preventDefault();

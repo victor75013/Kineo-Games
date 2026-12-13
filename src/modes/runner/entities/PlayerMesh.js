@@ -5,6 +5,7 @@
 -------------------------------------------------- */
 
 import * as THREE from '../../../core/three.js';
+import { motionCell } from '../logic/RunnerMotion.js';
 import { RUNNER_CONFIG } from '../config/config.js';
 import { RUNNER_THEME } from '../theme/theme.js';
 import { getRunnerCharacter, RUNNER_CHARACTERS } from '../theme/wardrobe.js';
@@ -184,6 +185,27 @@ export function createPlayerMesh() {
     updateVisibility();
   });
   previewTexture.repeat.set(0.5, 0.5);
+  // Registration in source pixels: hips stay over the feet as the arm
+  // extends, instead of centring each frame on its changing silhouette.
+  const readySheets = [];
+  const motionSheets = [];
+  const anchors = [
+    [165, 165, 165, 165, 165, 165, 165, 165, 166, 166, 166, 164, 159, 158, 159, 157],
+    [170, 170, 170, 170, 170, 170, 170, 170, 172, 172, 170, 167, 162, 162, 166, 166],
+    [161, 161, 161, 161, 161, 161, 161, 161, 162, 162, 161, 153, 139, 148, 157, 157],
+    [161, 161, 161, 161, 161, 161, 161, 161, 163, 163, 165, 160, 155, 154, 156, 159]
+  ];
+  const soles = [[310,310,310,312], [311,311,311,312], [312,312,312,313], [310,310,310,308]];
+  const greetingMaterial = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: .34 });
+
+  function preloadReady(index) {
+    if (readySheets[index]) return;
+    const texture = loader.load(artUrl(`runner-ready-${index + 1}.png`), updateVisibility);
+    texture.generateMipmaps = false;
+    texture.minFilter = THREE.LinearFilter;
+    readySheets[index] = texture;
+    motionSheets[index] = loader.load(artUrl(`runner-motion-${index + 1}.png`), updateVisibility);
+  }
   const paintedRuns = [];
   const paintedActions = [];
   const actionRows = ['appearance', 'jump', 'slideAtlas', 'low', 'high', 'block', 'sidestep'];
@@ -216,6 +238,13 @@ export function createPlayerMesh() {
   const portraitMaterial = new THREE.MeshBasicMaterial({
     map: previewTexture, transparent: true, alphaTest: .05
   });
+  const motion = createSprite(null, runSize, 1, .5);
+  // Preserve the painted shading while retaining shadows from arches and trees.
+  motion.material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <tonemapping_fragment>',
+      'gl_FragColor.rgb = mix(diffuseColor.rgb, gl_FragColor.rgb, 0.48);\n#include <tonemapping_fragment>');
+  };
+  root.add(motion);
   const slideHeight = visualHeight * RUNNER_CONFIG.slideScaleTarget * 1.14;
   const slideSize = slideHeight / 0.64;
   const slideWidth = slideSize * 1.38;
@@ -261,7 +290,20 @@ export function createPlayerMesh() {
   root.add(rig, runSprite, slideSprite, slideTransition, contactShadow);
 
   function showSprite(mesh, uniforms, source, cell) {
-    const preview = (pose === 'preview' || pose === 'appearance' && frame === 0) && previewReady;
+    const greetings = readySheets[presetIndex];
+    if (pose === 'greeting' && greetings?.image) {
+      const row = Math.floor(frame / 4);
+      const bottom = row * 313 + soles[presetIndex][row];
+      const center = (frame % 4) * 313 + anchors[presetIndex][frame];
+      const size = greetings.image.width;
+      greetings.repeat.set(312 / size, 312 / size);
+      greetings.offset.set((center - 156) / size, 1 - bottom / size);
+      greetingMaterial.map = greetings;
+      mesh.material = greetingMaterial;
+      mesh.customDepthMaterial.map = greetings;
+      return;
+    }
+    const preview = (pose === 'greeting' || pose === 'preview' || pose === 'appearance' && frame === 0) && previewReady;
     if (mesh === runSprite) mesh.material = preview ? portraitMaterial : playingMaterial;
     const paintedRun = source?.key === 'run' && (pose === 'run' || pose === 'sidestep') &&
       paintedRuns[presetIndex]?.ready ? paintedRuns[presetIndex] : null;
@@ -315,25 +357,45 @@ export function createPlayerMesh() {
     uniforms.head.value.set(...getRunnerHeadBounds(source.key, cell, character));
   }
 
+  function showMotion(texture) {
+    const { x, y, mirror, frame: cell } = motionCell(presetIndex, frame, pose === 'slide');
+    const size = texture.image.width;
+    // Leave a gutter above the recovery frames to exclude the previous row.
+    const height = cell >= 12 ? 278 : cell >= 8 ? 270 : Math.min(310, y - Math.floor(cell / 4) * 313);
+    const scale = [ .93, .93, .97, .94 ][presetIndex] / 313;
+    texture.repeat.set(300 / size, height / size);
+    texture.offset.set((x - 150) / size, 1 - y / size);
+    motion.material.map = motion.customDepthMaterial.map = texture;
+    motion.scale.set((mirror ? -300 : 300) * scale, height * scale, 1);
+    motion.position.y = runSize * height * scale / 2;
+    runSprite.visible = slideSprite.visible = slideTransition.visible = fallback.visible = false;
+  }
+
   function updateVisibility() {
+    const sheet = motionSheets[presetIndex];
+    motion.visible = Boolean(sheet?.image && (pose === 'run' || pose === 'slide'));
+    if (motion.visible) return showMotion(sheet);
     const sprites = spriteSets[character];
-    const desiredKey = pose === 'crash' ? impactType : pose === 'preview' ? 'appearance' : pose;
+    const desiredKey = pose === 'crash' ? impactType : pose === 'preview' || pose === 'greeting' ? 'appearance' : pose;
     const paintedHair = desiredKey === 'appearance' && haircut === 2 ? sprites.appearanceMedium : null;
     const source = [paintedHair, sprites[desiredKey], sprites.run, sprites.appearance].find(sprite => sprite?.ready);
     const isAppearance = source?.key === 'appearance' || source?.key === 'appearanceMedium';
-    const cell = isAppearance && desiredKey !== 'appearance' ? 3 : frame;
+    const cell = pose === 'run' ? Math.floor(frame / 2) : pose === 'greeting' ? 0 : isAppearance && desiredKey !== 'appearance' ? 3 : frame;
     const impact = pose === 'crash' ? crashPoses[impactType] : null;
     // Keep self-shadow bands off the flat portrait while the camera is close.
-    runSprite.receiveShadow = pose !== 'preview' && pose !== 'appearance';
-    runSprite.visible = pose !== 'slide' && (Boolean(source) || pose === 'preview' && previewReady);
+    runSprite.receiveShadow = pose !== 'preview' && pose !== 'greeting' && pose !== 'appearance';
+    const portraitReady = (pose === 'preview' || pose === 'greeting') && previewReady;
+    const gestureReady = pose === 'greeting' && Boolean(readySheets[presetIndex]?.image);
+    runSprite.visible = pose !== 'slide' && (Boolean(source) || portraitReady || gestureReady);
     if (runSprite.visible) showSprite(runSprite, runUniforms, source, cell);
     const light = impact?.lightCompensation?.[frame] ?? 1;
     runSprite.material.color.setRGB(light, light, light);
-    const scale = impact?.scales?.[frame] ?? 1;
-    runSprite.scale.x = (pose === 'sidestep' || impact ? direction : 1) * scale;
+    const greeting = runSprite.material === greetingMaterial;
+    const scale = greeting ? .935 : impact?.scales?.[frame] ?? 1;
+    runSprite.scale.x = (greeting || pose === 'sidestep' || impact ? direction : 1) * scale;
     runSprite.scale.y = scale;
     const tilt = impact?.tilts[frame] ?? 0;
-    const baseline = runSprite.material === portraitMaterial ? portraitFeet[presetIndex] / 512 :
+    const baseline = greeting ? 1 : runSprite.material === portraitMaterial ? portraitFeet[presetIndex] / 512 :
       isAppearance ? appearanceBaselines[character][cell] : source?.key === 'run' ?
       runningBaselines[character][cell] : impact?.baselines?.[frame] ?? 0.95;
     const footAnchor = runSize * (baseline - 0.5) * scale;
@@ -343,21 +405,23 @@ export function createPlayerMesh() {
     const verticalAnchor = Math.cos(lateralLean) * footAnchor;
     runSprite.position.y = Math.cos(tilt) * verticalAnchor;
     runSprite.position.z = Math.sin(tilt) * verticalAnchor;
-    const useSlideAtlas = pose === 'slide' && sprites.slideAtlas?.ready && (frame !== 2 || !sprites.slide?.ready);
+    const slideFrame = [0, 0, 1, 2, 2, 2, 3, 3][frame];
+    const useSlideAtlas = pose === 'slide' && sprites.slideAtlas?.ready && (slideFrame !== 2 || !sprites.slide?.ready);
     slideSprite.visible = pose === 'slide' && Boolean(sprites.slide?.ready) && !useSlideAtlas;
     slideTransition.visible = Boolean(useSlideAtlas);
     if (slideSprite.visible) showSprite(slideSprite, slideUniforms, sprites.slide, 0);
     if (useSlideAtlas) {
-      showSprite(slideTransition, slideTransitionUniforms, sprites.slideAtlas, frame);
+      showSprite(slideTransition, slideTransitionUniforms, sprites.slideAtlas, slideFrame);
       // Mirror the entry poses so the same hand leads throughout the slide.
-      slideTransition.scale.x = frame < 2 ? -1 : 1;
+      slideTransition.scale.x = slideFrame < 2 ? -1 : 1;
       slideTransition.position.x = slideTransition.scale.x * transitionWidth * 0.04;
-      slideTransition.position.y = transitionSize * ([0.89, 0.92, 0.91, 0.91][frame] - 0.5);
+      slideTransition.position.y = transitionSize * ([0.89, 0.92, 0.91, 0.91][slideFrame] - 0.5);
     }
     fallback.visible = !runSprite.visible && !slideSprite.visible && !slideTransition.visible;
   }
 
   function setFrame(nextFrame, nextPose = 'run', nextDirection = 1, nextImpactType = 'low', lean = 0) {
+    if (pose === 'greeting' && nextPose === pose && nextFrame === frame && direction === nextDirection) return;
     lateralLean = lean;
     pose = nextPose;
     frame = nextFrame;
@@ -372,6 +436,7 @@ export function createPlayerMesh() {
 
   function refreshOutfit() {
     presetIndex = getRunnerCharacter();
+    preloadReady(presetIndex);
     preloadPaintedSheet(paintedRuns, presetIndex, 'run', 2, 2);
     preloadPaintedSheet(paintedActions, presetIndex, 'actions', 4, 8);
     const preset = RUNNER_CHARACTERS[presetIndex];

@@ -295,9 +295,13 @@
   </dialog>
   <dialog id="runner-wardrobe" aria-labelledby="runner-wardrobe-title">
     <button id="runner-entry-home" class="menu-back home-button menu-back--screen" type="button">Accueil</button>
-    <button id="runner-weather-back" class="menu-back menu-back--screen" type="button" hidden>Retour</button>
     <div id="runner-entry-actions">
       <h2 id="runner-wardrobe-title">Ta course</h2>
+      <section id="runner-result" aria-label="Résultat de la course" hidden>
+        <div><strong id="result-points"></strong>Points</div>
+        <div><strong id="result-distance"></strong>Distance</div>
+        <div><strong id="result-coins"></strong>Pièces</div>
+      </section>
       <fieldset class="wardrobe-characters">
         <legend>Apparence</legend>
         <div class="wardrobe-portraits"></div>

@@ -15,6 +15,14 @@ function easePhase(progress, start, end) {
   return t * t * (3 - 2 * t);
 }
 
+// Integral of a smoothstep acceleration. The world, score and spawn clock
+// travel exactly the same distance at every frame rate.
+export function launchDistance(seconds) {
+  const duration = 1.35;
+  const t = Math.min(1, seconds / duration);
+  return RUNNER_CONFIG.speedStart * (duration * t ** 3 * (1 - .5 * t) + Math.max(0, seconds - duration));
+}
+
 export function createRunnerGame({
   track,
   player,
@@ -24,7 +32,6 @@ export function createRunnerGame({
   eagle,
   hud,
   pauseScreen,
-  gameOverScreen,
   onStart,
   onCoinCollected,
   onImpact,
@@ -36,6 +43,7 @@ export function createRunnerGame({
 }) {
   let state = 'ready';
   let distance = 0;
+  let launchTime = 0;
   let gold = 0;
   let spawnTimer = RUNNER_CONFIG.initialSpawnTimer;
   let character;
@@ -59,6 +67,7 @@ export function createRunnerGame({
     player.reset();
     track.reset();
     distance = 0;
+    launchTime = 0;
     gold = 0;
     character = RUNNER_CHARACTERS[getRunnerCharacter()].name;
     crash = null;
@@ -72,7 +81,6 @@ export function createRunnerGame({
     hud.showScore(distance, gold);
     hud.setVisible(true);
     pauseScreen.hide();
-    gameOverScreen.hide();
     pauseButton.style.display = 'block';
     if (document.hidden || !document.hasFocus()) pause();
   }
@@ -100,9 +108,9 @@ export function createRunnerGame({
   function gameOver() {
     state = 'over';
     pauseButton.style.display = 'none';
-    onGameOver?.();
-    saveRunnerScore(calculateRunnerScore(distance, gold), character);
-    gameOverScreen.show({ onRestart: start, onHome: goToHome });
+    const score = calculateRunnerScore(distance, gold);
+    saveRunnerScore(score, character);
+    onGameOver({ score, distance: Math.floor(distance), gold });
   }
 
   function beginCrash(obstacle, playerHalfDepth) {
@@ -261,7 +269,6 @@ export function createRunnerGame({
     hud.setVisible(false);
     pauseButton.style.display = 'none';
     pauseScreen.hide();
-    gameOverScreen.hide();
   }
 
   function goToHome() {
@@ -276,12 +283,10 @@ export function createRunnerGame({
     stop,
     handleHome: goToHome,
 
+    flightTime: () => reducedMotion?.matches ? Infinity : launchTime,
+
     isPlaying() {
       return state === 'playing';
-    },
-
-    canQuickStart() {
-      return state === 'over';
     },
 
     update(dt) {
@@ -294,13 +299,15 @@ export function createRunnerGame({
         updateKangarooStumble(dt);
         return;
       }
-      const dz = RUNNER_CONFIG.speedStart * dt;
+      const previousTime = launchTime;
+      launchTime += dt;
+      const dz = launchDistance(launchTime) - launchDistance(previousTime);
       distance += dz;
       const previousBox = player.getCollisionBox();
 
       track.update(dz, dt);
       platforms.update(dz, obstacles.getActive(), blocksPlatformBetween, track.heightAt, track.offsetAt);
-      const platformImpact = player.update(dt, groundHeightAt, deckCenterAt);
+      const platformImpact = player.update(dt, groundHeightAt, deckCenterAt, dz);
       if (platformImpact) {
         beginPlatformStumble(platformImpact);
         return;

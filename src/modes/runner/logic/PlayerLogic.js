@@ -5,6 +5,8 @@
 -------------------------------------------------- */
 
 import { RUNNER_CONFIG } from '../config/config.js';
+import { slideBeat } from './RunnerMotion.js';
+import { departurePose, greetingPose } from './RunnerGreeting.js';
 import { createPlayerMesh } from '../entities/PlayerMesh.js';
 
 export function createPlayerLogic(scene) {
@@ -61,6 +63,11 @@ export function createPlayerLogic(scene) {
       setFrame(0);
     },
 
+    greet(seconds, elapsed) {
+      const { frame, side } = elapsed === undefined ? greetingPose(seconds) : departurePose(seconds, elapsed);
+      setFrame(frame, 'greeting', side);
+    },
+
     showAppearance(frame, preview = false) {
       setFrame(frame, preview ? 'preview' : 'appearance');
     },
@@ -98,6 +105,7 @@ export function createPlayerLogic(scene) {
     },
 
     slide() {
+      if (slideT > 0) return;
       if (grounded) {
         slideT = RUNNER_CONFIG.slideTime;
       } else {
@@ -106,8 +114,9 @@ export function createPlayerLogic(scene) {
       }
     },
 
-    update(dt, groundHeightAt, deckCenterAt) {
-      time += dt;
+    update(dt, groundHeightAt, deckCenterAt, travel) {
+      // Short first steps lengthen with speed without slowing jumps or lane input.
+      time += .56 * dt + .44 * travel / RUNNER_CONFIG.speedStart;
       const currentX = player.position.x;
       const lateralOffset = RUNNER_CONFIG.lanes[lane] - currentX;
       const nextX = currentX + lateralOffset * Math.min(1, dt * RUNNER_CONFIG.laneLerpSpeed);
@@ -156,15 +165,14 @@ export function createPlayerLogic(scene) {
           const sidestepFrame = remaining > 0.72 ? 0 : remaining > 0.32 ? 1 : remaining > 0.12 ? 2 : 3;
           setFrame(sidestepFrame, 'sidestep', Math.sign(lateralOffset));
         } else {
-          const stride = time / 0.16;
+          const stride = time / 0.145;
           const stridePhase = (stride % 2) / 2;
           player.position.y = jumpY + Math.sin(Math.PI * stridePhase) ** 2 * 0.035;
-          setFrame(Math.floor(stride) % 4);
+          setFrame(Math.floor(stride * 2) % 8);
         }
       } else if (slideT > 0) {
         const progress = 1 - slideT / RUNNER_CONFIG.slideTime;
-        const slideFrame = progress < 0.12 ? 0 : progress < 0.29 ? 1 : progress < 0.79 ? 2 : 3;
-        setFrame(slideFrame, 'slide');
+        setFrame(slideBeat(progress), 'slide');
       } else {
         const jumpSpeed = vy / RUNNER_CONFIG.jumpVelocity;
         const jumpFrame = jumpSpeed > 0.72 ? 0 : jumpSpeed > 0.28 ? 1 : jumpSpeed > -0.43 ? 2 : 3;

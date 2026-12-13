@@ -6,7 +6,7 @@
 
 import { setupRunnerLights } from './lights/lights.js';
 import { createRunnerWeather } from './lights/RunnerWeather.js';
-import { setRunnerFraming, updateRunnerCamera, updateRunnerAppearanceCamera } from './camera/camera.js';
+import { TURN_SECONDS, setRunnerFraming, updateRunnerCamera, updateRunnerAppearanceCamera } from './camera/camera.js';
 import { createTrackLogic } from './logic/TrackLogic.js';
 import { createPlayerLogic } from './logic/PlayerLogic.js';
 import { createObstacleLogic } from './logic/ObstacleLogic.js';
@@ -18,14 +18,16 @@ import { createEagleFlight } from './entities/EagleFlight.js';
 import { applyTrackOffset } from './entities/TrackOffset.js';
 import { createRunnerGame } from './logic/RunnerGame.js';
 import { createHudRunner } from './ui/HudRunner.js';
-import { createGameOverScreen } from './ui/GameOverScreen.js';
 import { registerRunnerInput } from './input/RunnerInput.js';
 import { createAudioManager } from './audio/AudioManager.js';
 
-export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuSample, onCustomize, onHome }) {
+export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuSample, onResult, onHome }) {
   let isModeActive = false;
   let isAppearancePreview = false;
   let turnElapsed = null;
+  let previewTime = 0;
+  let gestureTime = 0;
+  const reducedPreview = window.matchMedia('(prefers-reduced-motion: reduce)');
   // The starting segment extends to z=15. Frame its gate from just inside the track.
   const gate = createRunnerArch(0, RUNNER_CONFIG.trackWidth);
   gate.position.z = RUNNER_CONFIG.previewGateZ;
@@ -52,7 +54,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     outgoingScene.width = 0;
   }
 
-  const track = createTrackLogic(scene, () => {
+  function fadeScene() {
     if (reducedMotion.matches || !outgoingContext) return;
     clearSceneFade();
     const canvas = renderer.domElement;
@@ -64,7 +66,8 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     document.body.prepend(outgoingScene);
     sceneFade = outgoingScene.animate({ opacity: [1, 0] }, { duration: 260, easing: 'ease-out' });
     sceneFade.onfinish = clearSceneFade;
-  });
+  }
+  const track = createTrackLogic(scene, fadeScene);
   const weather = createRunnerWeather(scene, runnerLights, track);
   const player = createPlayerLogic(scene);
   const obstacles = createObstacleLogic(scene);
@@ -72,7 +75,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
   const platforms = createPlatformLogic(scene);
   const eagle = createEagleFlight(scene);
   const hud = createHudRunner();
-  const gameOverScreen = createGameOverScreen(onCustomize);
+  let resultPreview = false;
   const audio = createAudioManager();
 
   function playSfx(name) {
@@ -90,7 +93,6 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     eagle,
     hud,
     pauseScreen,
-    gameOverScreen,
     onStart: () => {
       resetImuInput();
       hud.setFpsVisible(true);
@@ -117,7 +119,11 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       hud.setFpsVisible(true);
       audio.resume().catch(() => { });
     },
-    onGameOver: () => {
+    onGameOver: result => {
+      fadeScene();
+      runnerGame.stop();
+      preview(false, true);
+      onResult(result);
       hud.setFpsVisible(false);
       audio.playDefeat().catch(() => { });
     },
@@ -132,8 +138,6 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     getImuSample,
     isActive: () => isModeActive,
     isPlaying: () => runnerGame.isPlaying(),
-    canQuickStart: () => runnerGame.canQuickStart(),
-    onStart: () => runnerGame.start(),
     onLeft: () => player.moveLeft(),
     onRight: () => player.moveRight(),
     onJump: () => player.jump(),
@@ -194,9 +198,9 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       hud.updateFps(frameTime);
       if (turnElapsed !== null) {
         turnElapsed += dt;
-        const progress = Math.min(1, turnElapsed / 1.08);
-        player.showAppearance(progress < .19 ? 0 : progress < .37 ? 1 : progress < .57 ? 2 : 3);
-        updateRunnerAppearanceCamera(camera, progress);
+        const progress = Math.min(1, turnElapsed / TURN_SECONDS);
+        player.greet(gestureTime, turnElapsed);
+        updateRunnerAppearanceCamera(camera, progress, 1, previewTime + turnElapsed);
         previewLight(1 - progress);
         if (progress === 1) start();
       } else {
@@ -210,8 +214,16 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
             entry = null;
           }
         }
-        if (isAppearancePreview) updateRunnerAppearanceCamera(camera, 0, approach);
-        else updateRunnerCamera(camera, player.object.position.x, track.heightAt, track.offsetAt, dt);
+        if (isAppearancePreview) {
+          if (entry || approach < 1) {
+            previewTime = (approach - 1) * approachSeconds;
+          } else if (!resultPreview) {
+            previewTime += dt;
+            gestureTime += dt;
+          }
+          player.greet(reducedPreview.matches ? 0 : gestureTime);
+          updateRunnerAppearanceCamera(camera, 0, approach, reducedPreview.matches ? null : previewTime);
+        } else updateRunnerCamera(camera, player.object.position.x, track.heightAt, track.offsetAt, dt, runnerGame.flightTime());
       }
       applyTrackOffset(player.object, track.offsetAt);
       for (const { mesh } of obstacles.getActive()) applyTrackOffset(mesh, track.offsetAt);
@@ -223,24 +235,28 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     }
   }
 
+  function preview(approaching = false, result = false) {
+    resultPreview = result;
+    if (!result) activate();
+    weather.pick(selectedWeather);
+    weatherPrepared = true;
+    track.setVisible(true);
+    player.reset();
+    player.setVisible(true);
+    isAppearancePreview = true;
+    previewTime = approaching ? -approachSeconds : 0;
+    gestureTime = 0;
+    player.showAppearance(0, true);
+    previewLight(1);
+    approach = approaching ? 0 : 1;
+    gate.userData.snowLayer.visible = selectedWeather === 'snow';
+    gate.visible = approaching;
+    updateRunnerAppearanceCamera(camera, 0, approach);
+  }
+
   return {
     activate,
-    preview(approaching = false) {
-      activate();
-      weather.pick(selectedWeather);
-      weatherPrepared = true;
-      track.setVisible(true);
-      player.reset();
-      player.setVisible(true);
-      isAppearancePreview = true;
-      player.showAppearance(0, true);
-      previewLight(1);
-      approach = approaching ? 0 : 1;
-      gate.userData.snowLayer.visible = selectedWeather === 'snow';
-      gate.visible = approaching;
-      updateRunnerAppearanceCamera(camera, 0, approach);
-      audio.playMenu().catch(() => { });
-    },
+    preview,
     enterPreview() {
       return new Promise(finish => {
         entry = { elapsed: 0, finish };
@@ -255,7 +271,13 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     playStartTransition() {
       return playSfx('transition');
     },
-    refreshOutfit: player.refreshOutfit,
+    refreshOutfit() {
+      player.refreshOutfit();
+      if (isAppearancePreview) {
+        gestureTime = 0;
+        if (!reducedPreview.matches) player.greet(0);
+      }
+    },
     selectWeather(selection) {
       selectedWeather = selection;
       if (isAppearancePreview) previewLight(1);
@@ -263,7 +285,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       weatherPrepared = true;
     },
     startFromAppearance() {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (reducedPreview.matches) {
         start();
         return;
       }
