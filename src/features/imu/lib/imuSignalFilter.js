@@ -292,10 +292,10 @@ function createMadgwickFilter(betaParam = 0.04) {
       + _2bz * (0.5 - q1q1 - q2q2) - mz;
 
     const J = [
-      [-_2q2,  2 * q3, 0,     -_2bz * q2, -2 * bx * q3 + _2bz * q1, 2 * bx * q2],
-      [ 2 * q3, 2 * q2, -4 * q1, _2bz * q3, 2 * bx * q2 + _2bz * q3, 2 * bx * q3 - 4 * bz * q1],
-      [-_2q0,  2 * q1, -4 * q2, -4 * bx * q2 - _2bz * q0, 2 * bx * q1 + _2bz * q0, 2 * bx * q0 - 4 * bz * q2],
-      [ 2 * q1, 2 * q0, -4 * q3, -4 * bx * q3 + _2bz * q1, -2 * bx * q0 + _2bz * q2, 2 * bx * q1]
+      [-_2q2,  2 * q1, 0,     -_2bz * q2, -2 * bx * q3 + _2bz * q1, 2 * bx * q2],
+      [ 2 * q3, 2 * q0, -4 * q1, _2bz * q3, 2 * bx * q2 + _2bz * q3, 2 * bx * q3 - 4 * bz * q1],
+      [-_2q0,  2 * q3, -4 * q2, -4 * bx * q2 - _2bz * q0, 2 * bx * q1 + _2bz * q0, 2 * bx * q0 - 4 * bz * q2],
+      [ 2 * q1, 2 * q2, 0,     -4 * bx * q3 + _2bz * q1, -2 * bx * q0 + _2bz * q2, 2 * bx * q1]
     ];
     const f = [f1, f2, f3, f4, f5, f6];
 
