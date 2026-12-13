@@ -1,0 +1,324 @@
+#home-screen:has(#home-device-screen:not([hidden])) {
+  background-image: linear-gradient(#082f39aa,#082f39cc), url('../assets/art/home-bg.jpeg');
+  justify-items: center;
+  grid-template-rows:minmax(0,1fr);
+  padding-block:5rem 0;
+  overflow:hidden;
+  align-items:safe center;
+}
+#home-screen:has(#home-device-screen:not([hidden]))::before { display:none }
+#home-device-screen {
+  width:min(62rem,100%);
+  max-height:100%;
+  box-sizing:border-box;
+  overflow:auto;
+  padding:0 clamp(.2rem,2vw,2rem) 4.5rem;
+  text-align:center;
+  scrollbar-width:thin;
+  scrollbar-color:#ffffff70 transparent;
+}
+#home-device-screen [hidden] { display:none }
+.device-guide {
+  display:grid;
+  grid-template-columns: 46% 1fr;
+  align-items:center;
+  border-radius:2rem;
+  background:#fffdf5;
+  color:#123e43;
+  padding:clamp(1rem,3vw,3rem);
+  box-shadow:0 6px 12px #031f3426;
+}
+.pose { --sensor-green:#00ac8a; width:100%; max-height:54svh }
+.device-copy { padding:1rem; text-align:left }
+#device-step {
+  font:700 .8rem var(--font-main);
+  text-transform:uppercase;
+  letter-spacing:.12em;
+  color:#00766d;
+}
+#home-device-title { margin-top:1rem; font-size:clamp(2rem,4vw,3.2rem); text-wrap:balance }
+#home-imu-details { margin:.85rem 0 1.5rem; color:#426063; font-size:1.1rem; text-wrap:pretty }
+#home-device-screen .device-copy button, #device-more {
+  margin:0;
+  border-radius:2rem;
+  padding:.9rem 1rem;
+  font:700 1rem "Eastman",var(--font-main);
+  transition:transform .18s, filter .18s;
+}
+#home-device-screen .device-copy button { width:100%; background:#ffc34f; color:#173839; box-shadow:0 4px #d68a27 }
+#home-device-screen .device-copy #home-imu-calibrate:not([hidden]) + button {
+  margin-top:.75rem;
+  background:transparent;
+  box-shadow:none;
+  color:#526764;
+  font-size:.9rem;
+}
+#home-device-screen[data-phase=done] #home-imu-calibrate { background:#007469; color:white; box-shadow:0 4px #004d49 }
+#home-device-screen button:not(:disabled):hover { filter:brightness(1.08); transform:translateY(-2px) }
+#home-device-screen button:focus-visible { outline:3px solid #009de4; outline-offset:3px }
+#device-count {
+  display:flex;
+  align-items:center;
+  gap:1rem;
+  margin-bottom:1.25rem;
+  color:#008275;
+}
+.count-disc {
+  position:relative;
+  display:grid;
+  place-items:center;
+  width:3.5rem;
+  aspect-ratio:1;
+  background:#eef7ef;
+  border-radius:50%;
+}
+.count-disc svg { position:absolute; inset:0; width:100% }
+.count-disc b { font:850 1.8rem/1 var(--font-main); font-variant-numeric:tabular-nums }
+.count-ring { stroke-dasharray:1; stroke-dashoffset:calc(1 - var(--progress,0)) }
+.count-track { display:flex; flex:1; gap:.3rem }
+.count-track i {
+  flex:1;
+  height:.85rem;
+  overflow:hidden;
+  border-radius:1rem;
+  background:#deebe6;
+}
+.count-track i::before {
+  content:'';
+  display:block;
+  height:100%;
+  border-radius:inherit;
+  background:linear-gradient(90deg,#008275,#19b69b);
+  transform-origin:left;
+  transform:scaleX(var(--fill,0));
+}
+#home-device-screen[data-phase=hold] .count-ring { transition:stroke-dashoffset 75ms linear }
+#home-device-screen[data-phase=hold] .count-track i::before { transition:transform 75ms linear }
+#home-device-screen[data-phase=done] .count-track i::before { background:#008275 }
+#home-device-screen[data-phase=done] .count-disc { background:#008275; color:white }
+#home-device-screen[data-phase=done] .count-disc svg { visibility:hidden }
+#home-device-screen:is([data-phase=moving],[data-phase=upright],[data-phase=horizontal],[data-phase=inverted]) #home-device-title { color:#b24b18 }
+.target, .strap, .strap-band { transform-box:view-box; transform-origin:154px 222px }
+.target { animation:pulse-target 1.7s ease-out infinite; stroke-width:2.5 }
+.strap { display:none }
+#home-device-screen { --fit-cycle:4s }
+#home-device-screen[data-phase=off] .strap-static { animation:seat-sensor var(--fit-cycle) steps(1,end) infinite }
+#home-device-screen[data-phase=off] .strap { display:inline; animation:fit-strap var(--fit-cycle) cubic-bezier(.25,.7,.25,1) infinite }
+#home-device-screen[data-phase=off] .strap-band { animation:wrap-strap var(--fit-cycle) ease-in-out infinite }
+#home-device-screen[data-phase=off] .target { animation:locate-strap var(--fit-cycle) ease-out infinite }
+#home-device-screen[data-phase=off] .plumb { opacity:0 }
+#home-device-screen:is([data-phase=hold],[data-phase=done]) .target { animation:none; stroke:var(--sensor-green) }
+@keyframes seat-sensor {
+  0%,89% { visibility:hidden }
+  46% { visibility:visible }
+}
+@keyframes fit-strap {
+  0%,45.99%,89%,100% { visibility:visible }
+  46%,88.99% { visibility:hidden }
+  0%,100% { opacity:0; transform:translate(-91px,6px) scale(1.7) }
+  8%,18% { opacity:1; transform:translate(-91px,6px) scale(1.7) }
+  46%,89% { opacity:1; transform:none }
+  96% { opacity:0; transform:none }
+}
+@keyframes wrap-strap {
+  0%,39%,100% { opacity:0; transform:scaleX(.25) }
+  46% { opacity:1; transform:scaleX(.4) }
+  55%,89% { opacity:1; transform:none }
+  96% { opacity:0; transform:none }
+}
+/* The band finishes closing at 55%. Emit from the LED only while seated. */
+@keyframes locate-strap {
+  0%,55% { opacity:0; transform:scale(.17) }
+  59% { opacity:1; transform:scale(.3) }
+  88%,100% { opacity:0; transform:scale(1.48) }
+}
+@keyframes pulse-target {
+  0% { opacity:0; transform:scale(.17) }
+  12% { opacity:1; transform:scale(.3) }
+  90%,100% { opacity:0; transform:scale(1.48) }
+}
+@media(prefers-reduced-motion:reduce) {
+  #home-device-screen[data-phase=hold] .count-ring, #home-device-screen[data-phase=hold] .count-track i::before { transition:none }
+}
+@media(max-width:700px) {
+  .device-guide { grid-template-columns:1fr; border-radius:1.5rem }
+  .pose { height:clamp(155px,30svh,280px) }
+  .device-copy { text-align:center; padding:.5rem }
+  #home-device-title { margin-top:.5rem }
+  #home-imu-details { margin:.6rem 0 1rem; font-size:1rem }
+}
+@media(prefers-reduced-motion:reduce) {
+  #home-device-screen .pose * { animation:none!important }
+  #home-device-screen[data-phase=off] .strap { display:none }
+  #home-device-screen .device-copy button { transition:none }
+}
+
+#home-screen:has(#home-device-screen:not([hidden])) .home-arena { display:none }
+#home-device-screen :is(#device-more, #home-imu-visualizer) {
+  display:inline-flex;
+  align-items:center;
+  gap:.65rem;
+  border:0;
+  border-radius:2rem;
+  background:#fffdf5;
+  color:#123e43;
+  padding:.55rem 1.15rem .55rem .65rem;
+  box-shadow:0 4px #b4d7cd, 0 8px 18px #092e3833;
+  font:700 1rem "Eastman",var(--font-main);
+}
+
+#home-device-screen button svg {
+  width:1.25rem;
+  height:1.25rem;
+  padding:.45rem;
+  border-radius:50%;
+  background:#d9f3e7;
+  fill:none;
+  stroke:#00766d;
+  stroke-width:2;
+  stroke-linejoin:round;
+  stroke-linecap:round;
+}
+#home-device-screen #device-more {
+  margin:1.3rem 0 .4rem;
+  background:#007469;
+  color:white;
+  box-shadow:0 4px #004d49, 0 8px 18px #092e3833;
+}
+#home-device-screen #device-more svg { background:#ffc34f; stroke:#123e43 }
+#device-more::after {
+  content:'';
+  width:.5rem;
+  height:.5rem;
+  border:solid currentColor;
+  border-width:0 2px 2px 0;
+  transform:rotate(-45deg);
+  margin:0 .25rem 0 .65rem;
+}
+#device-more:disabled { opacity:.65; cursor:default }
+#device-tools::backdrop {
+  background:#052832a6;
+  backdrop-filter:blur(7px);
+}
+#device-tools {
+  box-sizing:border-box;
+  width:min(52rem,96vw);
+  max-width:none;
+  max-height:94svh;
+  margin:auto;
+  border:0;
+  overscroll-behavior:contain;
+  text-align:left;
+  background:#fffdf5;
+  color:#123e43;
+  padding:clamp(1rem,3vw,2rem);
+  border-radius:2rem;
+  box-shadow:0 6px 12px #031f3426;
+}
+.imu-monitor-header, .imu-time {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.5rem;
+}
+.imu-monitor-header h3 {
+  margin:0;
+  font:900 clamp(1.3rem,3vw,2rem)/1.1 "Eastman",var(--font-main);
+  text-align:left;
+}
+#home-device-screen #home-imu-visualizer {
+  margin:0;
+  box-shadow:none;
+  background:#d9f3e7;
+  white-space:nowrap;
+  font:750 .95rem system-ui;
+  padding:.35rem 1rem .35rem .45rem;
+  gap:.15rem;
+}
+#home-device-screen #home-imu-visualizer[hidden] { display:none }
+.imu-modes,.imu-monitor-values {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  margin:1.2rem 0;
+}
+.imu-modes { background:#e4efe8; border-radius:2rem; padding:.3rem }
+.imu-modes button {
+  margin:0;
+  padding:.7rem 0;
+  min-height:44px;
+  color:#385956;
+  background:transparent;
+  font:700 clamp(.76rem,2vw,1rem) system-ui;
+  border-radius:2rem;
+}
+.imu-modes button:hover { background:#f7fcf8 }
+.imu-modes button[aria-pressed=true] { color:white; background:#007469; box-shadow:0 2px 5px #003d3226 }
+.imu-monitor-values { text-align:center }
+.imu-monitor-values div + div { border-left:1px solid #d5e4dc }
+.imu-monitor-values dt { font-weight:650; font-size:.88rem }
+.imu-monitor-values dt::before {
+  content:'';
+  display:inline-block;
+  background:var(--axis-color);
+  width:.65rem;
+  height:.65rem;
+  border-radius:50%;
+  margin-right:.4rem;
+}
+.imu-monitor-values dd {
+  margin:.25rem 0 0;
+  font-size:clamp(.95rem,3vw,1.65rem);
+  font-weight:750;
+  font-variant-numeric:tabular-nums;
+  color:var(--axis-color);
+}
+.imu-plot { position:relative; background:#f1f7f2; border-radius:1rem; padding:.85rem }
+.imu-plot canvas { width:100%; height:clamp(8rem,24svh,14rem) }
+.imu-plot .imu-monitor-status {
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  width:max-content;
+  max-width:80%;
+  margin:0;
+  padding:.5rem .9rem;
+  background:#fffdf5;
+  border:1px solid #d5e4dc;
+  border-radius:1rem;
+  font-size:.9rem;
+  font-weight:600;
+}
+.imu-time { color:#526764; font-size:.8rem; margin:.4rem 1rem 0 3.25rem }
+@media(max-width:480px) {
+  #device-tools { padding:.85rem }
+  .imu-modes button { font-size:clamp(.64rem,3.1vw,.84rem) }
+  .imu-monitor-values dd { font-size:3.55vw }
+  .imu-monitor-values dt { font-size:.78rem }
+
+}
+#device-close {
+  order:2;
+  margin:0;
+  padding:0;
+  background:transparent;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  min-height:44px;
+  min-width:44px;
+}
+#device-close:hover svg { background:#ffc34f }
+.imu-monitor-header h3 { margin-right:auto }
+@media(prefers-reduced-motion:no-preference) {
+  #device-tools[open] { animation:measure-open .2s ease-out }
+}
+@keyframes measure-open {
+  from { opacity:0; transform:translateY(12px) scale(.98) }
+}
+@media(max-height:560px) {
+  #device-tools { padding:.65rem 1rem; border-radius:1.25rem }
+  .imu-modes,.imu-monitor-values { margin:.4rem 0 }
+  .imu-plot canvas { height:clamp(4rem,24svh,8rem) }
+  .imu-plot { padding:.35rem }
+}

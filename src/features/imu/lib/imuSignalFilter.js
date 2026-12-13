@@ -915,6 +915,12 @@ export function createImuSignalFilter(customConfig = {}) {
     tare,
     resetTare,
     isCalibrated: () => isTareActive,
+    saveCalibration() {
+      const previous = { tareQuat, isTareActive, hasManualTareOccurred };
+      return () => {
+        ({ tareQuat, isTareActive, hasManualTareOccurred } = previous);
+      };
+    },
     getTareQuat: () => tareQuat,
     isStationary: () => isStationary,
     setMagnetometerMeasurement

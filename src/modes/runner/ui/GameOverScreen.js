@@ -12,7 +12,7 @@ export function createGameOverScreen(onCustomize) {
   return {
     show({ onRestart, onHome }) {
       overlay.innerHTML = `<div class="overlay-actions" role="group" tabindex="-1" aria-label="${RUNNER_TEXTS.gameOver.title}">
-          <button id="home-btn" class="menu-back menu-back--screen" type="button">${RUNNER_TEXTS.gameOver.home}</button>
+          <button id="home-btn" class="menu-back home-button menu-back--screen" type="button">${RUNNER_TEXTS.gameOver.home}</button>
           <button id="replay-btn" class="home-action" type="button">
             <span class="home-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.3 6.7M4 5v6h6"/></svg></span>
             <span class="home-action-label">${RUNNER_TEXTS.gameOver.replay}</span>

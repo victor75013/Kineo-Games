@@ -6,6 +6,7 @@
 import { COMMON_TEXTS } from '../../../content/common/texts.js';
 import { loadTopRunnerScores } from '../../core/storage.js';
 import { setupCreditsScreen } from './CreditsScreen.js';
+import { setupDeviceGuide } from './DeviceGuide.js';
 import { createImuMonitor } from './ImuMonitor.js';
 
 async function changeScene(update) {
@@ -41,10 +42,6 @@ export function createHomeScreen(imuConnection, openImuDebug) {
   const deviceButton = document.getElementById('home-device-btn');
   const deviceStatus = document.getElementById('home-device-status');
   const deviceScreen = document.getElementById('home-device-screen');
-  const deviceDetails = document.getElementById('home-device-details');
-  const imuDetails = document.getElementById('home-imu-details');
-  const imuToggle = document.getElementById('home-imu-toggle');
-  const imuCalibrate = document.getElementById('home-imu-calibrate');
   const imuVisualizer = document.getElementById('home-imu-visualizer');
   const imuMonitor = createImuMonitor(document.getElementById('home-imu-monitor'), imuConnection.getTelemetry);
   const deviceBack = document.getElementById('home-device-back');
@@ -68,58 +65,18 @@ export function createHomeScreen(imuConnection, openImuDebug) {
   coachingButton.querySelector('.home-action-label').textContent = COMMON_TEXTS.home.coachingButton;
   setupCreditsScreen(creditsDialog, document.getElementById('home-credits-btn'));
 
-  imuToggle.onclick = imuConnection.toggleConnection;
-  imuCalibrate.onclick = imuConnection.calibrate;
+  const guide = setupDeviceGuide(deviceScreen, imuConnection, imuMonitor);
   imuVisualizer.onclick = openImuDebug;
-  imuConnection.subscribe(({ status, deviceName, error, imuData, scanMessage, isSupported }) => {
+  imuConnection.subscribe(({ status, error, isSupported }) => {
     const connected = status === 'connected';
     const connecting = status === 'connecting';
     const label = connected ? 'Capteur IMU connecté' : connecting ? 'Connexion du capteur IMU…' : 'Capteur IMU non connecté';
     deviceButton.toggleAttribute('data-connected', connected);
     deviceButton.querySelector('.home-action-label').textContent = label;
     deviceStatus.textContent = label;
-    imuToggle.hidden = !isSupported;
-    imuToggle.disabled = connecting;
-    imuToggle.textContent = connected ? 'Déconnecter le capteur Bluetooth' : 'Connecter en Bluetooth';
-    imuCalibrate.hidden = !connected || (!imuData && imuCalibrate.hidden);
+    guide.update({ connected, connecting, cancelled: status === 'cancelled', error, isSupported });
     imuVisualizer.hidden = !connected;
-
-    if (connected) {
-      const instructions = error || (imuData
-        ? 'Tiens le capteur en position neutre au début de la course. Incline-le à gauche ou à droite pour changer de voie. Relève-le pour sauter, abaisse-le pour glisser, puis reviens au neutre.'
-        : 'Démarrage des mesures en cours. Cela peut prendre quelques secondes.');
-      imuDetails.textContent = `${deviceName} connecté en Bluetooth. ${instructions}`;
-    } else if (error) {
-      imuDetails.textContent = `Connexion Bluetooth impossible. ${error}`;
-    } else if (connecting) {
-      imuDetails.textContent = scanMessage || label;
-    } else if (scanMessage) {
-      imuDetails.textContent = scanMessage;
-    } else if (!isSupported) {
-      imuDetails.textContent = 'Les connexions au capteur sont indisponibles sur cette page.';
-    } else {
-      imuDetails.textContent = label;
-    }
   });
-
-  function updateDeviceStatus() {
-    let gamepad;
-    let instructions = 'Branche une manette USB ou associe-la en Bluetooth dans les réglages de ton appareil, puis appuie sur un de ses boutons.';
-    try {
-      const gamepads = navigator.getGamepads?.();
-      if (gamepads) gamepad = Array.from(gamepads).find(candidate => candidate?.connected);
-      else instructions = 'La détection des manettes est indisponible dans ce navigateur.';
-    } catch {
-      instructions = 'La détection des manettes est indisponible sur cette page.';
-    }
-
-    const details = gamepad ? `Manette détectée — ${gamepad.id || 'Manette de jeu'}` : instructions;
-    if (deviceDetails.textContent !== details) deviceDetails.textContent = details;
-  }
-
-  window.addEventListener('gamepadconnected', updateDeviceStatus);
-  window.addEventListener('gamepaddisconnected', updateDeviceStatus);
-  window.addEventListener('focus', updateDeviceStatus);
 
   function select(button, action) {
     return async () => {
@@ -144,15 +101,13 @@ export function createHomeScreen(imuConnection, openImuDebug) {
     }));
     back.onclick = select(back, () => changeScene(() => {
       menu.hidden = false;
+      if (screen === deviceScreen) guide.close();
       screen.hidden = true;
       button.focus();
     }));
   }
 
-  bindPanel(deviceButton, deviceScreen, deviceBack, () => {
-    updateDeviceStatus();
-    imuMonitor.start();
-  });
+  bindPanel(deviceButton, deviceScreen, deviceBack, guide.open);
   bindPanel(helpButton, helpScreen, helpBack);
   bindPanel(scoresButton, scoresScreen, scoresBack, () => {
     const results = loadTopRunnerScores();
@@ -180,7 +135,6 @@ export function createHomeScreen(imuConnection, openImuDebug) {
       coachingUi.style.display = 'none';
       pauseButton.style.display = 'none';
       hudElement.style.display = 'none';
-      updateDeviceStatus();
 
       runnerButton.onclick = select(runnerButton, onRunnerStart);
       coachingButton.onclick = select(coachingButton, () => changeScene(onCoachingStart));

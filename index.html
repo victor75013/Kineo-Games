@@ -14,6 +14,8 @@
   <link rel="stylesheet" href="./styles/runner/runner.css">
   <link rel="stylesheet" href="./styles/coaching/variables.css">
   <link rel="stylesheet" href="./styles/coaching/coaching.css">
+  <link rel="stylesheet" href="./styles/device.css">
+  <link rel="stylesheet" href="./styles/home-button.css">
 </head>
 
 <body>
@@ -103,7 +105,7 @@
       </div>
     </section>
     <section id="home-scores-screen" class="home-panel" aria-labelledby="home-scores-title" hidden>
-      <button id="home-scores-back" class="menu-back menu-back--screen" type="button">Accueil</button>
+      <button id="home-scores-back" class="menu-back home-button menu-back--screen" type="button">Accueil</button>
       <h2 id="home-scores-title">Meilleurs scores</h2>
       <p id="home-scores-empty" hidden>Aucune course terminée pour le moment.</p>
       <table id="home-scores-table" aria-labelledby="home-scores-title" hidden>
@@ -112,30 +114,133 @@
       </table>
     </section>
     <section id="home-device-screen" class="home-panel" aria-labelledby="home-device-title" hidden>
-      <button id="home-device-back" class="menu-back menu-back--screen" type="button">Accueil</button>
-      <h2 id="home-device-title">Connecter un appareil</h2>
-      <p id="home-imu-details" role="status"></p>
-      <button id="home-imu-toggle" class="home-action" type="button">Connecter en Bluetooth</button>
-      <button id="home-imu-calibrate" class="home-action" type="button" hidden>Calibrer la position neutre</button>
-      <button id="home-imu-visualizer" class="home-action" type="button" hidden>Ouvrir la visualisation IMU</button>
-      <section id="home-imu-monitor" aria-labelledby="home-imu-monitor-title">
-        <div class="imu-monitor-header">
-          <h3 id="home-imu-monitor-title">Mesures en direct</h3>
-          <select aria-label="Type de mesure">
-            <option value="orientation">Orientation</option>
-            <option value="acceleration">Accéléromètre</option>
-            <option value="rotation">Gyroscope</option>
-          </select>
+      <button id="home-device-back" class="menu-back home-button menu-back--screen" type="button">Accueil</button>
+      <div class="device-guide">
+        <svg class="pose" viewBox="0 0 360 400" aria-hidden="true">
+          <circle cx="180" cy="198" r="151" fill="#e1f4e8"/>
+          <circle cx="180" cy="198" r="163" fill="none" stroke="#bfded5" stroke-dasharray="3 9"/>
+          <ellipse cx="180" cy="370" rx="98" ry="12" fill="#b5dacf"/>
+          <path class="plumb" d="M96 39V359M264 39V359" stroke="#299a88" stroke-width="3" stroke-dasharray="6 7"/>
+          <defs>
+            <linearGradient id="pose-skin" x2="1" y2=".3">
+              <stop stop-color="#f8b17b"/><stop offset="1" stop-color="#e78a56"/>
+            </linearGradient>
+            <linearGradient id="pose-shirt" x2=".35" y2="1">
+              <stop stop-color="#17b49d"/><stop offset="1" stop-color="#00756e"/>
+            </linearGradient>
+            <linearGradient id="pose-shorts" x2=".4" y2="1">
+              <stop stop-color="#254866"/><stop offset="1" stop-color="#112e48"/>
+            </linearGradient>
+            <g id="pose-side">
+              <!-- Continuous thigh, knee and calf beneath the shorts and sock. -->
+              <path fill="url(#pose-skin)" d="M137 228L173 230C172 248 163 261 164 273C165 288 160 299 158 311L153 346H136C138 325 130 306 133 288C135 277 134 268 134 257Z"/>
+              <path fill="#ba593f" opacity=".48" d="M137 229L173 230Q172 242 168 251L134 247Z M164 273C165 288 160 299 158 311L153 346H147Q150 323 154 304Q160 286 164 273"/>
+              <path fill="#fffdf5" d="M134 313Q146 317 158 315L153 347H136Z"/>
+              <path d="M136 320Q146 323 156 321" fill="none" stroke="#009582" stroke-width="2.5"/>
+              <path fill="#f97339" d="M136 341Q143 345 150 342Q155 339 156 345L158 360Q158 366 153 367H115Q109 366 111 360Q112 356 120 354L126 351L131 343Q133 339 136 341"/>
+              <path fill="#c74a25" d="M156 346Q157 349 158 360H142Q151 357 156 346"/>
+              <path fill="none" stroke="#fff1d2" stroke-width="2.4" stroke-linecap="round" d="M132 346l6 3m-9 1 6 3"/>
+              <path fill="#173955" d="M111 360Q121 364 142 361L158 360V365Q158 369 154 369H117Q109 369 111 360"/>
+              <!-- Relaxed hand with a separate thumb contour. -->
+              <path fill="url(#pose-skin)" d="M121 121L142 128Q138 149 132 165C131 178 122 194 121 205C121 210 124 218 121 220Q118 222 117 213L115 223Q113 229 108 225C102 221 103 212 108 202C111 189 109 173 116 159Z"/>
+              <path fill="#bd5c3c" opacity=".42" d="M121 121L142 128L139 144L119 137Z M132 165C131 178 122 194 121 205L117 205Q124 188 132 165"/>
+            </g>
+          </defs>
+          <use href="#pose-side"/>
+          <use href="#pose-side" transform="translate(360) scale(-1 1)"/>
+          <path id="pose-shorts-shape" fill="url(#pose-shorts)" d="M141 178H219Q227 196 227 217L228 241Q211 246 189 246L180 211L171 246Q149 246 132 241L133 217Q133 196 141 178"/>
+          <path fill="#0a2135" opacity=".55" d="M140 183H220L223 195Q176 202 137 192Z M165 206L180 211L171 246H164L174 215Z"/>
+          <path stroke="#44c7ae" stroke-width="3" fill="none" d="M142 195Q137 215 137 242M218 195Q223 215 223 242"/>
+          <path fill="#e58a5b" d="M169 61H191V77Q191 83 200 86L180 110L160 86Q169 83 169 77Z"/>
+          <path fill="#bb5e40" d="M169 65H191V80L185 86Q180 91 169 82Z"/>
+          <!-- One silhouette joins both sleeves, shoulder seams and hem. -->
+          <path fill="url(#pose-shirt)" d="M164 84Q180 102 196 84L219 92C233 97 237 112 242 132L218 140L214 126Q211 151 218 174L221 187Q180 193 139 187L142 174Q149 151 146 126L142 140L118 132C123 112 127 97 141 92Z"/>
+          <path fill="#005e60" opacity=".54" d="M146 126L143 137L139 136L144 113Z M214 126L217 137L221 136L216 113Z M146 139Q149 165 166 171L151 172Q172 183 219 178L221 187Q180 193 139 187L142 174Q146 159 146 139"/>
+          <path stroke="#005e60" stroke-width="4" fill="none" d="M163 85Q180 105 197 85M119 129L142 137M218 137L241 129"/>
+          <path stroke="#d0ffe5" stroke-width="1.5" opacity=".7" fill="none" d="M158 87L139 97Q128 103 124 121M202 87L221 97Q232 103 236 121"/>
+          <path fill="#fffdf5" d="M193 109H196V114L201 109H205L199 115L205 121H201L196 116V121H193Z"/>
+          <g fill="#e58a5b">
+            <ellipse cx="159" cy="55" rx="5" ry="8"/>
+            <ellipse cx="201" cy="55" rx="5" ry="8"/>
+          </g>
+          <path fill="url(#pose-skin)" d="M159 41Q159 22 180 22Q201 22 201 41L200 57C199 68 188 79 180 79S161 68 160 57Z"/>
+          <path fill="#182f47" d="M159 53Q151 35 158 26L153 25Q159 17 169 17Q184 8 202 17L210 17Q210 22 202 27Q209 35 201 53L197 48L195 35Q179 43 165 37L163 48Z"/>
+          <path fill="#304e68" d="M161 29Q172 13 201 21Q188 21 181 28L185 23Q171 25 161 29"/>
+          <path stroke="#26364a" fill="none" stroke-width="2.4" stroke-linecap="round" d="M166 48Q170 46 174 48M186 48Q190 46 194 48"/>
+          <g fill="#162d42"><ellipse cx="171" cy="54" rx="2" ry="2.8"/><ellipse cx="189" cy="54" rx="2" ry="2.8"/></g>
+          <path fill="none" stroke="#a74930" stroke-width="1.8" stroke-linecap="round" d="M179 58L178 61H181M174 66Q180 71 186 66"/>
+          <clipPath id="pose-strap-fit"><use href="#pose-shorts-shape"/></clipPath>
+          <g clip-path="url(#pose-strap-fit)">
+            <g class="strap-band">
+              <path fill="#081e2f" d="M129 211Q152 215 181 215V232Q150 232 129 228Z"/>
+              <path fill="none" stroke="#416077" stroke-width="1" d="M130 214Q153 218 180 218M130 225Q153 229 180 229"/>
+            </g>
+          </g>
+          <defs>
+            <g id="pose-sensor" transform="rotate(4 154 222)">
+                <rect x="140" y="205" width="28" height="36" rx="8" fill="#061a2b"/>
+                <rect x="141" y="205" width="26" height="34" rx="7" fill="#fffdf5" stroke="#456477" stroke-width="1.2"/>
+                <circle cx="154" cy="222" r="7" fill="#d2f3e5"/>
+                <circle cx="154" cy="222" r="4.5" fill="var(--sensor-green)"/>
+                <path d="M151 233h6" stroke="#89a7aa" stroke-linecap="round" stroke-width="1.5"/>
+            </g>
+          </defs>
+          <use class="strap-static" href="#pose-sensor"/>
+          <use class="strap" href="#pose-sensor"/>
+          <circle class="target" vector-effect="non-scaling-stroke" cx="154" cy="222" r="27" fill="none" stroke="var(--sensor-green)" stroke-width="3"/>
+        </svg>
+        <div class="device-copy">
+          <span id="device-step"></span>
+          <h2 id="home-device-title" aria-live="polite"></h2>
+          <p id="home-imu-details" role="status"></p>
+          <div id="device-count" hidden>
+            <div class="count-disc">
+              <svg viewBox="0 0 56 56" aria-hidden="true">
+                <circle cx="28" cy="28" r="25" fill="none" stroke="#dbeae3" stroke-width="4"/>
+                <circle class="count-ring" cx="28" cy="28" r="25" pathLength="1" fill="none"
+                  stroke="currentColor" stroke-width="4" stroke-linecap="round" transform="rotate(-90 28 28)"/>
+              </svg>
+              <b role="timer" aria-label="Secondes restantes"></b>
+            </div>
+            <div class="count-track" role="progressbar" aria-label="Calibration" aria-valuemin="0" aria-valuemax="100">
+              <i></i><i></i><i></i>
+            </div>
+          </div>
+          <button id="home-imu-calibrate" type="button" hidden>Je suis prêt</button>
+          <button id="home-imu-toggle" type="button">Connecter en Bluetooth</button>
         </div>
-        <dl class="imu-monitor-values"></dl>
-        <canvas aria-hidden="true"></canvas>
-        <p class="imu-monitor-status" role="status">En attente du capteur.</p>
-        <p class="imu-monitor-time">5 dernières secondes</p>
-      </section>
-      <p id="home-device-details" role="status"></p>
+      </div>
+      <button id="device-more" type="button" aria-haspopup="dialog" aria-controls="device-tools">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>
+        <span>Voir les mesures</span>
+      </button>
+      <dialog id="device-tools" aria-labelledby="home-imu-monitor-title" closedby="any">
+        <section id="home-imu-monitor" aria-labelledby="home-imu-monitor-title">
+          <div class="imu-monitor-header">
+            <h3 id="home-imu-monitor-title">Mesures en direct</h3>
+            <button id="device-close" type="button" aria-label="Fermer les mesures" autofocus>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+            </button>
+            <button id="home-imu-visualizer" type="button" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5m-9 5v10"/></svg>Vue 3D
+            </button>
+          </div>
+          <div class="imu-modes" role="group" aria-label="Type de mesure">
+            <button type="button" data-mode="orientation" aria-pressed="true">Orientation</button>
+            <button type="button" data-mode="acceleration" aria-pressed="false">Accélération</button>
+            <button type="button" data-mode="rotation" aria-pressed="false">Rotation</button>
+          </div>
+          <dl class="imu-monitor-values"></dl>
+          <div class="imu-plot">
+            <canvas aria-hidden="true"></canvas>
+            <p class="imu-monitor-status" role="status">En attente du capteur</p>
+          </div>
+          <div class="imu-time" aria-hidden="true"><span>−5 s</span><span>Maintenant</span></div>
+        </section>
+      </dialog>
     </section>
     <section id="home-help-screen" class="home-panel" aria-labelledby="home-help-title" hidden>
-      <button id="home-help-back" class="menu-back menu-back--screen" type="button">Accueil</button>
+      <button id="home-help-back" class="menu-back home-button menu-back--screen" type="button">Accueil</button>
       <h2 id="home-help-title">Explication des jeux</h2>
       <div id="home-help-details">
         <p class="home-help-intro">Bienvenue dans Kinéo Games ! Deux modes de jeu t’accompagnent à différentes étapes de ta rééducation.</p>
@@ -151,7 +256,7 @@
     </section>
     <dialog id="home-credits-dialog" aria-labelledby="home-credits-title">
       <div class="credits-header">
-        <button class="menu-back" type="submit" form="credits-controls" aria-label="Retour à l’accueil">Accueil</button>
+        <button class="menu-back home-button" type="submit" form="credits-controls" aria-label="Retour à l’accueil">Accueil</button>
         <h2 id="home-credits-title">Crédits</h2>
       </div>
       <div class="credits-viewport" tabindex="0" aria-label="Liste des crédits">
@@ -179,7 +284,7 @@
   </main>
   <div id="scene-transition" hidden></div>
   <dialog id="pause-menu" aria-labelledby="pause-title">
-    <button id="pause-home-btn" class="menu-back" type="button">Accueil</button>
+    <button id="pause-home-btn" class="menu-back home-button" type="button">Accueil</button>
     <h2 id="pause-title">Pause</h2>
     <div class="home-actions">
       <button id="resume-btn" class="home-action" type="button" autofocus>Reprendre</button>
@@ -188,7 +293,7 @@
   </dialog>
   <dialog id="runner-wardrobe" aria-label="Endless Runner">
     <div id="runner-entry-actions" tabindex="-1">
-      <button id="runner-entry-home" class="menu-back menu-back--screen" type="button">Accueil</button>
+      <button id="runner-entry-home" class="menu-back home-button menu-back--screen" type="button">Accueil</button>
       <button id="runner-weather-back" class="menu-back menu-back--screen" type="button" hidden>Retour</button>
       <fieldset class="runner-weather-control">
         <legend>Météo</legend>
@@ -232,7 +337,7 @@
   </dialog>
   <div id="overlay"></div>
   <section id="coaching-entry" aria-labelledby="coaching-entry-title" hidden>
-    <button id="coaching-entry-home" class="menu-back menu-back--screen" type="button">Accueil</button>
+    <button id="coaching-entry-home" class="menu-back home-button menu-back--screen" type="button">Accueil</button>
     <div class="coaching-entry-art">
       <div class="coaching-entry-stage">
         <div id="coaching-entry-avatar" aria-hidden="true"></div>
@@ -316,7 +421,7 @@
     <h1 id="coaching-phase"></h1>
     <p id="coaching-reps"></p>
     <div id="coaching-gauge"></div>
-    <button id="coaching-home-btn" class="menu-back menu-back--screen" type="button">Accueil</button>
+    <button id="coaching-home-btn" class="menu-back home-button menu-back--screen" type="button">Accueil</button>
   </div>
   <script type="module" src="./src/main.js"></script>
   <script type="module" src="./src/ui/audio/ClickSfx.js"></script>

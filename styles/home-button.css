@@ -1,0 +1,27 @@
+/* Shared by static screens, dialogs and dynamically rendered game results. */
+.menu-back.home-button {
+  align-items:center;
+  gap:.65rem;
+  padding:.55rem 1.15rem .55rem .65rem;
+  border:0;
+  border-radius:2rem;
+  background:#fffdf5;
+  color:#123e43;
+  box-shadow:0 4px #b4d7cd, 0 8px 18px #092e3833;
+  font:700 1rem "Eastman",var(--font-main);
+  white-space:nowrap;
+}
+.menu-back.home-button::before {
+  width:2.15rem;
+  height:2.15rem;
+  border:0;
+  transform:none;
+  border-radius:50%;
+  background:#d9f3e7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300766d' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M3 11 12 3l9 8v9H15v-6H9v6H3Z'/%3E%3C/svg%3E") center/1.25rem no-repeat;
+}
+.menu-back.home-button:hover { background:#e4faee }
+.menu-back.home-button:focus-visible { outline:3px solid #009de4; outline-offset:4px }
+.menu-back.home-button:active { box-shadow:0 2px #b4d7cd }
+@media(max-width:480px), (max-height:520px) {
+  .menu-back.home-button { padding-block:.25rem }
+}

@@ -12,13 +12,14 @@ const groups = {
   }
 };
 
-const colors = ['#76e6e1', '#ffd38a', '#d2bcff'];
+const colors = ['#008174', '#cc571e', '#6654bc'];
 const windowMs = 5000;
 const staleAfterMs = 1500;
 const number = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 
 export function createImuMonitor(element, readSample) {
-  const select = element.querySelector('select');
+  const modes = [...element.querySelectorAll('[data-mode]')];
+  let group = groups.orientation;
   const canvas = element.querySelector('canvas');
   const status = element.querySelector('.imu-monitor-status');
   const context = canvas.getContext('2d');
@@ -63,11 +64,21 @@ export function createImuMonitor(element, readSample) {
       }
     }
     max = Math.ceil(max / group.scale) * group.scale;
-    context.fillStyle = '#b7cfd5';
+    context.strokeStyle = '#d7e5df';
+    context.setLineDash([3, 5]);
+    context.beginPath();
+    for (let i = 1; i < 5; i++) {
+      const x = axisStart + plotWidth * i / 5;
+      context.moveTo(x, 8);
+      context.lineTo(x, height - 8);
+    }
+    context.stroke();
+    context.setLineDash([]);
+    context.fillStyle = '#54706f';
     context.font = '12px system-ui, sans-serif';
     for (const [label, y] of [[max, 8], [0, height / 2], [-max, height - 8]]) {
       context.fillText(String(label), 1, y + 4);
-      context.strokeStyle = '#a1c8cc48';
+      context.strokeStyle = label === 0 ? '#99b9b1' : '#d7e5df';
       context.lineWidth = 1;
       context.beginPath();
       context.moveTo(axisStart, y);
@@ -77,7 +88,9 @@ export function createImuMonitor(element, readSample) {
 
     group.keys.forEach((key, index) => {
       context.strokeStyle = colors[index];
-      context.lineWidth = 1.8;
+      context.lineWidth = 2.4;
+      context.lineJoin = 'round';
+      context.lineCap = 'round';
       context.beginPath();
       let previous;
       let end;
@@ -99,7 +112,7 @@ export function createImuMonitor(element, readSample) {
       if (end) {
         context.fillStyle = colors[index];
         context.beginPath();
-        context.arc(...end, 2.5, 0, Math.PI * 2);
+        context.arc(...end, 3.5, 0, Math.PI * 2);
         context.fill();
       }
     });
@@ -107,7 +120,7 @@ export function createImuMonitor(element, readSample) {
 
   function refresh(now) {
     const sample = readSample();
-    const group = groups[select.value];
+
     if (sample && sample !== latest) history.push({ sample, time: sample.receivedAt });
     latest = sample;
 
@@ -115,7 +128,7 @@ export function createImuMonitor(element, readSample) {
     const fresh = sample && now - sample.receivedAt <= staleAfterMs;
     const available = fresh && group.isAvailable?.(sample) !== false;
     const message = available ? '' : fresh ? 'Le capteur ne transmet pas cette mesure.'
-      : sample ? 'Flux interrompu. En attente de nouvelles mesures.' : 'En attente des mesures du capteur.';
+      : history.length ? 'Signal interrompu' : 'En attente du capteur';
     if (status.textContent !== message) status.textContent = message;
     status.hidden = !message;
     axes.forEach(({ label, value }, i) => {
@@ -136,8 +149,17 @@ export function createImuMonitor(element, readSample) {
     request = requestAnimationFrame(tick);
   }
 
-  select.addEventListener('change', () => refresh(performance.now()));
+  for (const button of modes) {
+    button.onclick = () => {
+      group = groups[button.dataset.mode];
+      for (const mode of modes) mode.setAttribute('aria-pressed', String(mode === button));
+      refresh(performance.now());
+    };
+  }
   return {
+    stop() {
+      cancelAnimationFrame(request);
+    },
     start() {
       cancelAnimationFrame(request);
       history.length = 0;

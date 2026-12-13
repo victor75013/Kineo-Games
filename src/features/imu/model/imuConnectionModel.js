@@ -1,4 +1,4 @@
-import { createWebBluetoothImuConnector } from '../api/webBluetoothImuConnector.js';
+import { createWebBluetoothImuConnector, DeviceSelectionCancelled } from '../api/webBluetoothImuConnector.js';
 import { createImuSignalFilter } from '../lib/imuSignalFilter.js';
 import { IMU_CONFIG } from '../config/imuConfig.js';
 import { parseMagnetometerMeasurement, MAG_DATA_CHAR_UUID } from '../lib/parseImuMeasurement.js';
@@ -60,6 +60,7 @@ function extractStatusMessage(rawMeasurement) {
 export function createImuConnectionModel() {
   const connector = createWebBluetoothImuConnector();
   const filter = createImuSignalFilter();
+  const sampleListeners = new Set();
   const listeners = new Set();
   let disposeDisconnection = () => {};
   let magStaleTimer = null;
@@ -155,6 +156,7 @@ export function createImuConnectionModel() {
 
           processed.hex = rawMeasurement.hex || '';
           processed.receivedAt = performance.now();
+          if (state.status === 'connected') sampleListeners.forEach(fn => fn(processed));
 
           setSensorState({
             imuData: processed,
@@ -243,6 +245,13 @@ export function createImuConnectionModel() {
         characteristics: device.characteristics || []
       });
     } catch (error) {
+      if (error instanceof DeviceSelectionCancelled) {
+        setState({
+          status: 'cancelled', isBusy: false, error: '',
+          scanMessage: 'Sélection annulée', scanProgress: 0
+        });
+        return;
+      }
       resetMagData('not-found', {
         characteristicUuid: MAG_DATA_CHAR_UUID,
         subscription: 'service-error',
@@ -500,6 +509,12 @@ export function createImuConnectionModel() {
 
   return {
     subscribe,
+    onSample(fn) {
+      sampleListeners.add(fn);
+      return () => sampleListeners.delete(fn);
+    },
+    tareSample: filter.tare,
+    saveCalibration: filter.saveCalibration,
     getState,
     getLatestOrientation,
     getTelemetry,

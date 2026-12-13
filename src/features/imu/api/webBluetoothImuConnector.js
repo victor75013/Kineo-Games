@@ -37,6 +37,8 @@ function buildPrimaryRequestOptions() {
   };
 }
 
+export class DeviceSelectionCancelled extends Error {}
+
 export function createWebBluetoothImuConnector() {
   let device = null;
   let server = null;
@@ -233,7 +235,7 @@ export function createWebBluetoothImuConnector() {
     resetRuntimeState();
     dataCallback = typeof onData === 'function' ? onData : null;
 
-    const primaryRequest = buildPrimaryRequestOptions();
+    const request = buildPrimaryRequestOptions();
 
     report(onProgress, {
       progress: 40,
@@ -244,24 +246,13 @@ export function createWebBluetoothImuConnector() {
     let requestedDevice;
 
     try {
-      requestedDevice = await navigator.bluetooth.requestDevice(primaryRequest);
+      requestedDevice = await navigator.bluetooth.requestDevice(request);
     } catch (error) {
-      const shouldFallback = primaryRequest.filters && error?.name === 'NotFoundError';
-
-      if (!shouldFallback) {
-        throw error;
+      // Only a dismissal of the chooser is a cancellation. GATT errors are handled separately.
+      if (error?.name === 'NotFoundError' || error?.name === 'AbortError') {
+        throw new DeviceSelectionCancelled('Sélection annulée');
       }
-
-      report(onProgress, {
-        progress: 55,
-        message: 'Aucun resultat filtre, reprise en scan universel',
-        log: true
-      });
-
-      requestedDevice = await navigator.bluetooth.requestDevice({
-        acceptAllDevices: true,
-        optionalServices: ALL_OPTIONAL_SERVICES
-      });
+      throw error;
     }
 
     report(onProgress, {
