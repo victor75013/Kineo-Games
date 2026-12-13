@@ -28,7 +28,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
   let turnElapsed = null;
   // The starting segment extends to z=15. Frame its gate from just inside the track.
   const gate = createRunnerArch(0, RUNNER_CONFIG.trackWidth);
-  gate.position.z = 6;
+  gate.position.z = 5.3;
   gate.visible = false;
   scene.add(gate);
   const approachSeconds = 3.05;

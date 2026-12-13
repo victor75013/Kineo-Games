@@ -38,5 +38,5 @@ export function updateRunnerAppearanceCamera(camera, progress = 0, approach = 1)
   const cameraZ = previewDistance + (RUNNER_CAMERA_CONFIG.distanceZ - previewDistance) * blend;
   const targetY = previewTargetY + (RUNNER_CAMERA_CONFIG.lookAtY - previewTargetY) * blend;
   camera.position.set(-side, cameraY + .75 * travel, cameraZ + (14.4 - cameraZ) * travel);
-  camera.lookAt(0, targetY + (3.15 - targetY) * travel, RUNNER_CAMERA_CONFIG.lookAtZ * blend);
+  camera.lookAt(0, targetY + (4.15 - targetY) * travel, RUNNER_CAMERA_CONFIG.lookAtZ * blend);
 }

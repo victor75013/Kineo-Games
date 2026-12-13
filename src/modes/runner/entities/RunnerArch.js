@@ -1,4 +1,5 @@
 import * as THREE from '../../../core/three.js';
+import { addOvergrownRampart } from './OvergrownRampart.js';
 import { getRunnerTexture } from '../theme/materials.js';
 import { addSnowLayer, addSnowPatch } from './ScenerySnow.js';
 
@@ -172,7 +173,7 @@ export function createRunnerArch(index, trackWidth) {
   const halfTrack = trackWidth / 2;
 
   switch (index) {
-    case 0: addStoneArch(group, halfTrack, false); break;
+    case 0: addOvergrownRampart(group, halfTrack); break;
     case 1: addTimberGate(group, halfTrack); break;
     case 2: addTrilithon(group, halfTrack); break;
     case 3: addStoneArch(group, halfTrack, true); break;
@@ -181,7 +182,7 @@ export function createRunnerArch(index, trackWidth) {
   const snow = group.userData.snowLayer;
   if (snow) {
     const [offset, shoulder, rise, wrapWidth, wrapDepth] = [
-      [0.95, 4.06, 3.2, 0.96, 0.95],
+      [0.41, 2.85, 3.60, 0.84, 1.26],
       [0.93, 6.05, 0, 0.67, 0.69],
       [1.13, 5.89, 0, 0.96, 1.02],
       [0.95, 4.06, 2.55, 0.96, 1.01]

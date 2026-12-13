@@ -90,9 +90,9 @@ export function createTrackSegments() {
   ].filter(landmark => landmark.section < segmentCount);
   const archSegments = Array.from({ length: segmentCount }, (_, index) => index)
     .filter(index => index % 3 === 2);
-  // Clear the widest arch (the timber crossbeam) with room for its silhouette.
-  const archHalfWidth = trackWidth / 2 + 2.25;
-  const archHalfDepth = 1.2;
+  // Clear the widest arch (the overgrown rampart) with room for its silhouette.
+  const archHalfWidth = trackWidth / 2 + 3.9;
+  const archHalfDepth = 1.55;
   const crownHalfWidth = 2.9;
   const crownHalfDepth = 2.7;
   const { mortar, paving, grass, bark, leaves } = RUNNER_THEME.track;
