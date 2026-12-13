@@ -103,6 +103,7 @@ const runnerWardrobe = createRunnerWardrobe({
   onChange: runner.refreshOutfit,
   onWeatherChange: runner.selectWeather,
   onStart: runner.startFromAppearance,
+  onPlayTransition: runner.playStartTransition,
   onBack: returnHome
 });
 

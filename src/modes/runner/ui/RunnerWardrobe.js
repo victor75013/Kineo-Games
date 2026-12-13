@@ -1,6 +1,6 @@
 import { createCharacterPicker } from '../../../ui/screens/CharacterPicker.js';
 
-export function createRunnerWardrobe({ onChange, onWeatherChange, onStart, onBack }) {
+export function createRunnerWardrobe({ onChange, onWeatherChange, onStart, onPlayTransition, onBack }) {
   const dialog = document.getElementById('runner-wardrobe');
   const entry = document.getElementById('runner-entry-actions');
   const panel = document.getElementById('runner-appearance-panel');
@@ -11,6 +11,7 @@ export function createRunnerWardrobe({ onChange, onWeatherChange, onStart, onBac
   const weatherBack = document.getElementById('runner-weather-back');
   const weatherControl = entry.querySelector('.runner-weather-control');
   let restartAfterDefeat = null;
+  let startPending = false;
   weatherControl.addEventListener('change', event => onWeatherChange(event.target.value));
   const picker = panel.querySelector('.wardrobe-portraits');
   const { syncSelection } = createCharacterPicker(picker, onChange);
@@ -37,15 +38,34 @@ export function createRunnerWardrobe({ onChange, onWeatherChange, onStart, onBac
   }
 
   backButton.onclick = returnToEntry;
+  function launchRun() {
+    startPending = false;
+    dialog.close();
+    onStart();
+  }
+
   function startRun() {
+    if (startPending) return;
     if (restartAfterDefeat) {
       const restart = restartAfterDefeat;
       closeDefeatSettings();
       restart();
       return;
     }
-    dialog.close();
-    onStart();
+
+    startPending = true;
+    let transitionPlayback;
+    try {
+      transitionPlayback = onPlayTransition?.();
+    } catch (error) {
+      console.warn('[Runner Audio] Impossible de lire l’effet de transition.', error);
+      launchRun();
+      return;
+    }
+    Promise.resolve(transitionPlayback).then(launchRun, error => {
+      console.warn('[Runner Audio] Impossible de lire l’effet de transition.', error);
+      launchRun();
+    });
   }
 
   document.getElementById('runner-wardrobe-confirm').onclick = startRun;

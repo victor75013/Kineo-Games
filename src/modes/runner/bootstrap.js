@@ -68,6 +68,12 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
   const gameOverScreen = createGameOverScreen(onCustomize);
   const audio = createAudioManager();
 
+  function playSfx(name) {
+    return audio.playSfx(name).catch(error => {
+      console.warn(`[Runner Audio] Impossible de lire l'effet "${name}".`, error);
+    });
+  }
+
   const runnerGame = createRunnerGame({
     track,
     player,
@@ -85,6 +91,11 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       weatherPrepared = false;
       audio.playRun().catch(() => { });
     },
+    onCoinCollected: () => playSfx('coin'),
+    onImpact: () => {
+      playSfx('gameOver');
+      playSfx('fallImpact');
+    },
     onEnvironmentChange(underwater) {
       if (underwater) weather.pick('underwater');
       else weather.restoreSurface();
@@ -99,7 +110,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     },
     onGameOver: () => {
       hud.setFpsVisible(false);
-      audio.stop().catch(() => { });
+      audio.playDefeat().catch(() => { });
     },
     onHome: () => {
       deactivate();
@@ -222,6 +233,9 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     },
     stopAudio() {
       audio.stop().catch(() => { });
+    },
+    playStartTransition() {
+      return playSfx('transition');
     },
     refreshOutfit: player.refreshOutfit,
     selectWeather(selection) {

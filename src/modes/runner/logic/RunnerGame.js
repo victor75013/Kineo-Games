@@ -26,6 +26,8 @@ export function createRunnerGame({
   pauseScreen,
   gameOverScreen,
   onStart,
+  onCoinCollected,
+  onImpact,
   onEnvironmentChange,
   onPause,
   onResume,
@@ -108,6 +110,7 @@ export function createRunnerGame({
     const side = Math.sign(x - obstacle.mesh.position.x) || (x > 0 ? -1 : 1);
     obstacle.mesh.position.z = Math.min(obstacle.mesh.position.z, -obstacle.hz - playerHalfDepth);
     crash = { obstacle, elapsed: 0, x, y, z, side, obstacleZ: obstacle.mesh.position.z, playerHalfDepth };
+    onImpact?.();
     showCrash();
   }
 
@@ -329,6 +332,7 @@ export function createRunnerGame({
 
       if (track.missedWaterJump(dz, previousBox, playerBox)) {
         crash = { water: true, elapsed: 0, y: player.object.position.y };
+        onImpact?.();
         showCrash();
         return;
       }
@@ -360,8 +364,10 @@ export function createRunnerGame({
           updateKangarooStumble(0);
         }
       }
-      gold += coins.update(dt, dz, playerBox, activeObstacles, platforms.getGroundHeight,
+      const collectedCoins = coins.update(dt, dz, playerBox, activeObstacles, platforms.getGroundHeight,
         track.blocksSpawnBetween, track.heightAt, track.offsetAt);
+      gold += collectedCoins;
+      for (let index = 0; index < collectedCoins; index++) onCoinCollected?.();
       if (!underwater) eagle.update(dt);
       hud.showScore(distance, gold);
     }

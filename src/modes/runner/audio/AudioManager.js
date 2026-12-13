@@ -6,7 +6,15 @@
 
 const TRACK_URLS = {
   menu: new URL('../../../../assets/runner/audio/menu-music.ogg', import.meta.url).href,
-  run: new URL('../../../../assets/runner/audio/run-music.ogg', import.meta.url).href
+  run: new URL('../../../../assets/runner/audio/run-music.ogg', import.meta.url).href,
+  defeat: new URL('../../../../assets/runner/audio/defeat-music.mp3', import.meta.url).href
+};
+
+const SFX_URLS = {
+  coin: new URL('../../../../assets/runner/audio/sfx/coin-gold.mp3', import.meta.url).href,
+  transition: new URL('../../../../assets/runner/audio/sfx/race-transition.mp3', import.meta.url).href,
+  gameOver: new URL('../../../../assets/runner/audio/sfx/game-over.mp3', import.meta.url).href,
+  fallImpact: new URL('../../../../assets/runner/audio/sfx/character-fall-impact.mp3', import.meta.url).href
 };
 
 const DEFAULT_VOLUME = 0.4;
@@ -23,8 +31,24 @@ function createAudioElement(url) {
 export function createAudioManager() {
   const tracks = {
     menu: createAudioElement(TRACK_URLS.menu),
-    run: createAudioElement(TRACK_URLS.run)
+    run: createAudioElement(TRACK_URLS.run),
+    defeat: createAudioElement(TRACK_URLS.defeat)
   };
+  const soundEffects = Object.fromEntries(
+    Object.entries(SFX_URLS).map(([name, url]) => [name, createAudioElement(url)])
+  );
+  const soundEffectVolumes = {
+    coin: 0.8,
+    transition: 0.8,
+    gameOver: 0.65,
+    fallImpact: 0.60
+  };
+  Object.entries(soundEffects).forEach(([name, audio]) => {
+    audio.loop = false;
+    audio.volume = soundEffectVolumes[name];
+    audio.load();
+  });
+  const activeSoundEffects = new Set();
 
   // Annulation propre des fades concurrents par élément audio
   const activeFades = new Map();
@@ -79,6 +103,15 @@ export function createAudioManager() {
     });
   }
 
+  function fadeVolumeIfNeeded(audio, targetVolume) {
+    if (!activeFades.has(audio) &&
+        (audio.volume === targetVolume || (audio.paused && targetVolume === 0))) {
+      audio.volume = targetVolume;
+      return Promise.resolve(true);
+    }
+    return fadeVolume(audio, targetVolume);
+  }
+
   function attachUnlockListeners() {
     if (unlockListenersAttached) return;
     unlockListenersAttached = true;
@@ -102,32 +135,34 @@ export function createAudioManager() {
     }
   }
 
-  async function playTrack(trackName) {
-    // Idempotent : déjà en lecture (ou en transition vers) cette piste
-    if (targetTrack === trackName && targetState === 'playing') return;
+  async function fadeToTrack(trackName, myToken) {
+    await Promise.all(Object.entries(tracks).map(([name, audio]) =>
+      fadeVolumeIfNeeded(audio, name === trackName && !isMuted ? DEFAULT_VOLUME : 0)
+    ));
+    if (myToken !== transitionId) return;
 
+    Object.entries(tracks).forEach(([name, audio]) => {
+      if (name === trackName) return;
+      audio.pause();
+      audio.currentTime = 0;
+      audio.volume = 0;
+    });
+  }
+
+  async function playTrack(trackName) {
+    const nextAudio = tracks[trackName];
+    if (!nextAudio) throw new Error(`Piste Runner inconnue: ${trackName}`);
+    if (targetTrack === trackName && targetState === 'playing' &&
+        currentTrack === trackName && !nextAudio.paused) return;
+
+    const previousTarget = targetTrack;
+    const wasPlayingTarget = targetState === 'playing';
+    const shouldReset = currentTrack !== trackName && !(previousTarget === trackName && wasPlayingTarget);
     const myToken = ++transitionId;
-    const wasPaused = targetState === 'paused';
+    detachUnlockListeners();
     targetTrack = trackName;
     targetState = 'playing';
     pendingPlay = null;
-
-    // Fade-out puis arrêt de l'ancienne piste si différente
-    if (currentTrack && currentTrack !== trackName) {
-      const prevAudio = tracks[currentTrack];
-      if (!prevAudio.paused) {
-        await fadeVolume(prevAudio, 0);
-        if (myToken !== transitionId) return;
-        prevAudio.pause();
-      }
-      prevAudio.currentTime = 0;
-    }
-
-    if (myToken !== transitionId) return;
-
-    const nextAudio = tracks[trackName];
-    const shouldReset = currentTrack !== trackName || wasPaused;
-    currentTrack = trackName;
 
     if (shouldReset) {
       nextAudio.currentTime = 0;
@@ -135,21 +170,22 @@ export function createAudioManager() {
     }
 
     try {
-      await nextAudio.play();
-    } catch {
+      if (nextAudio.paused) await nextAudio.play();
+    } catch (error) {
       if (myToken !== transitionId) return;
+      console.warn(`[Runner Audio] Impossible de lire la piste "${trackName}".`, error);
       pendingPlay = trackName;
       attachUnlockListeners();
       return;
     }
 
-    if (myToken !== transitionId) return;
-
-    if (!isMuted) {
-      await fadeVolume(nextAudio, DEFAULT_VOLUME);
-    } else {
-      nextAudio.volume = 0;
+    if (myToken !== transitionId) {
+      if (targetTrack !== trackName || targetState !== 'playing') nextAudio.pause();
+      return;
     }
+
+    currentTrack = trackName;
+    await fadeToTrack(trackName, myToken);
   }
 
   function playMenu() {
@@ -160,82 +196,92 @@ export function createAudioManager() {
     return playTrack('run');
   }
 
+  function playDefeat() {
+    return playTrack('defeat');
+  }
+
+  function playSfx(name) {
+    const template = soundEffects[name];
+    if (!template) return Promise.reject(new Error(`Effet sonore Runner inconnu: ${name}`));
+
+    const audio = template.cloneNode();
+    audio.loop = false;
+    audio.volume = template.volume;
+    audio.muted = isMuted;
+    audio.currentTime = 0;
+    activeSoundEffects.add(audio);
+
+    const cleanup = () => {
+      activeSoundEffects.delete(audio);
+      audio.removeEventListener('ended', cleanup);
+    };
+    audio.addEventListener('ended', cleanup, { once: true });
+
+    try {
+      return Promise.resolve(audio.play()).catch(error => {
+        cleanup();
+        throw error;
+      });
+    } catch (error) {
+      cleanup();
+      return Promise.reject(error);
+    }
+  }
+
   async function pause() {
-    if (!currentTrack || targetState !== 'playing') return;
+    if (!targetTrack || targetState !== 'playing') return;
 
     const myToken = ++transitionId;
     targetState = 'paused';
     pendingPlay = null;
-
-    const audio = tracks[currentTrack];
-    if (!audio.paused) {
-      await fadeVolume(audio, 0);
-      if (myToken !== transitionId) return;
+    detachUnlockListeners();
+    await Promise.all(Object.values(tracks).map(audio =>
+      fadeVolumeIfNeeded(audio, 0)
+    ));
+    if (myToken !== transitionId) return;
+    Object.entries(tracks).forEach(([name, audio]) => {
       audio.pause();
-    }
+      audio.volume = 0;
+      if (name !== targetTrack) audio.currentTime = 0;
+    });
   }
 
-  async function resume() {
-    if (!currentTrack || targetState !== 'paused') return;
-
-    const myToken = ++transitionId;
-    targetState = 'playing';
-    const audio = tracks[currentTrack];
-
-    try {
-      await audio.play();
-    } catch {
-      if (myToken !== transitionId) return;
-      pendingPlay = currentTrack;
-      attachUnlockListeners();
-      return;
-    }
-
-    if (myToken !== transitionId) return;
-
-    if (!isMuted) {
-      await fadeVolume(audio, DEFAULT_VOLUME);
-    } else {
-      audio.volume = 0;
-    }
+  function resume() {
+    if (!targetTrack || targetState !== 'paused') return Promise.resolve();
+    return playTrack(targetTrack);
   }
 
   async function stop() {
-    if (!currentTrack && targetState === 'stopped') return;
+    if (!currentTrack && !targetTrack && targetState === 'stopped') return;
 
     const myToken = ++transitionId;
-    const trackToStop = currentTrack;
     targetTrack = null;
     targetState = 'stopped';
     pendingPlay = null;
-
-    if (!trackToStop) return;
-
-    const audio = tracks[trackToStop];
-    if (!audio.paused) {
-      await fadeVolume(audio, 0);
-      if (myToken !== transitionId) return;
+    detachUnlockListeners();
+    await Promise.all(Object.values(tracks).map(audio =>
+      fadeVolumeIfNeeded(audio, 0)
+    ));
+    if (myToken !== transitionId) return;
+    Object.values(tracks).forEach(audio => {
       audio.pause();
-    }
-
-    audio.currentTime = 0;
-    audio.volume = 0;
-    if (currentTrack === trackToStop) {
-      currentTrack = null;
-    }
+      audio.currentTime = 0;
+      audio.volume = 0;
+    });
+    currentTrack = null;
   }
 
   function setMuted(muted) {
     isMuted = Boolean(muted);
-    if (!currentTrack) return;
-
-    const audio = tracks[currentTrack];
-    if (targetState === 'playing' && !audio.paused) {
-      fadeVolume(audio, isMuted ? 0 : DEFAULT_VOLUME);
-    } else if (isMuted) {
-      cancelFade(audio);
-      audio.volume = 0;
-    }
+    activeSoundEffects.forEach((audio) => {
+      audio.muted = isMuted;
+    });
+    Object.entries(tracks).forEach(([name, audio]) => {
+      const targetVolume = targetState === 'playing' && name === targetTrack && !audio.paused && !isMuted
+        ? DEFAULT_VOLUME
+        : 0;
+      fadeVolumeIfNeeded(audio, targetVolume);
+    });
   }
 
   function getMuted() {
@@ -254,14 +300,14 @@ export function createAudioManager() {
 
     try {
       await audio.play();
-      if (myToken !== transitionId) return;
+      if (myToken !== transitionId) {
+        if (targetTrack !== trackName || targetState !== 'playing') audio.pause();
+        return;
+      }
       pendingPlay = null;
       detachUnlockListeners();
-      if (!isMuted) {
-        await fadeVolume(audio, DEFAULT_VOLUME);
-      } else {
-        audio.volume = 0;
-      }
+      currentTrack = trackName;
+      await fadeToTrack(trackName, myToken);
     } catch {
       // Toujours bloqué, on garde le listener actif pour le prochain geste
     }
@@ -280,11 +326,22 @@ export function createAudioManager() {
       audio.pause();
       audio.src = '';
     });
+    Object.values(soundEffects).forEach((audio) => {
+      audio.pause();
+      audio.src = '';
+    });
+    activeSoundEffects.forEach((audio) => {
+      audio.pause();
+      audio.src = '';
+    });
+    activeSoundEffects.clear();
   }
 
   return {
     playMenu,
     playRun,
+    playDefeat,
+    playSfx,
     pause,
     resume,
     stop,
