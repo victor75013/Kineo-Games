@@ -33,6 +33,7 @@ export const IMU_CONFIG = {
   // Diagnostic magnétique (LOT B1)
   magEnabled: true,
   magStaleThresholdMs: 500,
+  magFusionMaxAgeMs: 200, // Provisoire, à ajuster selon la gigue observée.
   magNormMin: 20,
   magNormMax: 70,
   magHardIron: [0, 0, 0],

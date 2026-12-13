@@ -448,7 +448,7 @@ export function parseImuMeasurement(measurement) {
   };
 }
 
-export function parseMagnetometerMeasurement(measurement) {
+export function parseMagnetometerMeasurement(measurement, includeInvalid = false) {
   const bytes = measurement?.bytes;
   if (!Array.isArray(bytes) || bytes.length !== 16) {
     return null;
@@ -469,7 +469,7 @@ export function parseMagnetometerMeasurement(measurement) {
   const sensorTimestampMs = view.getUint32(12, true);
 
   if (![mx, my, mz].every(isFiniteNumber)) {
-    return null;
+    return includeInvalid ? { sensorTimestampMs, invalid: true } : null;
   }
 
   return {

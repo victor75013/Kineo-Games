@@ -483,7 +483,7 @@ export function createImuSignalFilter(customConfig = {}) {
   const config = { ...IMU_CONFIG, ...customConfig };
 
   let isInitialized = false;
-  let lastTimestamp = 0;
+  let lastReceivedAtMs = null;
   let lastSensorTimestampMs = null;
   let stillnessDurationMs = 0;
   let isStationary = true;
@@ -498,7 +498,7 @@ export function createImuSignalFilter(customConfig = {}) {
   });
 
   let latestMag = null;
-  let latestMagReceivedAtMs = 0;
+  let lastMagSensorTimestampMs = null;
   let latestMagSequence = 0;
   let hasMagneticInitialization = false;
   let hasManualTareOccurred = false;
@@ -526,48 +526,53 @@ export function createImuSignalFilter(customConfig = {}) {
   const characteristicsMemory = new Map();
 
   function setMagnetometerMeasurement(magnetometer) {
-    if (!magnetometer) {
-      latestMag = null;
-      latestMagReceivedAtMs = 0;
-      return;
+    const sensorTimestampMs = magnetometer?.sensorTimestampMs ?? null;
+    if (sensorTimestampMs !== null) {
+      if (lastMagSensorTimestampMs !== null
+        && ((sensorTimestampMs - lastMagSensorTimestampMs) | 0) <= 0) {
+        return false;
+      }
+      lastMagSensorTimestampMs = sensorTimestampMs;
     }
+
+    // Une mesure invalide annule la précédente sans effacer la référence chronologique.
+    latestMag = null;
+    if (!magnetometer || magnetometer.invalid) return false;
 
     const mx = Number(magnetometer.mx);
     const my = Number(magnetometer.my);
     const mz = Number(magnetometer.mz);
-    if (![mx, my, mz].every(Number.isFinite)) {
-      return;
-    }
+    if (![mx, my, mz].every(Number.isFinite)) return false;
 
     const norm = Math.hypot(mx, my, mz);
     if (norm < (config.magNormMin ?? 20) || norm > (config.magNormMax ?? 70)) {
-      return;
+      return false;
     }
 
-    latestMag = { mx, my, mz };
-    latestMagReceivedAtMs = Date.now();
+    latestMag = { mx, my, mz, sensorTimestampMs, receivedAtMs: performance.now() };
     latestMagSequence += 1;
+    return true;
   }
 
-  function getFreshMagnetometer() {
-    const magAgeMs = latestMagReceivedAtMs > 0
-      ? Date.now() - latestMagReceivedAtMs
-      : Number.POSITIVE_INFINITY;
-    return config.magEnabled !== false
-      && latestMag !== null
-      && magAgeMs <= (config.magStaleThresholdMs ?? 500)
-      ? latestMag
-      : null;
+  function getFreshMagnetometer(imuTimestampMs, nowMs) {
+    if (config.magEnabled === false || !latestMag) return null;
+    const maxAgeMs = config.magFusionMaxAgeMs ?? 200;
+    if (nowMs - latestMag.receivedAtMs > maxAgeMs) return null;
+    if (imuTimestampMs !== null && latestMag.sensorTimestampMs !== null) {
+      const ageMs = (imuTimestampMs - latestMag.sensorTimestampMs) | 0;
+      if (ageMs < 0 || ageMs > maxAgeMs) return null;
+    }
+    return latestMag;
   }
 
   function reset() {
     isInitialized = false;
-    lastTimestamp = 0;
+    lastReceivedAtMs = null;
     lastSensorTimestampMs = null;
     stillnessDurationMs = 0;
     isStationary = true;
     latestMag = null;
-    latestMagReceivedAtMs = 0;
+    lastMagSensorTimestampMs = null;
     latestMagSequence = 0;
     hasMagneticInitialization = false;
     hasManualTareOccurred = false;
@@ -614,21 +619,23 @@ export function createImuSignalFilter(customConfig = {}) {
       && Number.isFinite(parsed.sensorTimestampMs)
       && parsed.sensorTimestampMs >= 0;
 
+    const receivedAtMs = performance.now();
     let dt;
     if (hasSensorTs) {
       if (lastSensorTimestampMs !== null) {
-        const deltaMs = (parsed.sensorTimestampMs - lastSensorTimestampMs) >>> 0;
-        dt = deltaMs > 0 ? Math.max(0.001, Math.min(0.2, deltaMs / 1000)) : 0.001;
+        const deltaMs = (parsed.sensorTimestampMs - lastSensorTimestampMs) | 0;
+        if (deltaMs <= 0) return null;
+        dt = Math.max(0.001, Math.min(0.2, deltaMs / 1000));
       } else {
         dt = 0.02;
       }
       lastSensorTimestampMs = parsed.sensorTimestampMs;
     } else {
-      dt = lastTimestamp > 0
-        ? Math.max(0.001, Math.min(0.2, (timestamp - lastTimestamp) / 1000))
+      dt = lastReceivedAtMs !== null
+        ? Math.max(0.001, Math.min(0.2, (receivedAtMs - lastReceivedAtMs) / 1000))
         : 0.02;
     }
-    lastTimestamp = timestamp;
+    lastReceivedAtMs = receivedAtMs;
 
     let rawAx = parsed.ax;
     let rawAy = parsed.ay;
@@ -642,10 +649,10 @@ export function createImuSignalFilter(customConfig = {}) {
       const isGyroOnly = (parsed.format === 'float32x3' || parsed.format === 'int16x3') && parsed.rawGx === 0;
       const isAccelOnly = (parsed.format === 'float32x3' || parsed.format === 'int16x3') && parsed.rawGx === 0;
 
-      characteristicsMemory.set(parsed.uuid, { isGyroOnly, isAccelOnly, timestamp, data: parsed });
+      characteristicsMemory.set(parsed.uuid, { isGyroOnly, isAccelOnly, receivedAtMs, data: parsed });
 
       characteristicsMemory.forEach((entry, otherUuid) => {
-        if (otherUuid !== parsed.uuid && timestamp - entry.timestamp < 500) {
+        if (otherUuid !== parsed.uuid && receivedAtMs - entry.receivedAtMs < 500) {
           if (isAccelOnly && entry.isGyroOnly) {
             rawGx = entry.data.gx; rawGy = entry.data.gy; rawGz = entry.data.gz;
           } else if (isGyroOnly && entry.isAccelOnly) {
@@ -670,7 +677,7 @@ export function createImuSignalFilter(customConfig = {}) {
       stableGx = rawGx; stableGy = rawGy; stableGz = rawGz;
 
       if (!parsed.isQuaternion) {
-        const initialMag = getFreshMagnetometer();
+        const initialMag = getFreshMagnetometer(hasSensorTs ? parsed.sensorTimestampMs : null, receivedAtMs);
         if (initialMag) {
           lastMagInitializationAttemptSequence = latestMagSequence;
           hasMagneticInitialization = madgwick.initializeFromAccelMag(
@@ -739,7 +746,7 @@ export function createImuSignalFilter(customConfig = {}) {
       const beta = isStationary ? 0.08 : 0.01;
       madgwick.setBeta(beta);
 
-      const freshMag = getFreshMagnetometer();
+      const freshMag = getFreshMagnetometer(hasSensorTs ? parsed.sensorTimestampMs : null, receivedAtMs);
       if (freshMag
         && !hasMagneticInitialization
         && !hasManualTareOccurred

@@ -120,6 +120,7 @@ export function createImuConnectionModel() {
 
     clearUiRefreshTimer();
     clearMagStaleTimer();
+    filter.reset();
     resetMagData('not-found');
 
     try {
@@ -315,7 +316,7 @@ export function createImuConnectionModel() {
 
   function resetMagData(status = 'not-found', overrides = {}) {
     magReceptionTimes.length = 0;
-    magConnectedAtMs = ['connected', 'waiting-data'].includes(status) ? Date.now() : null;
+    magConnectedAtMs = ['connected', 'waiting-data'].includes(status) ? performance.now() : null;
     setState({
       magData: {
         status,
@@ -352,12 +353,12 @@ export function createImuConnectionModel() {
 
   function updateMagStaleStatus() {
     const magData = state.magData;
-    const referenceMs = magData?.receivedAtMs || magConnectedAtMs;
-    if (!referenceMs) {
+    const referenceMs = magData?.receivedAtMs ?? magConnectedAtMs;
+    if (referenceMs == null) {
       return;
     }
 
-    const now = Date.now();
+    const now = performance.now();
     const ageMs = Math.max(0, now - referenceMs);
     const status = ageMs >= IMU_CONFIG.magStaleThresholdMs
       ? 'stale'
@@ -388,7 +389,7 @@ export function createImuConnectionModel() {
   }
 
   function scheduleUiRefresh() {
-    const now = Date.now();
+    const now = performance.now();
     const elapsed = now - lastUiRefreshAt;
 
     if (lastUiRefreshAt === 0 || elapsed >= UI_REFRESH_INTERVAL_MS) {
@@ -404,7 +405,7 @@ export function createImuConnectionModel() {
     if (uiRefreshTimer === null) {
       uiRefreshTimer = setTimeout(() => {
         uiRefreshTimer = null;
-        lastUiRefreshAt = Date.now();
+        lastUiRefreshAt = performance.now();
         emit();
       }, UI_REFRESH_INTERVAL_MS - elapsed);
     }
@@ -424,8 +425,8 @@ export function createImuConnectionModel() {
     const notificationsReceived = (currentMagData.notificationsReceived || 0) + 1;
     const bytesReceived = (currentMagData.bytesReceived || 0) + bytesLength;
 
-    const mag = parseMagnetometerMeasurement(rawMeasurement);
-    if (!mag) {
+    const mag = parseMagnetometerMeasurement(rawMeasurement, true);
+    if (!filter.setMagnetometerMeasurement(mag)) {
       setState({
         magData: {
           ...currentMagData,
@@ -437,7 +438,7 @@ export function createImuConnectionModel() {
       return;
     }
 
-    const receivedAtMs = Date.now();
+    const receivedAtMs = performance.now();
     magReceptionTimes.push(receivedAtMs);
 
     const windowSize = IMU_CONFIG.magReceptionWindowSize || 10;
@@ -456,14 +457,6 @@ export function createImuConnectionModel() {
         ? 1000 / averageDeltaMs
         : 0;
     }
-
-    filter.setMagnetometerMeasurement({
-      mx: mag.mx,
-      my: mag.my,
-      mz: mag.mz,
-      sensorTimestampMs: mag.sensorTimestampMs,
-      receivedAtMs
-    });
 
     setState({
       magData: {
