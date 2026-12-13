@@ -20,6 +20,7 @@ import { createRunnerGame } from './logic/RunnerGame.js';
 import { createHudRunner } from './ui/HudRunner.js';
 import { registerRunnerInput } from './input/RunnerInput.js';
 import { createAudioManager } from './audio/AudioManager.js';
+import { getRunnerCharacter, RUNNER_CHARACTERS } from './theme/wardrobe.js';
 
 export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuSample, onResult, onHome }) {
   let isModeActive = false;
@@ -84,6 +85,10 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     });
   }
 
+  function characterVoice() {
+    return RUNNER_CHARACTERS[getRunnerCharacter()].sprite === 1 ? 'Female' : 'Male';
+  }
+
   const runnerGame = createRunnerGame({
     track,
     player,
@@ -99,12 +104,18 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       clearSceneFade();
       if (!weatherPrepared) weather.pick(selectedWeather);
       weatherPrepared = false;
+      audio.stopSfx();
       audio.playRun().catch(() => { });
     },
     onCoinCollected: () => playSfx('coin'),
-    onImpact: () => {
-      playSfx('gameOver');
-      playSfx('fallImpact');
+    onImpact: ({ type }) => {
+      if (type === 'water') {
+        playSfx('waterSplash');
+        playSfx(`fallWater${characterVoice()}`);
+      } else {
+        playSfx(`collision${characterVoice()}`);
+        playSfx('fallImpact');
+      }
     },
     onEnvironmentChange(underwater) {
       if (underwater) weather.pick('underwater');
@@ -125,6 +136,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       preview(false, true);
       onResult(result);
       hud.setFpsVisible(false);
+      playSfx('gameOver');
       audio.playDefeat().catch(() => { });
     },
     onHome: () => {
@@ -140,7 +152,9 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     isPlaying: () => runnerGame.isPlaying(),
     onLeft: () => player.moveLeft(),
     onRight: () => player.moveRight(),
-    onJump: () => player.jump(),
+    onJump: () => {
+      if (player.jump()) playSfx(`jump${characterVoice()}`);
+    },
     onSlide: () => player.slide()
   });
 
@@ -300,7 +314,9 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     isActive: () => isModeActive,
     // Expose audio for external control if needed
     setMuted: audio.setMuted,
-    getMuted: audio.getMuted
+    getMuted: audio.getMuted,
+    setMusicVolume: audio.setMusicVolume,
+    setSfxVolume: audio.setSfxVolume
   };
 }
 

@@ -104,6 +104,20 @@ body:has(#home-screen:not([hidden])) #fullscreen-btn {
   position: absolute;
   z-index: 1;
   inset: auto auto 1rem var(--menu-inset);
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+#home-audio-btn {
+  width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  padding: .35rem;
+}
+
+#home-audio-btn .home-action-icon {
+  width: 2rem;
 }
 
 #home-credits-btn {

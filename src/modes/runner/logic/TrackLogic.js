@@ -201,11 +201,14 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
       }
     },
     hitPenguins(playerBox, previousBox, distance) {
+      let hit = false;
       for (const segment of segments) {
         const animals = segment.userData.penguins;
         if (!animals?.parent.visible || Math.abs(segment.position.z) > distance + segmentLength / 2) continue;
-        animals.userData.hitPenguins(playerBox, previousBox, segment.position.z, distance, sceneryTime, reducedMotion?.matches);
+        hit = animals.userData.hitPenguins(playerBox, previousBox, segment.position.z,
+          distance, sceneryTime, reducedMotion?.matches) || hit;
       }
+      return hit;
     },
     hitKangaroo(playerBox, previousBox, distance) {
       for (const segment of kangaroos) {

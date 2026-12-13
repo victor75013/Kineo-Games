@@ -44,6 +44,9 @@
         <span class="home-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8m-8 4h8m-8 4h5"/></svg></span>
         <span class="home-action-label">Crédits</span>
       </button>
+      <button id="home-audio-btn" class="home-action" type="button" aria-label="Réglages audio" aria-haspopup="dialog" aria-controls="home-audio-dialog" title="Réglages audio">
+        <span class="home-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Zm12-2a6 6 0 0 1 0 8m2-11a10 10 0 0 1 0 14"/></svg></span>
+      </button>
     </header>
     <div class="home-arena" aria-hidden="true">
       <img src="./assets/art/home-athletes-lowered.png" width="1122" height="1402" alt="">
@@ -282,6 +285,35 @@
       </form>
     </dialog>
   </main>
+  <dialog id="home-audio-dialog" class="audio-settings-dialog" aria-labelledby="home-audio-title">
+    <div class="device-guide audio-settings-card">
+      <svg class="audio-settings-icon" viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="52" fill="#e1f4e8"/>
+        <circle cx="60" cy="60" r="45" fill="none" stroke="#bfded5" stroke-dasharray="3 7"/>
+        <path d="M28 52v16h16l20 16V36L44 52H28Z" fill="#00766d"/>
+        <path d="M76 49a15 15 0 0 1 0 22m8-31a28 28 0 0 1 0 40" fill="none" stroke="#299a88" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+      <div class="device-copy audio-settings-copy">
+        <div class="audio-settings-heading">
+          <div>
+            <div class="audio-settings-step">PRÉFÉRENCES</div>
+            <h2 id="home-audio-title">Son du jeu</h2>
+          </div>
+          <button id="home-audio-close" class="audio-settings-close" type="button" aria-label="Fermer">×</button>
+        </div>
+        <p>Règle les musiques et les effets sonores.</p>
+        <label class="audio-setting" for="home-music-volume">
+          <span>Musique <output id="home-music-volume-value" for="home-music-volume"></output></span>
+          <input id="home-music-volume" type="range" min="0" max="1" step="0.01">
+        </label>
+        <label class="audio-setting" for="home-sfx-volume">
+          <span>Effets sonores <output id="home-sfx-volume-value" for="home-sfx-volume"></output></span>
+          <input id="home-sfx-volume" type="range" min="0" max="1" step="0.01">
+        </label>
+        <button id="home-audio-mute" class="audio-settings-mute" type="button" aria-pressed="false">Couper le son</button>
+      </div>
+    </div>
+  </dialog>
   <div id="scene-transition" hidden></div>
   <dialog id="pause-menu" aria-labelledby="pause-title">
     <button id="pause-home-btn" class="menu-back home-button" type="button">Accueil</button>

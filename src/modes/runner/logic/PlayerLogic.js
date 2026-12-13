@@ -96,12 +96,12 @@ export function createPlayerLogic(scene) {
     },
 
     jump() {
-      if (grounded) {
-        grounded = false;
-        jumping = true;
-        vy = RUNNER_CONFIG.jumpVelocity;
-        slideT = 0;
-      }
+      if (!grounded) return false;
+      grounded = false;
+      jumping = true;
+      vy = RUNNER_CONFIG.jumpVelocity;
+      slideT = 0;
+      return true;
     },
 
     slide() {

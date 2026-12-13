@@ -118,7 +118,7 @@ export function createRunnerGame({
     const side = Math.sign(x - obstacle.mesh.position.x) || (x > 0 ? -1 : 1);
     obstacle.mesh.position.z = Math.min(obstacle.mesh.position.z, -obstacle.hz - playerHalfDepth);
     crash = { obstacle, elapsed: 0, x, y, z, side, obstacleZ: obstacle.mesh.position.z, playerHalfDepth };
-    onImpact?.();
+    onImpact?.({ type: 'obstacle' });
     showCrash();
   }
 
@@ -127,6 +127,7 @@ export function createRunnerGame({
     const safeX = RUNNER_CONFIG.lanes[returnLane];
     const safeY = platforms.getGroundHeight(z, safeX);
     crash = { elapsed: 0, x, y, z, safeX, safeY, direction, returnLane };
+    onImpact?.({ type: 'platform' });
     showCrash();
   }
 
@@ -339,12 +340,14 @@ export function createRunnerGame({
 
       if (track.missedWaterJump(dz, previousBox, playerBox)) {
         crash = { water: true, elapsed: 0, y: player.object.position.y };
-        onImpact?.();
+        onImpact?.({ type: 'water' });
         showCrash();
         return;
       }
       if (!underwater) {
-        track.hitPenguins(playerBox, previousBox, dz);
+        if (track.hitPenguins(playerBox, previousBox, dz)) {
+          onImpact?.({ type: 'animal' });
+        }
         track.splashThroughPuddle(playerBox, previousBox, dz);
       }
       const activeObstacles = obstacles.getActive();
@@ -367,6 +370,7 @@ export function createRunnerGame({
       if (!underwater) {
         const kangarooImpact = track.hitKangaroo(playerBox, previousBox, dz);
         if (kangarooImpact) {
+          onImpact?.({ type: 'animal' });
           kangarooStumble = { ...kangarooImpact, elapsed: 0 };
           updateKangarooStumble(0);
         }

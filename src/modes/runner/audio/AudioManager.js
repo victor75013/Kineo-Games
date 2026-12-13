@@ -14,10 +14,21 @@ const SFX_URLS = {
   coin: new URL('../../../../assets/runner/audio/sfx/coin-gold.mp3', import.meta.url).href,
   transition: new URL('../../../../assets/runner/audio/sfx/race-transition.mp3', import.meta.url).href,
   gameOver: new URL('../../../../assets/runner/audio/sfx/game-over.mp3', import.meta.url).href,
-  fallImpact: new URL('../../../../assets/runner/audio/sfx/character-fall-impact.mp3', import.meta.url).href
+  fallImpact: new URL('../../../../assets/runner/audio/sfx/character-fall-impact.mp3', import.meta.url).href,
+  jumpFemale: new URL('../../../../assets/runner/audio/sfx/jump_female.wav', import.meta.url).href,
+  jumpMale: new URL('../../../../assets/runner/audio/sfx/jump-male.wav', import.meta.url).href,
+  collisionFemale: new URL('../../../../assets/runner/audio/sfx/collision-female.wav', import.meta.url).href,
+  collisionMale: new URL('../../../../assets/runner/audio/sfx/collision-male.wav', import.meta.url).href,
+  fallWaterFemale: new URL('../../../../assets/runner/audio/sfx/fall-water-female.wav', import.meta.url).href,
+  fallWaterMale: new URL('../../../../assets/runner/audio/sfx/fall-water-male.wav', import.meta.url).href,
+  waterSplash: new URL('../../../../assets/runner/audio/sfx/water-splash.wav', import.meta.url).href
 };
 
-const DEFAULT_VOLUME = 0.4;
+const TRACK_VOLUMES = {
+  menu: 0.25,
+  run: 0.4,
+  defeat: 0.4
+};
 const FADE_DURATION = 1000; // ms
 
 function createAudioElement(url) {
@@ -41,14 +52,25 @@ export function createAudioManager() {
     coin: 0.8,
     transition: 0.8,
     gameOver: 0.65,
-    fallImpact: 0.60
+    fallImpact: 0.60,
+    jumpFemale: 0.8,
+    jumpMale: 0.8,
+    collisionFemale: 0.85,
+    collisionMale: 0.85,
+    fallWaterFemale: 0.85,
+    fallWaterMale: 0.85,
+    waterSplash: 0.8
   };
+  let musicVolume = 1;
+  let sfxVolume = 1;
   Object.entries(soundEffects).forEach(([name, audio]) => {
     audio.loop = false;
     audio.volume = soundEffectVolumes[name];
     audio.load();
   });
   const activeSoundEffects = new Set();
+  const soundEffectCleanups = new Map();
+  const activeSoundEffectVolumes = new Map();
 
   // Annulation propre des fades concurrents par élément audio
   const activeFades = new Map();
@@ -136,9 +158,9 @@ export function createAudioManager() {
   }
 
   async function fadeToTrack(trackName, myToken) {
-    await Promise.all(Object.entries(tracks).map(([name, audio]) =>
-      fadeVolumeIfNeeded(audio, name === trackName && !isMuted ? DEFAULT_VOLUME : 0)
-    ));
+    await Promise.all(Object.entries(tracks)
+      .filter(([name]) => name !== trackName)
+      .map(([, audio]) => fadeVolumeIfNeeded(audio, 0)));
     if (myToken !== transitionId) return;
 
     Object.entries(tracks).forEach(([name, audio]) => {
@@ -169,6 +191,9 @@ export function createAudioManager() {
       nextAudio.volume = 0;
     }
 
+    await fadeToTrack(trackName, myToken);
+    if (myToken !== transitionId) return;
+
     try {
       if (nextAudio.paused) await nextAudio.play();
     } catch (error) {
@@ -185,7 +210,10 @@ export function createAudioManager() {
     }
 
     currentTrack = trackName;
-    await fadeToTrack(trackName, myToken);
+    if (myToken === transitionId) {
+      await fadeVolumeIfNeeded(nextAudio,
+        isMuted ? 0 : TRACK_VOLUMES[trackName] * musicVolume);
+    }
   }
 
   function playMenu() {
@@ -206,15 +234,19 @@ export function createAudioManager() {
 
     const audio = template.cloneNode();
     audio.loop = false;
-    audio.volume = template.volume;
+    audio.volume = template.volume * sfxVolume;
     audio.muted = isMuted;
     audio.currentTime = 0;
     activeSoundEffects.add(audio);
+    activeSoundEffectVolumes.set(audio, template.volume);
 
     const cleanup = () => {
       activeSoundEffects.delete(audio);
+      activeSoundEffectVolumes.delete(audio);
+      soundEffectCleanups.delete(audio);
       audio.removeEventListener('ended', cleanup);
     };
+    soundEffectCleanups.set(audio, cleanup);
     audio.addEventListener('ended', cleanup, { once: true });
 
     try {
@@ -228,6 +260,32 @@ export function createAudioManager() {
     }
   }
 
+  function stopSfx() {
+    activeSoundEffects.forEach((audio) => {
+      audio.pause();
+      audio.currentTime = 0;
+      soundEffectCleanups.get(audio)?.();
+    });
+  }
+
+  function setMusicVolume(value) {
+    musicVolume = Math.max(0, Math.min(1, Number.isFinite(value) ? value : musicVolume));
+    Object.entries(tracks).forEach(([name, audio]) => {
+      cancelFade(audio);
+      audio.volume = targetState === 'playing' && name === targetTrack &&
+        !audio.paused && !isMuted
+        ? TRACK_VOLUMES[name] * musicVolume
+        : 0;
+    });
+  }
+
+  function setSfxVolume(value) {
+    sfxVolume = Math.max(0, Math.min(1, Number.isFinite(value) ? value : sfxVolume));
+    activeSoundEffectVolumes.forEach((volume, audio) => {
+      audio.volume = volume * sfxVolume;
+    });
+  }
+
   async function pause() {
     if (!targetTrack || targetState !== 'playing') return;
 
@@ -235,6 +293,7 @@ export function createAudioManager() {
     targetState = 'paused';
     pendingPlay = null;
     detachUnlockListeners();
+    stopSfx();
     await Promise.all(Object.values(tracks).map(audio =>
       fadeVolumeIfNeeded(audio, 0)
     ));
@@ -257,8 +316,10 @@ export function createAudioManager() {
     const myToken = ++transitionId;
     targetTrack = null;
     targetState = 'stopped';
+    currentTrack = null;
     pendingPlay = null;
     detachUnlockListeners();
+    stopSfx();
     await Promise.all(Object.values(tracks).map(audio =>
       fadeVolumeIfNeeded(audio, 0)
     ));
@@ -268,7 +329,6 @@ export function createAudioManager() {
       audio.currentTime = 0;
       audio.volume = 0;
     });
-    currentTrack = null;
   }
 
   function setMuted(muted) {
@@ -278,7 +338,7 @@ export function createAudioManager() {
     });
     Object.entries(tracks).forEach(([name, audio]) => {
       const targetVolume = targetState === 'playing' && name === targetTrack && !audio.paused && !isMuted
-        ? DEFAULT_VOLUME
+        ? TRACK_VOLUMES[name] * musicVolume
         : 0;
       fadeVolumeIfNeeded(audio, targetVolume);
     });
@@ -316,6 +376,7 @@ export function createAudioManager() {
   function destroy() {
     ++transitionId;
     detachUnlockListeners();
+    stopSfx();
     pendingPlay = null;
     currentTrack = null;
     targetTrack = null;
@@ -330,11 +391,6 @@ export function createAudioManager() {
       audio.pause();
       audio.src = '';
     });
-    activeSoundEffects.forEach((audio) => {
-      audio.pause();
-      audio.src = '';
-    });
-    activeSoundEffects.clear();
   }
 
   return {
@@ -342,6 +398,9 @@ export function createAudioManager() {
     playRun,
     playDefeat,
     playSfx,
+    stopSfx,
+    setMusicVolume,
+    setSfxVolume,
     pause,
     resume,
     stop,

@@ -10,6 +10,7 @@ import { createRenderer } from './core/renderer.js';
 import { startEngineLoop } from './core/loop.js';
 import { createPauseScreen } from './ui/screens/PauseScreen.js';
 import { createHomeScreen } from './ui/screens/HomeScreen.js';
+import { setupAudioSettings } from './ui/screens/AudioSettings.js';
 import { setupMenuNavigation } from './ui/screens/MenuNavigation.js';
 import { setupFullscreenButton } from './ui/screens/FullscreenButton.js';
 import { createRunnerMode } from './modes/runner/bootstrap.js';
@@ -98,6 +99,7 @@ const runner = createRunnerMode({
   onResult: result => runnerWardrobe.show(result),
   onHome: returnHome
 });
+setupAudioSettings(runner);
 
 const runnerWardrobe = createRunnerWardrobe({
   onChange: runner.refreshOutfit,

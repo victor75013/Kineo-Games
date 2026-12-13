@@ -12,7 +12,7 @@ export const AUDIO_MANIFEST = {
   'music:home': {
     url: './assets/runner/audio/menu-music.ogg',
     type: 'music',
-    defaultVolume: 0.4
+    defaultVolume: 0.25
   },
   'music:runner': {
     url: './assets/audio/music/runner-theme.mp3',

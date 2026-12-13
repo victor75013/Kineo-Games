@@ -354,6 +354,7 @@ export function createWinterAnimals(side, offset, halfTrack) {
   });
   const crossingEdge = halfTrack + 1.25;
   group.userData.hitPenguins = (playerBox, previousBox, segmentZ, distance, time, reducedMotion) => {
+    let hit = false;
     for (const walker of penguins) {
       if (walker.impact) continue;
       const { penguin, size } = walker;
@@ -377,7 +378,9 @@ export function createWinterAnimals(side, offset, halfTrack) {
         z: penguin.position.z + closestZ - z, yaw: penguin.rotation.y, direction,
         travel: Math.max(1.65, crossingEdge - x * direction), reducedMotion };
       moveEjectedPenguin(walker, time);
+      hit = true;
     }
+    return hit;
   };
   group.userData.resetPenguins = () => {
     for (const walker of penguins) walker.impact = null;
