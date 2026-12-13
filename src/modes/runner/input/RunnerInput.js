@@ -1,16 +1,16 @@
 /* --------------------------------------------------
    Fichier : src/modes/runner/input/RunnerInput.js
-   Rôle    : Écoute des touches du clavier pour le mode Endless Runner
+   Rôle    : Commandes clavier et gestes IMU pour le mode Endless Runner
    Qui le modifie : Développeur Gameplay / Logique Runner
 -------------------------------------------------- */
 
-const GY_GESTURE_TRIGGER_DPS = 200;
-const VERTICAL_GESTURE_COOLDOWN_MS = 450;
+import { RUNNER_CONFIG } from '../config/config.js';
 
 export function registerRunnerInput({
   getImuSample = () => null,
   isActive = () => true,
   isPlaying,
+  isGrounded,
   canQuickStart = () => false,
   onStart,
   onLeft,
@@ -50,44 +50,82 @@ export function registerRunnerInput({
     }
   });
 
+  const gestures = RUNNER_CONFIG.imuGestures;
   let lastSample = null;
-  let lastTareState = null;
-  let previousGy = null;
-  let lastVerticalActionAt = -Infinity;
-  return function updateImuInput() {
+  let phase = 'neutral';
+  let neutralSince = null;
+  let startedAt = null;
+  let peakAx = -Infinity;
+
+  function resetImuInput() {
+    lastSample = null;
+    phase = 'neutral';
+    neutralSince = null;
+    startedAt = null;
+    peakAx = -Infinity;
+  }
+
+  function updateImuInput() {
+    if (!isActive() || !isPlaying()) return resetImuInput();
     const sample = getImuSample();
-    if (!isActive() || !isPlaying() || !sample) {
-      lastSample = null;
-      lastTareState = null;
-      previousGy = null;
-      lastVerticalActionAt = -Infinity;
-      return;
+    if (!sample) return resetImuInput();
+    const { ax, gy, receivedAt: now } = sample;
+    if (!Number.isFinite(ax) || !Number.isFinite(gy) || !Number.isFinite(now)
+      || performance.now() - now > gestures.maxSampleGapMs) {
+      return resetImuInput();
     }
     if (sample === lastSample) return;
-    lastSample = sample;
-    const { receivedAt } = sample;
-    if (lastTareState === null || lastTareState !== sample.isTareActive) {
-      lastTareState = sample.isTareActive;
-      previousGy = Number.isFinite(sample.gy) ? sample.gy : null;
+
+    // Un trou de réception ou une rupture du compteur matériel annule le geste.
+    if (lastSample) {
+      const gap = now - lastSample.receivedAt;
+      const sensorGap = sample.sensorTimestampMs != null && lastSample.sensorTimestampMs != null
+        ? (sample.sensorTimestampMs - lastSample.sensorTimestampMs) | 0 : null;
+      if (sample.isTareActive !== lastSample.isTareActive || gap < 0 || gap > gestures.maxSampleGapMs
+        || (sensorGap !== null && (sensorGap <= 0 || sensorGap > gestures.maxSampleGapMs))) {
+        resetImuInput();
+      }
     }
+    const previousGy = lastSample?.gy;
+    lastSample = sample;
 
-    const gy = Number.isFinite(sample.gy) ? sample.gy : null;
-    const jumpTriggered = gy !== null && gy >= GY_GESTURE_TRIGGER_DPS &&
-      (previousGy === null || previousGy < GY_GESTURE_TRIGGER_DPS);
-    const slideTriggered = gy !== null && gy <= -GY_GESTURE_TRIGGER_DPS &&
-      (previousGy === null || previousGy > -GY_GESTURE_TRIGGER_DPS);
-    previousGy = gy;
-
-    if ((jumpTriggered || slideTriggered) &&
-        receivedAt - lastVerticalActionAt >= VERTICAL_GESTURE_COOLDOWN_MS) {
-      lastVerticalActionAt = receivedAt;
-      if (jumpTriggered) {
-        onJump();
+    // Même verrou au démarrage et après chaque décision, y compris un geste rejeté.
+    if (phase === 'neutral') {
+      if (ax <= gestures.neutralAxG && Math.abs(gy) <= gestures.neutralMaxGyDps) {
+        neutralSince ??= now;
+        if (now - neutralSince >= gestures.neutralHoldMs) phase = 'armed';
       } else {
-        onSlide();
+        neutralSince = null;
       }
       return;
     }
-  };
-}
 
+    if (phase === 'armed') {
+      if (!(previousGy < gestures.triggerGyDps && gy >= gestures.triggerGyDps)) return;
+      phase = 'tracking';
+      startedAt = now;
+    }
+
+    // Ne jamais mettre une action IMU en attente pour l'atterrissage.
+    if (!isGrounded() || now - startedAt > gestures.maxGestureMs) return resetImuInput();
+    peakAx = Math.max(peakAx, ax);
+    if (peakAx >= gestures.kneeAxG) {
+      resetImuInput();
+      onJump();
+      return;
+    }
+
+    // Le seuil du squat est aussi traversé par la montée de genou.
+    if (peakAx >= gestures.squatAxG && gy <= gestures.returnGyDps
+      && peakAx - ax >= gestures.peakDropG) {
+      resetImuInput();
+      onSlide();
+      return;
+    }
+    if (ax <= gestures.neutralAxG && Math.abs(gy) <= gestures.neutralMaxGyDps) {
+      resetImuInput();
+    }
+  }
+
+  return { updateImuInput, resetImuInput };
+}

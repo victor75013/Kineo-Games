@@ -15,6 +15,20 @@ export const RUNNER_CONFIG = {
   slideScaleSpeed: 25,
   laneLerpSpeed: 14,
 
+  // Gestes de cuisse : Ax filtré en g, Gy filtré en °/s, durées en ms.
+  imuGestures: {
+    neutralAxG: -0.85,
+    triggerGyDps: 50,
+    squatAxG: -0.75,
+    kneeAxG: -0.10,
+    neutralMaxGyDps: 30,
+    neutralHoldMs: 80,
+    peakDropG: 0.01,
+    returnGyDps: -5,
+    maxGestureMs: 5000,
+    maxSampleGapMs: 150
+  },
+
   // Piste
   segmentLength: 10,
   segmentCount: 14,

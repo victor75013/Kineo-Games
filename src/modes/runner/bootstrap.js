@@ -85,6 +85,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     pauseScreen,
     gameOverScreen,
     onStart: () => {
+      resetImuInput();
       hud.setFpsVisible(true);
       clearSceneFade();
       if (!weatherPrepared) weather.pick(selectedWeather);
@@ -101,6 +102,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       else weather.restoreSurface();
     },
     onPause: () => {
+      resetImuInput();
       hud.setFpsVisible(false);
       audio.pause().catch(() => { });
     },
@@ -118,7 +120,8 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     }
   });
 
-  const updateImuInput = registerRunnerInput({
+  const { updateImuInput, resetImuInput } = registerRunnerInput({
+    isGrounded: () => player.getCollisionBox().grounded,
     getImuSample,
     isActive: () => isModeActive,
     isPlaying: () => runnerGame.isPlaying(),
@@ -155,7 +158,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     hud.setFpsVisible(false);
     clearSceneFade();
     isModeActive = false;
-    updateImuInput();
+    resetImuInput();
     isAppearancePreview = false;
     turnElapsed = null;
     entryOffset = 0;
