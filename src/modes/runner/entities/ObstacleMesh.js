@@ -31,19 +31,19 @@ const crateGeometry = new THREE.BoxGeometry(crateWidth - 0.025, crateHeight - 0.
 const crateDetailGeometry = new THREE.PlaneGeometry(1, 1);
 
 export function createObstacleMaterials(underwater = false) {
-  const wood = underwater ? null : getRunnerTexture('wood');
+  const finish = getRunnerTexture(underwater ? 'brushedMetal' : 'wood');
   const palette = underwater ? RUNNER_THEME.tunnel.obstacles : RUNNER_THEME.obstacles;
   const material = (color, options = {}) => new THREE.MeshLambertMaterial({ color, ...options });
   return {
     low: palette.low.map(({ bark, cut, rope, bindingSpacing }) => {
       const end = material(cut);
-      return { log: [material(bark, { map: wood, flatShading: true }), end, end], rope: material(rope), bindingSpacing };
+      return { log: [material(bark, { map: finish }), end, end], rope: material(rope), bindingSpacing };
     }),
     high: palette.high.map(style => ({
-      beam: material(style.wood, { map: wood }), stripe: material(style.stripe), marks: style.marks
+      beam: material(style.wood, { map: finish }), stripe: material(style.stripe), marks: style.marks
     })),
     block: palette.block.map(style => ({
-      wood: material(style.wood, { map: wood }), trim: material(style.trim), ink: material(style.ink), mark: style.mark
+      wood: material(style.wood, { map: finish }), trim: material(style.trim), ink: material(style.ink), mark: style.mark
     })),
     bolt: material(palette.barrierBolt),
     post: material(palette.post),

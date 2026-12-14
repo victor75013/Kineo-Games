@@ -45,11 +45,12 @@ export function getRunnerTexture(surface) {
     return seed / 4294967296;
   }
 
+  const brushed = surface === 'wood' || surface === 'brushedMetal';
   for (let index = 0; index < 800; index++) {
     const x = random() * size;
     const y = random() * size;
-    const width = surface === 'wood' ? 7 + random() * 38 : 1 + random() * 6;
-    const height = surface === 'wood' ? 0.5 + random() * 1.5 : 1 + random() * 4;
+    const width = brushed ? 7 + random() * 38 : 1 + random() * 6;
+    const height = brushed ? 0.5 + random() * 1.5 : 1 + random() * 4;
     context.fillStyle = index % 3 ? 'rgba(75, 75, 75, .11)' : 'rgba(255, 255, 255, .26)';
     context.fillRect(x, y, width, height);
   }
