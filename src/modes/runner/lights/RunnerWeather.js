@@ -1,4 +1,6 @@
 import * as THREE from '../../../core/three.js';
+import { blend, MOUTH } from '../logic/Passage.js';
+import { RUNNER_LIGHTS_CONFIG } from './lights.js';
 import { createValleySky } from './ValleySky.js';
 import { RUNNER_THEME } from '../theme/theme.js';
 
@@ -140,9 +142,10 @@ export function createRunnerWeather(scene, lights, track) {
   const rain = createRain(scene);
   const snow = createSnowfall(scene);
   let active;
-  let surfaceWeather;
+  let surfaceWeather, previousLight;
 
   function applyWeather(option, raining) {
+    previousLight = track.passage() && active ? active.lighting ?? RUNNER_LIGHTS_CONFIG : null;
     active = option;
     lights.setLighting(active.lighting);
     const { color, near, far } = active.fog;
@@ -169,6 +172,7 @@ export function createRunnerWeather(scene, lights, track) {
     },
     hide() {
       active = undefined;
+      previousLight = null;
       valley.setWeather(null);
       track.setNight(false);
       rain.setVisible(false);
@@ -178,6 +182,11 @@ export function createRunnerWeather(scene, lights, track) {
       track.setSunny(false);
     },
     update(dt, camera) {
+      if (previousLight) {
+        const amount = blend(0,MOUTH,track.passage()?.s ?? MOUTH);
+        lights.setLighting(active.lighting,previousLight,amount);
+        if (amount === 1) previousLight = null;
+      }
       const cameraPosition = camera.position;
       valley.update(camera, track.heading());
       rain.update(dt, cameraPosition);

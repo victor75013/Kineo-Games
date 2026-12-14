@@ -1,5 +1,5 @@
 import * as THREE from '../../../core/three.js';
-import { blend, galleryRadius, rampY, LEVEL, MOUTH } from '../logic/Passage.js';
+import { galleryRadius, rampY, LEVEL, MOUTH } from '../logic/Passage.js';
 
 // Section of a glazed gallery. The ribs, inlays and slabs share the same
 // profile as the camera. All static bands are baked into one vertex buffer.
@@ -82,8 +82,11 @@ function gallery(entering) {
         float shade = .86+.12*cos(localPos.z*2.094+1.);
         diffuseColor.rgb *= shade;
         diffuseColor.rgb += vec3(.065,.19,.16)*glimmer;
+        // Soft reflected light from the opening, including on the deck.
         float mist = smoothstep(4.,17.,-localPos.z-travel);
-        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.39,.84,.82),mist*.62);
+        float spill = smoothstep(9.,20.,-localPos.z);
+        vec3 daylight = ${entering ? 'vec3(.38,.80,.80)' : 'vec3(.99,.81,.55)'};
+        diffuseColor.rgb = mix(diffuseColor.rgb,daylight,.38*mist+.24*spill);
       `);
   };
   group.add(new THREE.Mesh(geometry,surface));
@@ -98,7 +101,10 @@ function gallery(entering) {
         #include <color_fragment>
         float centre = 1.-smoothstep(.02,.31,length(aperture-vec2(.5,.46)));
         diffuseColor.rgb = mix(vec3(.12,.43,.48),diffuseColor.rgb,centre);
-        diffuseColor.rgb += vec3(.32,.33,.31)*centre*centre;
+        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.98,.99,.94),.36*centre*centre);
+        // Clear the centre before the edges, without exposing the hidden scene.
+        float reveal = 1.-opacity;
+        diffuseColor.a = 1.-smoothstep(0.,1.,reveal + (centre-.5)*reveal*opacity*1.6);
       `);
   };
   veil.position.set(0,2,-MOUTH-.01);
@@ -119,7 +125,7 @@ export function createPassage(scene) {
       travel.value=s;
       group.visible=true;
       group.position.set(x,0,s);
-      veil.material.opacity=1-blend(LEVEL, MOUTH-.6,s);
+      veil.material.opacity=1-THREE.MathUtils.clamp((s-LEVEL)/(MOUTH+1-LEVEL),0,1);
       veil.visible=veil.material.opacity>0;
     },
     hide() { for(const {group} of ramps) group.visible=false; }

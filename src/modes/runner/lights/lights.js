@@ -53,15 +53,20 @@ export function setupRunnerLights(scene) {
     else scene.remove(appearanceFill);
   }
 
+  const source = new THREE.Color();
   return {
     setAppearanceFill,
-    setLighting({ hemisphere, directional } = RUNNER_LIGHTS_CONFIG) {
-      hemi.color.setHex(hemisphere.sky);
-      hemi.groundColor.setHex(hemisphere.ground);
-      hemi.intensity = hemisphere.intensity;
-      sun.color.setHex(directional.color);
-      sun.intensity = directional.intensity;
-      sun.position.set(...(directional.position ?? RUNNER_LIGHTS_CONFIG.directional.position));
+    setLighting(to = RUNNER_LIGHTS_CONFIG, from = to, t = 1) {
+      const { hemisphere, directional } = to;
+      const mix = THREE.MathUtils.lerp;
+      hemi.color.setHex(hemisphere.sky).lerp(source.setHex(from.hemisphere.sky),1-t);
+      hemi.groundColor.setHex(hemisphere.ground).lerp(source.setHex(from.hemisphere.ground),1-t);
+      hemi.intensity = mix(from.hemisphere.intensity,hemisphere.intensity,t);
+      sun.color.setHex(directional.color).lerp(source.setHex(from.directional.color),1-t);
+      sun.intensity = mix(from.directional.intensity,directional.intensity,t);
+      const start = from.directional.position ?? RUNNER_LIGHTS_CONFIG.directional.position;
+      const end = directional.position ?? RUNNER_LIGHTS_CONFIG.directional.position;
+      sun.position.set(mix(start[0],end[0],t),mix(start[1],end[1],t),mix(start[2],end[2],t));
       sun.castShadow = directional.shadows ?? true;
     },
     enable() {

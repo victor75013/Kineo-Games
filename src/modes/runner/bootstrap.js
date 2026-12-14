@@ -52,6 +52,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
 
   function clearSceneFade() {
     portalOverlay=false;
+    outgoingScene.style.maskImage = "";
     outgoingScene.style.transform=outgoingScene.style.opacity="";
     sceneFade?.cancel();
     sceneFade = undefined;
@@ -89,16 +90,11 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     center.y += .97;
     center.project(camera);
     const x = (1+center.x)*.5, y = (1-center.y)*.5;
-    const r = outgoingScene.height*.22;
-    const mask = outgoingContext.createRadialGradient(x*outgoingScene.width,y*outgoingScene.height,r*.81,
-      x*outgoingScene.width,y*outgoingScene.height,r*1.14);
-    mask.addColorStop(0,'black');
-    mask.addColorStop(1,'transparent');
-    outgoingContext.globalCompositeOperation='destination-out';
-    outgoingContext.fillStyle=mask;
-    outgoingContext.fillRect(x*outgoingScene.width-r*1.15,y*outgoingScene.height-r*1.15,r*2.3,r*2.3);
-    outgoingContext.globalCompositeOperation='source-over';
+    const r = outgoingScene.clientHeight*.22;
+    // Mask the original capture each frame so the fade is independent of FPS.
+    outgoingScene.style.maskImage = `radial-gradient(circle at ${x*100}% ${y*100}%, transparent ${r*.77}px, black ${r*1.34}px)`;
     outgoingScene.style.transformOrigin=(x*100)+'% '+(y*100)+'%';
+    outgoingScene.style.maskImage = "";
     outgoingScene.style.transform='scale('+scale+')';
     outgoingScene.style.opacity=String(opacity);
   }

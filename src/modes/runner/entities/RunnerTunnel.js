@@ -1,6 +1,8 @@
 import * as THREE from '../../../core/three.js';
 import { limestone } from './ArchGeometry.js';
-import { reef, createReefMaterial, sunkenArch, bubbles } from './Reef.js';
+import { reef, createReefMaterial, sandBed, bubbles } from './Reef.js';
+import { addLandmarks } from './TunnelLandmarks.js';
+import { createTunnelWildlife } from './TunnelWildlife.js';
 import { flagstones } from './Flagstones.js';
 import { RUNNER_CONFIG } from '../config/config.js';
 import { RUNNER_TEXTS } from '../texts/texts.js';
@@ -166,164 +168,6 @@ function rippledMaterial(color, time, surface) {
   return material;
 }
 
-// Paint dorsal stripes and bake eyes and fins into the shared school mesh.
-function reefFish() {
-  const pos=[],rgb=[];
-  function part(shape,x,y,z,w,h,d,shade) {
-    const p=shape.attributes.position;
-    for(let i=0;i<p.count;i++) {
-      const u=p.getX(i),v=p.getY(i);
-      pos.push(x+w*u,y+h*v,z+d*p.getZ(i));
-      const c=shade || (Math.abs(u+.26)<.12 || Math.abs(u-.27)<.115 ? 0x565572 :
-        v<-.3 ? 0xfff8d2 : v>.62 ? 0xd89562 : 0xffffff);
-      rgb.push((c>>16)/255,((c>>8)&255)/255,(c&255)/255);
-    }
-  }
-  const sphere=new THREE.IcosahedronGeometry(1,1);
-  part(new THREE.IcosahedronGeometry(1,2),0,0,0,1,1,1);
-  part(new THREE.OctahedronGeometry(1),-.14,.78,0,.49,.59,.19,0xe68c47);
-  for(const side of [-1,1]) {
-    part(sphere,.59,.17,side*.77,.112,.29,.26,0x132937);
-    part(sphere,.62,.27,side*.98,.032,.082,.08,0xfffaff);
-  }
-  const geo=new THREE.BufferGeometry();
-  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
-  geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
-  geo.computeVertexNormals();
-  return geo;
-}
-
-function createRiverDetails(radius) {
-  const fish=reefFish();
-  const fin = new THREE.ConeGeometry(1, 1, 3);
-  fin.rotateZ(-Math.PI / 2);
-  const natural = new THREE.MeshLambertMaterial({vertexColors:true});
-  const tailMaterial = new THREE.MeshLambertMaterial();
-  const transform = new THREE.Object3D();
-  const color = new THREE.Color();
-  let seed = 193;
-  function random() {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  }
-  function instance(mesh, index, x, y, z, sx, sy, sz, tint, yaw = 0, lean = 0) {
-    transform.position.set(x, y, z);
-    transform.rotation.set(lean, yaw, -lean * 0.55);
-    transform.scale.set(sx, sy, sz);
-    transform.updateMatrix();
-    mesh.setMatrixAt(index, transform.matrix);
-    mesh.setColorAt(index, color.setHex(tint));
-  }
-
-  return function addRiverDetails(group, section) {
-    return [-1, 1].map(side => {
-      const school = new THREE.Group();
-      const bodies = new THREE.InstancedMesh(fish, natural, 9);
-      const tails = new THREE.InstancedMesh(fin, tailMaterial, 9);
-      const swimmers = [];
-      for (let index = 0; index < 9; index++) {
-        const x = (random() - 0.5) * 5;
-        const y = (random() - 0.5) * 1.55;
-        const z = (random() - 0.5) * 3;
-        const size = 0.36 + random() * 0.32;
-        const tint = palette.fish[(index < 7 ? section : section + 1) % 3];
-        instance(bodies, index, x, y, z, size, size * 0.43, size * 0.26, tint);
-        tails.setColorAt(index, color.setHex(tint));
-        swimmers.push({ x, y, z, size });
-      }
-      school.add(bodies, tails);
-      group.add(school);
-      return {
-        school, side, phase: section * 1.67 + side, y: 1.05 + (section * 3 % 5) * 0.75,
-        swim(time) {
-          swimmers.forEach(({ x, y, z, size }, index) => {
-            const stroke = Math.sin(time * 11 + index * 1.7);
-            transform.position.set(x - size, y, z + stroke * size * 0.18);
-            transform.rotation.set(Math.PI, stroke * 0.58, 0);
-            transform.scale.set(size * 0.66, size * 0.38, size * 0.23);
-            transform.updateMatrix();
-            tails.setMatrixAt(index, transform.matrix);
-          });
-          tails.instanceMatrix.needsUpdate = true;
-        }
-      };
-    });
-  };
-}
-
-function createShark() {
-  const shark = new THREE.Group();
-  const back = new THREE.MeshLambertMaterial({ color: palette.shark.back, side: THREE.DoubleSide });
-  const belly = new THREE.MeshLambertMaterial({ color: palette.shark.belly });
-  const eye = new THREE.MeshBasicMaterial({ color: palette.shark.eye });
-  const body = new THREE.IcosahedronGeometry(1, 2);
-  const tail = new THREE.Group();
-  tail.position.z = 1.7;
-  shark.add(tail);
-
-  function oval(group, material, x, y, z, sx, sy, sz) {
-    const mesh = new THREE.Mesh(body, material);
-    mesh.position.set(x, y, z);
-    mesh.scale.set(sx, sy, sz);
-    group.add(mesh);
-  }
-  function fin(group, points) {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3));
-    geometry.computeVertexNormals();
-    group.add(new THREE.Mesh(geometry, back));
-  }
-  oval(shark, back, 0, 0, 0, 0.58, 0.49, 2.04);
-  oval(shark, belly, 0, -0.22, -0.15, 0.48, 0.31, 1.7);
-  fin(shark, [[0, 0.25, -0.7], [0, 1.21, 0.19], [0, 0.28, 0.86]]);
-  oval(tail, back, 0, 0, 0.33, 0.18, 0.19, 0.68);
-  fin(tail, [[0, 0, 0.43], [0, 0.9, 1.24], [0, 0, 0.94]]);
-  fin(tail, [[0, 0, 0.43], [0, -0.68, 1.16], [0, 0, 0.94]]);
-  for (const side of [-1, 1]) {
-    oval(shark, eye, side * 0.34, 0.07, -1.57, 0.068, 0.053, 0.071);
-    fin(shark, [[side * 0.28, -0.13, -0.75], [side * 1.33, -0.37, 0.61], [side * 0.29, -0.15, 0.51]]);
-  }
-  return { shark, tail };
-}
-
-function createMermaid(colors) {
-  const swimmer = new THREE.Group();
-  const geometry = new THREE.IcosahedronGeometry(1, 2);
-  const surfaces = Object.fromEntries(Object.entries(colors).map(([part, color]) =>
-    [part, new THREE.MeshLambertMaterial({ color })]));
-
-  function oval(parent, part, x, y, z, width, height, depth) {
-    const mesh = new THREE.Mesh(geometry, surfaces[part]);
-    mesh.position.set(x, y, z);
-    mesh.scale.set(width, height, depth);
-    parent.add(mesh);
-    return mesh;
-  }
-
-  oval(swimmer, 'skin', 0, 0.21, -0.84, 0.24, 0.28, 0.28);
-  oval(swimmer, 'hair', 0, 0.36, -0.69, 0.26, 0.22, 0.29);
-  const hair = oval(swimmer, 'hair', 0, 0.37, -0.29, 0.24, 0.13, 0.49);
-  oval(swimmer, 'clothes', 0, 0.06, -0.28, 0.32, 0.19, 0.46);
-  const arms = [-1, 1].map(side => {
-    const arm = new THREE.Group();
-    arm.position.set(side * 0.24, 0.07, -0.59);
-    oval(arm, 'skin', side * 0.15, 0, -0.24, 0.092, 0.085, 0.34).rotation.y = -side * 0.49;
-    swimmer.add(arm);
-    return arm;
-  });
-  const tail = new THREE.Group();
-  const fluke = new THREE.Group();
-  fluke.position.z = 0.84;
-  oval(tail, 'tail', 0, 0, 0.35, 0.31, 0.2, 0.68);
-  oval(fluke, 'tail', 0, 0, 0.2, 0.17, 0.125, 0.39);
-  for (const side of [-1, 1]) {
-    oval(fluke, 'fin', side * 0.25, 0, 0.56, 0.22, 0.055, 0.46).rotation.y = side * 0.72;
-  }
-  tail.add(fluke);
-  swimmer.add(tail);
-  return { swimmer, tail, fluke, hair, arms };
-}
-
 function addStarfish(window, radius, section, materials) {
   const positions = [[0.38, -1.6], [0.85, 2.45], [2.28, 1.15], [2.69, -2.35]];
   positions.forEach(([baseAngle, z], index) => {
@@ -372,7 +216,8 @@ export function createRunnerTunnel(scene) {
   let seed=127;
   const random=()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
   const texture=limestone(random,.55);
-  const ruins=sunkenArch(random,texture);
+  const landmarks = rippledMaterial(0xffffff, time, false);
+  landmarks.side = THREE.DoubleSide;
   const air=bubbles(time,radius,length);
   const floor = rippledMaterial(palette.deck, time, false);
   floor.map=texture;
@@ -401,12 +246,12 @@ export function createRunnerTunnel(scene) {
         gl_FragColor=vec4(.55,1.,.84,edge*smoothstep(.0,.75,v.y)*smoothstep(0.,.29,1.-v.y)*(.055+.23*beams));
       }`
   });
-  const bed = new THREE.MeshLambertMaterial({ color: palette.riverbed });
+  const bed = sandBed(length);
   const glass = vault(radius, radius, length, 0.12);
   const starfishMaterials = palette.starfish.map(color =>
     new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
-  const addRiverDetails = createRiverDetails(radius);
-  const chunks = Array.from({ length: 7 }, (_, index) => {
+  const addWildlife = createTunnelWildlife(radius);
+  const chunks = Array.from({ length: 9 }, (_, index) => {
     const chunk = new THREE.Group();
     const window = glass.clone();
     window.position.y = 0.48;
@@ -415,14 +260,8 @@ export function createRunnerTunnel(scene) {
     beam(chunk, joint, 0, -.171, 0, radius*2, .28, length);
     chunk.add(new THREE.Mesh(flagstones(index,[-radius,-1.25,1.25,radius],length,0,stoneColors),floor));
     chunk.add(reef(index,radius,length,reefMaterial),air.clone());
-    if(index!==0) {
-      const wall=ruins.clone();
-      const side=index%2 ? 1 : -1;
-      wall.position.set(13.9*side,-3,random()*6-3);
-      wall.rotation.set(0,-side*.61,side*.12);
-      chunk.add(wall);
-    }
-    beam(chunk, bed, 0, -3.17, 0, 64, 0.35, length);
+    addLandmarks(chunk, index, radius, landmarks, random);
+    chunk.add(new THREE.Mesh(bed, landmarks));
     beam(chunk, water, 0, 7.3, 0, 144, 0.1, length);
     for (const side of [-1,1]) {
       const rays=new THREE.Mesh(shafts,sun);
@@ -459,50 +298,14 @@ export function createRunnerTunnel(scene) {
       }
     }
     chunk.add(stones,gems);
-    const schools = addRiverDetails(chunk, index);
-    const patrol = index % 3 === 1 ? createShark() : null;
-    if (patrol) chunk.add(patrol.shark);
     group.add(chunk);
-    const mermaid = index % 4 === 2 ? createMermaid(palette.mermaids[index < 4 ? 0 : 1]) : null;
-    if (mermaid) chunk.add(mermaid.swimmer);
-    return { chunk, schools, patrol, mermaid };
+    return { chunk, animate: addWildlife(chunk, index) };
   });
   group.visible = false;
   scene.add(group);
 
   function updateWildlife() {
-    for (const [index, { schools, patrol, mermaid }] of chunks.entries()) {
-      for (const { school, side, phase, y, swim } of schools) {
-        const drift = time.value * 0.78 + phase;
-        school.position.set(side * (radius + 5.12 + 1.12 * Math.cos(drift)),
-          y + 0.36 * Math.sin(drift * 0.53), 3.6 * Math.sin(drift));
-        school.rotation.y = Math.atan2(-3.6 * Math.cos(drift), -side * 2.3 * Math.sin(drift));
-        swim(time.value);
-      }
-      if (patrol) {
-        const side = index === 1 ? -1 : 1;
-        const phase = time.value * 0.55 + index * 0.85;
-        patrol.shark.position.set(side * (radius + 4.65 + 1.85 * Math.cos(phase)),
-          2.3 + Math.sin(phase * 2) * 0.4, 4.8 * Math.sin(phase));
-        patrol.shark.rotation.y = Math.atan2(side * 1.85 * Math.sin(phase), -4.8 * Math.cos(phase));
-        patrol.tail.rotation.y = Math.sin(time.value * 7 + index) * 0.42;
-      }
-      if (mermaid) {
-        const { swimmer, tail, fluke, hair, arms } = mermaid;
-        const side = index < 4 ? 1 : -1;
-        const phase = time.value * 0.7 + index * 0.65;
-        const kick = time.value * 5 + index;
-        swimmer.position.set(side * (radius + 2.85 + 1.15 * Math.cos(phase)),
-          2.25 + 0.65 * Math.sin(2 * phase), 4.3 * Math.sin(phase));
-        swimmer.rotation.set(0.13 * Math.cos(2 * phase),
-          Math.atan2(side * 1.15 * Math.sin(phase), -4.3 * Math.cos(phase)), 0.18 * Math.sin(phase));
-        tail.rotation.x = 0.35 * Math.sin(kick);
-        fluke.rotation.x = 0.43 * Math.sin(kick - 0.85);
-        hair.rotation.z = 0.13 * Math.sin(kick - 1.4);
-        arms[0].rotation.x = 0.22 * Math.sin(kick * 0.5);
-        arms[1].rotation.x = -arms[0].rotation.x;
-      }
-    }
+    for (const { animate } of chunks) animate(time.value);
   }
 
   return {
