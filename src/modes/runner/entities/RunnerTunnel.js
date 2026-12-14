@@ -5,7 +5,7 @@ import { RUNNER_THEME } from '../theme/theme.js';
 import { getRunnerTexture } from '../theme/materials.js';
 import { facets } from './SceneryGeometry.js';
 import { batch, tint } from './ArchGeometry.js';
-import { createTunnelScenery, createTunnelSurface } from './TunnelScenery.js';
+import { createTunnelScenery, createTunnelSurface, tunnelWaterWidth } from './TunnelScenery.js';
 import { createTunnelWildlife } from './TunnelWildlife.js';
 
 const palette = RUNNER_THEME.tunnel;
@@ -60,76 +60,179 @@ function vault(radius, height, length, opacity) {
   return new THREE.Mesh(geometry, material);
 }
 
-export function createTunnelEntrance(bankZ) {
-  const group = new THREE.Group();
-  const width = RUNNER_CONFIG.tunnelEntranceWidth;
-  const radius = width / 2;
-  const roof = vault(radius, 2.45, 3.8, 0.34);
-  roof.position.set(0, 0.13, -1.84);
-  group.add(roof);
-  for (const z of [0.09, -1.74, -3.58]) {
-    arch(group, radius, 2.45, 0.13, z, steel);
-    arch(group, radius, 2.45, 0.13, z + 0.15, trim, true);
-  }
-  arch(group, radius - 0.07, 2.32, 0.13, 0.19, light, true);
-  for (const side of sides) {
-    beam(group, steel, side * radius, -0.02, -1.84, 0.17, 0.36, 3.8);
-    beam(group, amber, side * (radius - 0.13), 0.013, -1.8, 0.07, 0.05, 3.7);
-    beam(group, light, side * 0.22, 0.018, 0.92, 0.55, 0.026, 0.071).rotation.y = side * 0.54;
-  }
-  const ramp = beam(group, steel, 0, -0.54, -1.85, width, 0.15, 3.9);
-  ramp.rotation.x = -0.235;
-  arch(group, radius - 0.09, 2.29, 0.13, -3.57, light, true);
+const gateRadius = RUNNER_CONFIG.tunnelEntranceWidth / 2;
+const gateProfile = {
+  shell: [gateRadius + 0.26, -0.28, 1.94, 2.78],
+  opening: [gateRadius + 0.018, -0.03, 1.84, 2.48],
+  rim: [gateRadius + 0.092, -0.104, 1.868, 2.557]
+};
 
-  addCrossingSign(group, RUNNER_TEXTS.tunnelEntrance, 2.72);
-  group.position.z = bankZ;
-  group.visible = false;
+function drawGateProfile(path, [halfWidth, bottom, shoulder, top]) {
+  const corner = shoulder + (top - shoulder) * 0.68;
+  path.moveTo(-halfWidth, bottom);
+  path.lineTo(-halfWidth, shoulder);
+  path.lineTo(-halfWidth * 0.78, corner);
+  path.quadraticCurveTo(-halfWidth * 0.68, top, -halfWidth * 0.43, top);
+  path.lineTo(halfWidth * 0.43, top);
+  path.quadraticCurveTo(halfWidth * 0.68, top, halfWidth * 0.78, corner);
+  path.lineTo(halfWidth, shoulder);
+  path.lineTo(halfWidth, bottom);
+  path.closePath();
+  return path;
+}
+
+function gateFrame(outer, inner, depth, bevel = 0) {
+  const shape = drawGateProfile(new THREE.Shape(), outer);
+  shape.holes.push(drawGateProfile(new THREE.Path(), inner));
+  return new THREE.ExtrudeGeometry(shape, {
+    depth, steps: 1, curveSegments: 8,
+    bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1
+  });
+}
+
+const gateHousing = gateFrame(gateProfile.shell, gateProfile.opening, 0.36, 0.048);
+const gateRim = gateFrame(gateProfile.rim, gateProfile.opening, 0.046, 0.009);
+const rearRim = gateFrame(gateProfile.shell, gateProfile.opening, 0.14, 0.018);
+const gateLamp = new THREE.BoxGeometry(0.13, 0.39, 0.085);
+const gateSigns = new Map();
+const passageWindows = new Map();
+const gateTread = new THREE.MeshPhongMaterial({
+  color: palette.deck, specular: 0x85aba6, shininess: 25
+});
+
+function gateSign(ascending) {
+  if (!gateSigns.has(ascending)) {
+    const sign = document.createElement('canvas');
+    sign.width = 576;
+    sign.height = 144;
+    const ctx = sign.getContext('2d');
+    const ink = ascending ? '#ffd48d' : '#a2f5e8';
+    ctx.fillStyle = palette.sign.face;
+    ctx.fillRect(0, 0, sign.width, sign.height);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(7, 7, 562, 130);
+    ctx.fillStyle = ink;
+    ctx.fillRect(16, 16, 130, 112);
+    ctx.lineWidth = 13;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = palette.sign.face;
+    const direction = ascending ? -1 : 1;
+    ctx.beginPath();
+    ctx.moveTo(51, 72 - direction * 13);
+    ctx.lineTo(81, 72 + direction * 20);
+    ctx.lineTo(111, 72 - direction * 13);
+    ctx.stroke();
+    ctx.fillStyle = palette.sign.text;
+    ctx.font = 'bold 77px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(ascending ? RUNNER_TEXTS.tunnelExit : RUNNER_TEXTS.tunnelEntrance, 358, 75, 397);
+    const map = new THREE.CanvasTexture(sign);
+    map.anisotropy = 4;
+    gateSigns.set(ascending, new THREE.MeshBasicMaterial({ map }));
+  }
+  return gateSigns.get(ascending);
+}
+
+function passageWindow(ascending) {
+  if (!passageWindows.has(ascending)) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    if (ascending) {
+      gradient.addColorStop(0, '#9fcdd3');
+      gradient.addColorStop(0.58, '#fff1c8');
+      gradient.addColorStop(1, '#a3c6b5');
+    } else {
+      gradient.addColorStop(0, '#112c38');
+      gradient.addColorStop(0.63, '#164553');
+      gradient.addColorStop(1, '#5ca89b');
+    }
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const vignette = ctx.createRadialGradient(128, 132, 32, 128, 132, 175);
+    vignette.addColorStop(0, 'rgba(0,0,0,0)');
+    vignette.addColorStop(1, ascending ? 'rgba(58,111,118,.56)' : 'rgba(0,17,28,.77)');
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    passageWindows.set(ascending, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas) }));
+  }
+  return passageWindows.get(ascending);
+}
+
+function addGateMesh(group, material, geometry, x, y, z) {
+  const part = new THREE.Mesh(geometry, material);
+  part.position.set(x, y, z);
+  group.add(part);
+  return part;
+}
+
+function createCrossingGate(ascending) {
+  const group = new THREE.Group();
+  const accent = ascending ? amber : light;
+  const length = ascending ? 2.8 : 3.8;
+  const pitch = ascending ? 0.18 : -0.235;
+  const rise = Math.sin(pitch) * length;
+  group.name = ascending ? 'Tunnel exit' : 'Tunnel entrance';
+  gateTread.map ??= getRunnerTexture('treadPlate');
+
+  const passage = vault(gateRadius + 0.055, 2.41, length, ascending ? 0.21 : 0.32);
+  passage.position.set(0, 0.11 + rise / 2, -length / 2);
+  passage.rotation.x = pitch;
+  group.add(passage);
+
+  addGateMesh(group, steel, gateHousing, 0, 0, -0.24);
+  addGateMesh(group, accent, gateRim, 0, 0, 0.12);
+  for (const fraction of [0.47, 0.96]) {
+    const rib = addGateMesh(group, trim, rearRim, 0, rise * fraction, -length * fraction);
+    rib.scale.set(0.84, 0.95, 1);
+  }
+  beam(group, steel, 0, 2.77, 0.12, 2.32, 0.54, 0.38);
+  beam(group, trim, 0, 2.77, 0.32, 2.17, 0.48, 0.06);
+  addGateMesh(group, gateSign(ascending), new THREE.PlaneGeometry(2.07, 0.445), 0, 2.77, 0.354);
+
+  for (const side of sides) {
+    const x = side * (gateRadius + 0.16);
+    beam(group, trim, x, 0.14, 0.105, 0.31, 0.34, 0.58);
+    beam(group, steel, x, 1.22, 0.172, 0.235, 0.56, 0.15);
+    addGateMesh(group, accent, gateLamp, x, 1.22, 0.264);
+    for (const y of [0.48, 0.81, 1.65, 1.91]) {
+      const rivet = addGateMesh(group, trim, bolt, x, y, 0.177);
+      rivet.rotation.x = Math.PI / 2;
+      rivet.scale.set(0.092, 0.055, 0.092);
+    }
+    beam(group, steel, side * gateRadius, 0.24 + rise / 2, -length / 2,
+      0.18, 0.39, length).rotation.x = pitch;
+    beam(group, accent, side * (gateRadius - 0.11), 0.31 + rise / 2, -length / 2,
+      0.057, 0.046, length * 0.92).rotation.x = pitch;
+    for (const z of [0.44, 0.91, 1.37]) {
+      beam(group, accent, side * 0.154, 0.018, z, 0.37, 0.016, 0.068).rotation.y = -side * 0.55;
+    }
+  }
+
+  const deck = beam(group, gateTread, 0, rise / 2 - 0.087, -length / 2,
+    gateRadius * 2, 0.17, length);
+  deck.rotation.x = pitch;
+  const farShape = drawGateProfile(new THREE.Shape(), gateProfile.opening);
+  const windowGeometry = new THREE.ShapeGeometry(farShape, 12);
+  const uv = windowGeometry.getAttribute('uv');
+  for (let vertex = 0; vertex < uv.count; vertex++) {
+    uv.setXY(vertex, uv.getX(vertex) / (gateRadius * 2) + 0.5, uv.getY(vertex) / gateProfile.opening[3]);
+  }
+  const end = addGateMesh(group, passageWindow(ascending), windowGeometry, 0, rise, -length - 0.06);
+  end.scale.set(0.85, 0.96, 1);
+
   return group;
 }
 
-const signMaterials = new Map();
-function addCrossingSign(group, text, y) {
-  if (!signMaterials.has(text)) {
-    const sign = document.createElement('canvas');
-    sign.width = 384;
-    sign.height = 96;
-    const ctx = sign.getContext('2d');
-    ctx.fillStyle = palette.sign.face;
-    ctx.fillRect(0, 0, sign.width, sign.height);
-    ctx.strokeStyle = palette.sign.text;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(7, 7, 370, 82);
-    ctx.fillStyle = palette.sign.text;
-    ctx.font = 'bold 53px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, 192, 51, 333);
-    const map = new THREE.CanvasTexture(sign);
-    map.anisotropy = 4;
-    signMaterials.set(text, new THREE.MeshBasicMaterial({ map }));
-  }
-  beam(group, trim, 0, y, 0.19, 1.84, 0.52, 0.13);
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(1.76, 0.44), signMaterials.get(text));
-  board.position.set(0, y, 0.257);
-  group.add(board);
-}
-
-function createTunnelExit() {
-  const door = new THREE.Group();
-  const halfWidth = RUNNER_CONFIG.tunnelEntranceWidth / 2;
-  for (const side of sides) {
-    beam(door, steel, side * halfWidth, 1.24, -0.07, 0.22, 2.48, 0.54);
-    beam(door, trim, side * halfWidth, 1.24, 0.218, 0.2, 2.39, 0.05);
-    beam(door, amber, side * (halfWidth - 0.058), 1.24, 0.249, 0.039, 2.2, 0.04);
-    beam(door, trim, side * (halfWidth - 0.087), 1.22, -0.72, 0.12, 2.16, 0.15);
-    beam(door, light, side * 0.13, 1.59, -1.38, 0.31, 0.065, 0.03).rotation.z = side * -0.72;
-  }
-  beam(door, steel, 0, 2.49, -0.07, halfWidth * 2 + 0.22, 0.23, 0.54);
-  beam(door, steel, 0, 1.18, -1.48, halfWidth * 2, 2.35, 0.12);
-  beam(door, trim, 0, 0.16, -0.76, halfWidth * 2, 0.16, 1.65).rotation.x = 0.29;
-  addCrossingSign(door, RUNNER_TEXTS.tunnelExit, 2.72);
-  door.name = 'Tunnel exit';
-  return door;
+export function createTunnelEntrance(bankZ) {
+  const entrance = createCrossingGate(false);
+  entrance.position.z = bankZ;
+  entrance.visible = false;
+  return entrance;
 }
 
 function addStarfish(window, radius, section) {
@@ -214,7 +317,7 @@ export function createRunnerTunnel(scene) {
   group.name = 'Underwater tunnel';
   const { lanes, tunnelChance, tunnelExitSpacing } = RUNNER_CONFIG;
   const exits = Array.from({ length: 4 }, () => {
-    const door = createTunnelExit();
+    const door = createCrossingGate(true);
     group.add(door);
     return door;
   });
@@ -228,9 +331,8 @@ export function createRunnerTunnel(scene) {
   tread.needsUpdate = true;
   const walkingSurface = createTunnelSurface(palette.deck, 'deck', time, { map: tread });
   const floor = [steel, steel, walkingSurface, steel, steel, steel];
-  const bed = createTunnelSurface(palette.riverbed, 'sand', time);
   const water = createTunnelSurface(palette.waterSurface, 'water', time);
-  const glass = vault(radius, radius, length, 0.25);
+  const glass = vault(radius, radius, length, 0.16);
   const addScenery = createTunnelScenery(radius, length, time);
   const addWildlife = createTunnelWildlife(radius);
 
@@ -246,15 +348,15 @@ export function createRunnerTunnel(scene) {
   const boltsMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
   const supports = createSupports(radius, length);
   const isVisible = z => z >= -palette.fog.far - length && z <= length;
-  const chunks = Array.from({ length: 7 }, (_, index) => {
+  const sectionCount = Math.ceil(palette.fog.far / length) + 2;
+  const chunks = Array.from({ length: sectionCount }, (_, index) => {
     const chunk = new THREE.Group();
     const window = glass.clone();
     window.position.y = 0.48;
     addStarfish(window, radius, index);
     chunk.add(window, new THREE.Mesh(supportBolts, boltsMaterial));
     beam(chunk, floor, 0, -0.14, 0, radius * 2, 0.28, length);
-    beam(chunk, bed, 0, -3.17, 0, 64, 0.35, length);
-    beam(chunk, water, 0, 7.3, 0, 64, 0.1, length);
+    beam(chunk, water, 0, 7.3, 0, tunnelWaterWidth, 0.1, length);
     for (const { geometry, material } of supports) chunk.add(new THREE.Mesh(geometry, material));
     addScenery(chunk, index);
     const updateWildlife = addWildlife(chunk, index);

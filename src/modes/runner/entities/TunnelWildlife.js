@@ -1,6 +1,7 @@
 import * as THREE from '../../../core/three.js';
 import { RUNNER_THEME } from '../theme/theme.js';
-import { facets } from './SceneryGeometry.js';
+import { bodyGeometry, facets } from './SceneryGeometry.js';
+import { createTunnelMermaid } from './TunnelMermaid.js';
 
 const palette = RUNNER_THEME.tunnel;
 const paint = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -8,34 +9,11 @@ const finPaint = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE
 const oval = new THREE.IcosahedronGeometry(1, 1);
 const smoothOval = new THREE.SphereGeometry(1, 12, 8);
 const sides = [-1, 1];
-
-// Each cross-section has its own profile. The pigment follows the spine and fades into the belly.
-function bodyGeometry(profile, back, belly, bars = 0) {
-  const positions = [], colors = [], indices = [];
-  const top = new THREE.Color(back), bottom = new THREE.Color(belly), color = new THREE.Color();
-  const segments = 14;
-  for (const [ring, [z, width, height, lift = 0]] of profile.entries()) {
-    for (let index = 0; index < segments; index++) {
-      const angle = index * Math.PI * 2 / segments;
-      const up = Math.sin(angle);
-      positions.push(Math.cos(angle) * width, lift + up * height, z);
-      const shading = THREE.MathUtils.smoothstep(up, -0.5, 0.53);
-      const band = bars && (0.5 + 0.5 * Math.cos(z * bars + 0.8 * up)) ** 5;
-      color.copy(bottom).lerp(top, shading).multiplyScalar(1 - band * (0.10 + shading * 0.19));
-      colors.push(color.r, color.g, color.b);
-      if (ring === profile.length - 1) continue;
-      const a = ring * segments + index;
-      const b = ring * segments + (index + 1) % segments;
-      indices.push(a, b, a + segments, b, b + segments, a + segments);
-    }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
-}
+const schoolRoutes = [
+  { near: 2.7, far: 17.5, upper: 3.65, lower: 1.35, surge: 5.3, speed: 0.40, spread: 1 },
+  { near: 4.6, far: 39.5, upper: 4.82, lower: 0.15, surge: 5.9, speed: 0.22, spread: 1.19 },
+  { near: 19, far: 54, upper: 5.03, lower: -0.75, surge: 5.6, speed: 0.17, spread: 1.35 }
+];
 
 function fin(shape, color) {
   const [root, leading, tip, trailing, heel] = shape;
@@ -86,6 +64,7 @@ export function createTunnelWildlife(radius) {
 
   function createSchool(section, side) {
     const species = (section + (side < 0 ? 1 : 0)) % fishTypes.length;
+    const route = schoolRoutes[(section + (side > 0 ? 2 : 0)) % schoolRoutes.length];
     const { fish, fork } = fishTypes[species];
     const count = 10;
     const bodies = new THREE.InstancedMesh(fish, finPaint, count);
@@ -102,14 +81,26 @@ export function createTunnelWildlife(radius) {
     return {
       group,
       update(time) {
-        const orbit = time * (0.66 - species * 0.07) + section * 1.37 + side;
-        group.position.set(side * (radius + 2.45 + 1.24 * Math.cos(orbit)),
-          1.57 + species * 0.72 + Math.sin(orbit * 1.4) * 0.37, 3.65 * Math.sin(orbit));
-        group.rotation.y = Math.atan2(side * 1.24 * Math.sin(orbit), -3.65 * Math.cos(orbit));
+        const orbit = time * route.speed + section * 2.16 + side * 0.82;
+        const sine = Math.sin(orbit), cosine = Math.cos(orbit);
+        const distance = (1 - cosine) * 0.5;
+        const dive = orbit * 2 + section;
+        group.position.set(
+          side * (radius + THREE.MathUtils.lerp(route.near, route.far, distance)),
+          THREE.MathUtils.lerp(route.upper, route.lower, distance) + 0.64 * Math.sin(dive),
+          route.surge * sine
+        );
+        // Face the tangent so the school turns with the current and pitches as it dives.
+        const dx = side * (route.far - route.near) * 0.5 * sine;
+        const dy = (route.lower - route.upper) * 0.5 * sine + 1.28 * Math.cos(dive);
+        const dz = route.surge * cosine;
+        group.rotation.set(
+          Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(-dx, -dz), 0.095 * sine, 'YXZ'
+        );
         for (let index = 0; index < count; index++) {
           const phase = time * (8.3 + species * 1.1) + index * 1.54;
           const size = 0.52 + (index * 7 % 10) * 0.042;
-          const x = (index % 4 - 1.5) * 0.78 + 0.12 * Math.sin(phase * 0.28);
+          const x = ((index % 4 - 1.5) * 0.78 + 0.12 * Math.sin(phase * 0.28)) * route.spread;
           const y = Math.sin(index * 2.4) * 0.49 + 0.095 * Math.cos(phase * 0.25);
           const z = (Math.floor(index / 4) - 1) * 1.26 + 0.31 * Math.cos(index * 7 + orbit);
           const yaw = 0.11 * Math.sin(phase) + 0.11 * Math.cos(orbit + index);
@@ -132,7 +123,7 @@ export function createTunnelWildlife(radius) {
   return function addWildlife(chunk, section) {
     const schools = sides.map(side => createSchool(section, side));
     const shark = section % 3 === 1 ? createShark(radius, section) : null;
-    const mermaid = section % 4 === 2 ? createMermaid(radius, section) : null;
+    const mermaid = section % 4 === 2 ? createTunnelMermaid(radius, section) : null;
     const animals = [...schools, shark, mermaid].filter(Boolean);
     chunk.add(...animals.map(animal => animal.group));
     return time => animals.forEach(animal => animal.update(time));
@@ -183,84 +174,16 @@ function createShark(radius, section) {
     group,
     update(time) {
       const side = section === 1 ? -1 : 1;
-      const orbit = time * 0.48 + section * 0.63;
+      const orbit = time * 0.28 + section * 0.87;
       const stroke = time * 4.65 + section;
-      group.position.set(side * (radius + 3.25 + 1.37 * Math.cos(orbit)),
-        2.82 + Math.sin(orbit * 1.8) * 0.57, 4.99 * Math.sin(orbit));
+      const sweep = 9.2;
+      group.position.set(side * (radius + 13.5 + sweep * Math.cos(orbit)),
+        2.8 + Math.sin(orbit * 2) * 0.78, 4.99 * Math.sin(orbit));
       group.rotation.set(0.08 * Math.cos(orbit * 1.8),
-        Math.atan2(side * 1.37 * Math.sin(orbit), -4.99 * Math.cos(orbit)) + 0.04 * Math.sin(stroke),
+        Math.atan2(side * sweep * Math.sin(orbit), -4.99 * Math.cos(orbit)) + 0.04 * Math.sin(stroke),
         side * Math.sin(orbit) * 0.15);
       tail.rotation.y = 0.28 * Math.sin(stroke - 0.6);
       fluke.rotation.y = 0.46 * Math.sin(stroke - 1.4);
-    }
-  };
-}
-
-function createMermaid(radius, section) {
-  const colors = palette.mermaids[section < 4 ? 0 : 1];
-  const group = new THREE.Group();
-  group.name = 'Mermaid';
-  const sculpt = build => new THREE.Mesh(facets(add =>
-    build((color, ...dimensions) => add(smoothOval, color, ...dimensions))), paint);
-  const skin = colors.skin;
-  group.add(sculpt(add => {
-    add(skin, 0, 0.19, -0.84, 0.214, 0.254, 0.24, -0.24);
-    add(skin, 0, 0.1, -0.59, 0.14, 0.139, 0.19, -0.2);
-    add(skin, 0, 0.047, -0.29, 0.268, 0.155, 0.41);
-    add(colors.clothes, 0, 0.015, -0.34, 0.28, 0.176, 0.24);
-    add(colors.hair, 0, 0.335, -0.74, 0.239, 0.15, 0.26, -0.19, 0, 0.17);
-    add(colors.fin, 0, -0.006, -0.035, 0.257, 0.147, 0.09);
-    for (const side of sides) {
-      add(0x302a33, side * 0.126, 0.198, -1.026, 0.03, 0.022, 0.019);
-      add(colors.fin, side * 0.207, 0.16, -0.8, 0.037, 0.047, 0.032);
-    }
-  }));
-  const hair = sculpt(add => {
-    for (let i = -2; i <= 2; i++) {
-      add(colors.hair, i * 0.092, 0.34 + 0.029 * Math.cos(i), -0.36 + 0.05 * Math.abs(i),
-        0.083, 0.068, 0.46 + 0.03 * i, -0.12, 0.17 * i, 0.27 * i);
-    }
-  });
-  group.add(hair);
-  const arms = sides.map(side => {
-    const arm = sculpt(add => {
-      add(skin, side * 0.08, 0, -0.12, 0.078, 0.073, 0.205, 0.17, -side * 0.44);
-      add(skin, side * 0.158, -0.013, -0.377, 0.057, 0.059, 0.167, -0.16, -side * 0.17);
-      add(colors.fin, side * 0.181, 0.011, -0.48, 0.06, 0.06, 0.034);
-      add(skin, side * 0.175, 0.02, -0.547, 0.053, 0.033, 0.093);
-    });
-    arm.position.set(side * 0.21, 0.065, -0.47);
-    group.add(arm);
-    return arm;
-  });
-
-  const tail = new THREE.Mesh(bodyGeometry([[-0.074, 0.227, 0.127], [0.08, 0.26, 0.148],
-    [0.31, 0.215, 0.127], [0.64, 0.131, 0.106], [0.88, 0.1, 0.072]],
-  colors.tail, colors.fin, 27), paint);
-  const fluke = new THREE.Group();
-  fluke.position.z = 0.81;
-  for (const side of sides) {
-    const geometry = fin([[0, 0, -0.045], [side * 0.24, 0.036, 0.05],
-      [side * 0.53, 0.1, 0.61], [side * 0.21, 0.025, 0.46], [0, 0, 0.25]], colors.fin);
-    fluke.add(new THREE.Mesh(geometry, finPaint));
-  }
-  tail.add(fluke);
-  group.add(tail);
-
-  return {
-    group,
-    update(time) {
-      const side = section < 4 ? 1 : -1;
-      const orbit = time * 0.59 + section * 0.72;
-      const kick = time * 4.25 + section;
-      group.position.set(side * (radius + 2.15 + 0.92 * Math.cos(orbit)),
-        2.43 + 0.54 * Math.sin(orbit * 1.7), 4.15 * Math.sin(orbit));
-      group.rotation.set(0.15 * Math.cos(orbit * 1.7),
-        Math.atan2(side * 0.92 * Math.sin(orbit), -4.15 * Math.cos(orbit)), side * Math.sin(orbit) * 0.19);
-      tail.rotation.x = 0.34 * Math.sin(kick);
-      fluke.rotation.x = 0.49 * Math.sin(kick - 0.98);
-      hair.rotation.z = 0.095 * Math.sin(kick * 0.57);
-      arms.forEach((arm, i) => { arm.rotation.x = 0.23 * Math.sin(kick * 0.5 + i * 1.4); });
     }
   };
 }

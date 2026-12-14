@@ -30,7 +30,7 @@ export const RUNNER_THEME = {
 
   tunnel: {
     background: 0x104650,
-    fog: { color: 0x104650, near: 10, far: 68 },
+    fog: { color: 0x104650, near: 19, far: 106 },
     lighting: {
       hemisphere: { sky: 0xd4fff5, ground: 0x497783, intensity: 1.06 },
       directional: { color: 0xf0ffec, intensity: 0.62, position: [-9, 14, -4], shadows: false }
@@ -42,7 +42,7 @@ export const RUNNER_THEME = {
     glass: 0x9be8dd,
     light: 0xaff1df,
     amber: 0xffbd74,
-    sign: { face: '#17373e', text: '#f5dbad' },
+    sign: { face: '#17373e', text: '#fff4da' },
     waterSurface: 0x367f83,
     riverbed: 0x78877d,
     caustic: 0xb4f5d6,

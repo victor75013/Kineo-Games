@@ -32,3 +32,31 @@ export function facets(build) {
   }
   return geometry;
 }
+
+// Each cross-section has its own profile. The pigment follows the spine and fades into the belly.
+export function bodyGeometry(profile, back, belly, bars = 0) {
+  const positions = [], colors = [], indices = [];
+  const top = new THREE.Color(back), bottom = new THREE.Color(belly), color = new THREE.Color();
+  const segments = 14;
+  for (const [ring, [z, width, height, lift = 0]] of profile.entries()) {
+    for (let index = 0; index < segments; index++) {
+      const angle = index * Math.PI * 2 / segments;
+      const up = Math.sin(angle);
+      positions.push(Math.cos(angle) * width, lift + up * height, z);
+      const shading = THREE.MathUtils.smoothstep(up, -0.5, 0.53);
+      const band = bars && (0.5 + 0.5 * Math.cos(z * bars + 0.8 * up)) ** 5;
+      color.copy(bottom).lerp(top, shading).multiplyScalar(1 - band * (0.10 + shading * 0.19));
+      colors.push(color.r, color.g, color.b);
+      if (ring === profile.length - 1) continue;
+      const a = ring * segments + index;
+      const b = ring * segments + (index + 1) % segments;
+      indices.push(a, b, a + segments, b, b + segments, a + segments);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}

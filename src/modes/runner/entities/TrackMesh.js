@@ -11,6 +11,7 @@ import { createKangaroo, createRunnerScenery, createWinterAnimals } from './Runn
 
 import { createCanopyGeometry, createBroadleafTrunk } from './Woodland.js';
 import { flagstones } from './Flagstones.js';
+import { createWinterFir } from './WinterFir.js';
 
 function createGrassTuftGeometry() {
   const geometry = new THREE.BufferGeometry();
@@ -287,7 +288,7 @@ export function createTrackSegments() {
   const canopyGeometry = createCanopyGeometry();
   const palmTrunkGeometry = new THREE.CylinderGeometry(0.13, 0.25, 1, 7);
   const frondGeometry = createPalmFrondGeometry();
-  const firGeometry = new THREE.ConeGeometry(1, 1, 12);
+  const winterFirs = [createWinterFir(0), createWinterFir(1)];
   const ornamentGeometry = new THREE.SphereGeometry(1, 8, 6);
   const starOutline = new THREE.Shape();
   for (let point = 0; point < 10; point++) {
@@ -299,15 +300,13 @@ export function createTrackSegments() {
     else starOutline.lineTo(x, y);
   }
   starOutline.closePath();
-  const starGeometry = new THREE.ExtrudeGeometry(starOutline, { depth: 0.24, bevelEnabled: false });
-  const firMaterial = material(0xffffff);
-  const decorationMaterial = new THREE.MeshBasicMaterial();
-  const ornamentColors = [0xff575f, 0xffce64, 0x70dfff, 0xffeee0];
-  const firTiers = [
-    { height: 0.46, center: 0.34, radius: 0.29, tint: 0x245747 },
-    { height: 0.43, center: 0.55, radius: 0.23, tint: 0x2e6450 },
-    { height: 0.49, center: 0.75, radius: 0.17, tint: 0x39745c }
-  ];
+  const starGeometry = new THREE.ExtrudeGeometry(starOutline, {
+    depth: 0.19, bevelEnabled: true, bevelSize: 0.052, bevelThickness: 0.055, bevelSegments: 1
+  });
+  starGeometry.translate(0, 0, -0.095);
+  const ornamentMaterial = new THREE.MeshPhongMaterial({ shininess: 38, specular: 0xead8b8 });
+  const starMaterial = new THREE.MeshPhongMaterial({ color: 0xffcf70, emissive: 0x483414, shininess: 35 });
+  const ornamentColors = [0xc4434a, 0xe7b34f, 0x6bb2c1, 0xf3e2bd];
   const seasonalScenery = [];
   const landmarkSnow = [];
   const transform = new THREE.Object3D();
@@ -435,41 +434,42 @@ export function createTrackSegments() {
     const yearRoundTrees = createBroadleafMeshes(winterBroadleafCount);
     const summerTrees = createBroadleafMeshes(treeCount - winterBroadleafCount);
     const firCount = treeCount - winterBroadleafCount + 1;
-    const tierCount = firCount * firTiers.length;
     const firTrunks = new THREE.InstancedMesh(trunkGeometry, barkMaterial, firCount);
-    const firBranches = new THREE.InstancedMesh(firGeometry, firMaterial, tierCount);
-    const firSnow = new THREE.InstancedMesh(firGeometry, firMaterial, tierCount);
-    const ornaments = new THREE.InstancedMesh(ornamentGeometry, decorationMaterial, tierCount * ornamentColors.length);
-    const stars = new THREE.InstancedMesh(starGeometry, decorationMaterial, firCount);
+    const firCrowns = winterFirs.map(({ geometry, material }, variant) => {
+      const count = Math.floor((firCount + 1 - ((variant + index) % 2)) / 2);
+      const crown = new THREE.InstancedMesh(geometry, material, count);
+      crown.name = 'Snow-covered fir crowns';
+      crown.castShadow = crown.receiveShadow = true;
+      return crown;
+    });
+    const maxOrnaments = Math.max(...winterFirs.map(model => model.ornaments.length));
+    const ornaments = new THREE.InstancedMesh(ornamentGeometry, ornamentMaterial, firCount * maxOrnaments);
+    const stars = new THREE.InstancedMesh(starGeometry, starMaterial, firCount);
     const winterScenery = new THREE.Group();
-    winterScenery.add(firTrunks, firBranches, firSnow, ornaments, stars);
+    winterScenery.add(firTrunks, ...firCrowns, ornaments, stars);
     winterScenery.visible = false;
-    firTrunks.castShadow = true;
-    firBranches.castShadow = true;
+    firTrunks.castShadow = firTrunks.receiveShadow = true;
+    let ornamentIndex = 0;
 
     function addChristmasFir(tree, x, z, height) {
       const yaw = index * 0.65 + tree * 1.8;
-      addInstance(firTrunks, tree, x, height * 0.09 - 0.1, z, 0.85, height * 0.18, 0.85, 0xffffff);
-      firTiers.forEach((tier, level) => {
-        const tierIndex = tree * firTiers.length + level;
-        const width = height * tier.radius;
-        const length = height * tier.height;
-        const y = height * tier.center;
-        addInstance(firBranches, tierIndex, x, y, z, width, length, width, tier.tint, yaw);
-        addInstance(firSnow, tierIndex, x, y + length * 0.25, z,
-          width * 0.53, length * 0.51, width * 0.53, 0xe3eff5, yaw);
-        ornamentColors.forEach((_, ornament) => {
-          const angle = yaw + level * 0.8 + ornament * Math.PI / 2;
-          const radius = width * 0.76;
-          const size = height * 0.022;
-          const tint = ornamentColors[(ornament + level + tree) % ornamentColors.length];
-          addInstance(ornaments, tierIndex * ornamentColors.length + ornament,
-            x + Math.cos(angle) * radius, y - length * 0.27, z + Math.sin(angle) * radius,
-            size, size, size, tint);
-        });
+      const variant = (tree + index) % firCrowns.length;
+      const trunkHeight = height * 0.56;
+      const base = -0.1;
+      addInstance(firTrunks, tree, x, base + trunkHeight / 2, z, 0.82, trunkHeight, 0.82, 0xffffff);
+      addInstance(firCrowns[variant], Math.floor(tree / firCrowns.length), x, base, z,
+        height, height, height, 0xffffff, yaw);
+      const cosine = Math.cos(yaw), sine = Math.sin(yaw);
+      winterFirs[variant].ornaments.forEach(([anchorX, anchorY, anchorZ], ornament) => {
+        const size = height * (0.017 + 0.002 * ((ornament + tree) % 3));
+        const tint = ornamentColors[(ornament + tree + index) % ornamentColors.length];
+        addInstance(ornaments, ornamentIndex++, x + height * (cosine * anchorX + sine * anchorZ),
+          base + height * anchorY - size * 0.62, z + height * (cosine * anchorZ - sine * anchorX),
+          size, size * 1.05, size, tint);
       });
-      const starSize = height * 0.064;
-      addInstance(stars, tree, x, height * 1.025, z, starSize, starSize, starSize, 0xffd768);
+      const starSize = height * 0.053;
+      addInstance(stars, tree, x, base + height * 1.028, z, starSize, starSize, starSize,
+        0xffffff, 0.34 * Math.sin(yaw));
     }
 
     for (let tree = 0; tree < treeCount; tree++) {
@@ -487,8 +487,8 @@ export function createTrackSegments() {
       const x = frameOak ? -6.68 : side * clearLandmarks(index, side, safeDistance, treeZ, 3.2);
       const z = bankPosition(x, treeZ);
       const height = frameOak ? 7.72 : 4.85 + ((index * 5 + tree * 3) % 7) * 0.44;
-      // Alternate which row keeps its broadleaf trees through winter.
-      const slot = tree ^ (index % 2 ? 2 : 0);
+      // Bring the firs up to the path on alternating sides in winter.
+      const slot = tree ^ (side === (index % 2 ? 1 : -1) ? 2 : 0);
       const yearRound = slot < winterBroadleafCount;
       const { trunks, branches, crowns } = yearRound ? yearRoundTrees : summerTrees;
       const instance = yearRound ? slot : slot - winterBroadleafCount;
@@ -538,6 +538,7 @@ export function createTrackSegments() {
     const palmX = palmSide * clearLandmarks(index, palmSide, archHalfWidth + 4.85 + index % 3 * 1.6, palmOffset, 3.6);
     const palmZ = bankPosition(palmX, palmOffset);
     addChristmasFir(firCount - 1, palmX, palmZ, palmHeight);
+    ornaments.count = ornamentIndex;
     palm.scale.y = palmHeight;
     palm.position.set(palmX, palmHeight / 2 - 0.1, palmZ);
     palm.castShadow = true;
