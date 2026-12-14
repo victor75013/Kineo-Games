@@ -1,4 +1,7 @@
 import * as THREE from '../../../core/three.js';
+import { limestone } from './ArchGeometry.js';
+import { reef, createReefMaterial, sunkenArch, bubbles } from './Reef.js';
+import { flagstones } from './Flagstones.js';
 import { RUNNER_CONFIG } from '../config/config.js';
 import { RUNNER_TEXTS } from '../texts/texts.js';
 import { RUNNER_THEME } from '../theme/theme.js';
@@ -35,6 +38,42 @@ function vault(radius, height, length, opacity) {
   }));
 }
 
+// A sandstone keystone, warm timber jambs and fins frame both mouths.
+const portalStone = new THREE.MeshLambertMaterial({color:0xcfa476});
+const portalWood = new THREE.MeshLambertMaterial({color:0x93542b});
+const portalMoss = new THREE.MeshLambertMaterial({color:0x779239});
+const portalLeaf = new THREE.IcosahedronGeometry(1,0);
+function trimPortal(group, radius, entering) {
+  const accent = entering ? light : amber;
+  // A shaded throat behind the opening carries the gallery colour into
+  // the last approach frames, instead of showing the bright far bank.
+  const throat = new THREE.Mesh(new THREE.CircleGeometry(1,32,0,Math.PI),
+    new THREE.MeshBasicMaterial({color:entering?0x154954:0x366866,
+      transparent:true,opacity:.88,depthWrite:false,side:THREE.DoubleSide}));
+  throat.scale.set(radius,2.38,1);
+  throat.position.set(0,.045,-.46);
+  group.add(throat);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(radius+.08,.135,6,24,Math.PI),portalStone);
+  ring.position.set(0,1.35,.17);
+  group.add(ring);
+  arch(group,radius-.026,radius-.04,1.35,.235,accent);
+  beam(group,portalStone,0,2.52,.23,.39,.39,.38);
+  for (const side of [-1,1]) {
+    const x=side*(radius+.08);
+    beam(group,portalWood,x,.67,.17,.22,1.36,.27);
+    beam(group,portalStone,x,.17,.19,.37,.34,.4);
+    beam(group,accent,x,1.24,.17,.26,.085,.31);
+    beam(group,accent,side*.123,2.53,.435,.31,.06,.05).rotation.z=side*(entering ? .64 : -.64);
+    if (entering) for(let i=0;i<6;i++) {
+      const leaf=new THREE.Mesh(portalLeaf,portalMoss);
+      leaf.scale.set(.12,.19,.085);
+      leaf.position.set(side*(.7+.084*i),2.36-i*.13,.26);
+      leaf.rotation.z=side*(i%2 ? .54 : -.46);
+      group.add(leaf);
+    }
+  }
+}
+
 export function createTunnelEntrance(bankZ) {
   const group = new THREE.Group();
   const width = RUNNER_CONFIG.tunnelEntranceWidth;
@@ -53,7 +92,8 @@ export function createTunnelEntrance(bankZ) {
   ramp.rotation.x = -0.235;
   arch(group, radius - 0.13, 2.2, 0.13, -3.57, light);
 
-  addCrossingSign(group, RUNNER_TEXTS.tunnelEntrance, 2.72);
+  trimPortal(group,radius,true);
+  addCrossingSign(group, RUNNER_TEXTS.tunnelEntrance, 2.99);
   group.position.z = bankZ;
   group.visible = false;
   return group;
@@ -82,21 +122,25 @@ function addCrossingSign(group, text, y) {
 function createTunnelExit() {
   const door = new THREE.Group();
   const halfWidth = RUNNER_CONFIG.tunnelEntranceWidth / 2;
-  for (const side of [-1, 1]) {
-    beam(door, steel, side * halfWidth, 1.24, -0.07, 0.22, 2.48, 0.54);
-    beam(door, amber, side * (halfWidth - 0.09), 1.24, 0.22, 0.055, 2.2, 0.04);
-    beam(door, light, side * 0.13, 1.59, -1.38, 0.31, 0.065, 0.03).rotation.z = side * -0.72;
+  trimPortal(door,halfWidth,false);
+  const canopy = vault(halfWidth,2.45,3.8,.22);
+  canopy.position.set(0,.13,-1.84);
+  door.add(canopy);
+  for(const z of [-1.74,-3.58]) arch(door,halfWidth,2.45,.13,z,steel);
+  const ramp = beam(door,trim,0,.33,-1.86,halfWidth*2,.14,3.86);
+  ramp.rotation.x=.21;
+  for (const side of [-1,1]) {
+    const rail=beam(door,amber,side*.92,.42,-1.86,.084,.056,3.86);
+    rail.rotation.x=.21;
   }
-  beam(door, steel, 0, 2.49, -0.07, halfWidth * 2 + 0.22, 0.23, 0.54);
-  beam(door, steel, 0, 1.18, -1.48, halfWidth * 2, 2.35, 0.12);
-  beam(door, trim, 0, 0.16, -0.76, halfWidth * 2, 0.16, 1.65).rotation.x = 0.29;
-  addCrossingSign(door, RUNNER_TEXTS.tunnelExit, 2.72);
+  addCrossingSign(door, RUNNER_TEXTS.tunnelExit, 2.99);
   door.name = 'Tunnel exit';
   return door;
 }
 
 function rippledMaterial(color, time, surface) {
-  const material = new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
+  const material = surface ? new THREE.MeshBasicMaterial({color}) :
+    new THREE.MeshLambertMaterial({color, vertexColors:true});
   material.onBeforeCompile = shader => {
     shader.uniforms.tunnelTime = time;
     shader.uniforms.causticTint = { value: new THREE.Color(palette.caustic) };
@@ -111,21 +155,50 @@ function rippledMaterial(color, time, surface) {
         float s = tunnelTime * 0.64;
         float wave = sin(p.x + sin(p.y * 1.53 - s)) + sin(p.y * 1.73 - p.x * 0.64 + s);
         float ripple = sin(p.y * 1.2 + p.x * 1.31 + wave * 1.3 - s);
-        float caustic = pow(1.0 - abs(ripple), 5.0) * (0.66 + wave * 0.16);
-        diffuseColor.rgb = mix(diffuseColor.rgb, causticTint, caustic * ${surface ? '0.62' : '0.27'});
+        float caustic = pow(1.0 - abs(ripple), 3.0) * (0.66 + wave * 0.16);
+        float shaft = .5+.5*sin(p.x*1.3+p.y*.63+wave*.54+s*.2);
+        diffuseColor.rgb *= .78+.21*shaft+.09*wave;
+        diffuseColor.rgb += vec3(.12,.22,.16)*pow(shaft,5.)* ${surface ? '1.' : '.18'};
+        diffuseColor.rgb = mix(diffuseColor.rgb, causticTint, caustic * ${surface ? '0.45' : '0.16'});
       `);
   };
   material.customProgramCacheKey = () => surface ? 'tunnel-surface' : 'tunnel-caustics';
   return material;
 }
 
-function createRiverDetails(radius, length) {
-  const stone = new THREE.IcosahedronGeometry(1, 1);
-  const reed = new THREE.CylinderGeometry(0.018, 0.12, 1, 5);
-  const fish = new THREE.IcosahedronGeometry(1, 1);
+// Paint dorsal stripes and bake eyes and fins into the shared school mesh.
+function reefFish() {
+  const pos=[],rgb=[];
+  function part(shape,x,y,z,w,h,d,shade) {
+    const p=shape.attributes.position;
+    for(let i=0;i<p.count;i++) {
+      const u=p.getX(i),v=p.getY(i);
+      pos.push(x+w*u,y+h*v,z+d*p.getZ(i));
+      const c=shade || (Math.abs(u+.26)<.12 || Math.abs(u-.27)<.115 ? 0x565572 :
+        v<-.3 ? 0xfff8d2 : v>.62 ? 0xd89562 : 0xffffff);
+      rgb.push((c>>16)/255,((c>>8)&255)/255,(c&255)/255);
+    }
+  }
+  const sphere=new THREE.IcosahedronGeometry(1,1);
+  part(new THREE.IcosahedronGeometry(1,2),0,0,0,1,1,1);
+  part(new THREE.OctahedronGeometry(1),-.14,.78,0,.49,.59,.19,0xe68c47);
+  for(const side of [-1,1]) {
+    part(sphere,.59,.17,side*.77,.112,.29,.26,0x132937);
+    part(sphere,.62,.27,side*.98,.032,.082,.08,0xfffaff);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function createRiverDetails(radius) {
+  const fish=reefFish();
   const fin = new THREE.ConeGeometry(1, 1, 3);
   fin.rotateZ(-Math.PI / 2);
-  const natural = new THREE.MeshLambertMaterial();
+  const natural = new THREE.MeshLambertMaterial({vertexColors:true});
+  const tailMaterial = new THREE.MeshLambertMaterial();
   const transform = new THREE.Object3D();
   const color = new THREE.Color();
   let seed = 193;
@@ -143,37 +216,18 @@ function createRiverDetails(radius, length) {
   }
 
   return function addRiverDetails(group, section) {
-    const stones = new THREE.InstancedMesh(stone, natural, 28);
-    const reeds = new THREE.InstancedMesh(reed, natural, 40);
-    for (let index = 0; index < 28; index++) {
-      const side = index % 2 ? 1 : -1;
-      const size = 0.65 + random() * 1.85;
-      instance(stones, index, side * (radius + 0.7 + random() * 12), -2.85, (random() - 0.5) * length,
-        size * 1.4, size * 0.67, size, palette.stones[index % 3], random() * Math.PI);
-    }
-    for (let index = 0; index < 40; index++) {
-      const cluster = Math.floor(index / 5);
-      const side = cluster % 2 ? -1 : 1;
-      const h = 1.4 + random() * 3.4;
-      const x = side * (radius + 0.9 + (cluster % 3) * 1.6 + random() * 0.7);
-      const z = (cluster / 8 - 0.45) * length + random();
-      instance(reeds, index, x, -2.95 + h / 2, z, 1.05, h, 0.72, palette.reeds[index % 3],
-        random() * 6, random() * 0.48 - 0.24);
-    }
-    group.add(stones, reeds);
-
     return [-1, 1].map(side => {
       const school = new THREE.Group();
       const bodies = new THREE.InstancedMesh(fish, natural, 9);
-      const tails = new THREE.InstancedMesh(fin, natural, 9);
+      const tails = new THREE.InstancedMesh(fin, tailMaterial, 9);
       const swimmers = [];
       for (let index = 0; index < 9; index++) {
         const x = (random() - 0.5) * 5;
         const y = (random() - 0.5) * 1.55;
         const z = (random() - 0.5) * 3;
-        const size = 0.46 + random() * 0.44;
+        const size = 0.36 + random() * 0.32;
         const tint = palette.fish[(index < 7 ? section : section + 1) % 3];
-        instance(bodies, index, x, y, z, size, size * 0.32, size * 0.21, tint);
+        instance(bodies, index, x, y, z, size, size * 0.43, size * 0.26, tint);
         tails.setColorAt(index, color.setHex(tint));
         swimmers.push({ x, y, z, size });
       }
@@ -186,7 +240,7 @@ function createRiverDetails(radius, length) {
             const stroke = Math.sin(time * 11 + index * 1.7);
             transform.position.set(x - size, y, z + stroke * size * 0.18);
             transform.rotation.set(Math.PI, stroke * 0.58, 0);
-            transform.scale.set(size * 0.62, size * 0.24, size * 0.31);
+            transform.scale.set(size * 0.66, size * 0.38, size * 0.23);
             transform.updateMatrix();
             tails.setMatrixAt(index, transform.matrix);
           });
@@ -315,35 +369,96 @@ export function createRunnerTunnel(scene) {
     door.position.set(Math.random() < 0.5 ? lanes[0] : lanes[lanes.length - 1], 0, z);
   }
   const water = rippledMaterial(palette.waterSurface, time, true);
+  let seed=127;
+  const random=()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+  const texture=limestone(random,.55);
+  const ruins=sunkenArch(random,texture);
+  const air=bubbles(time,radius,length);
   const floor = rippledMaterial(palette.deck, time, false);
+  floor.map=texture;
+  const reefMaterial = createReefMaterial(time);
+  const joint = new THREE.MeshLambertMaterial({color:0x214955});
+  const stoneColors=[0xbca99c,0xac9992,0xa49992,0xb6aaa0,0xafa398];
+  const rib = new THREE.TorusGeometry(radius,.19,7,28,Math.PI);
+  const edging = new THREE.TorusGeometry(radius-.09,.038,5,32,Math.PI);
+  const bronze = new THREE.MeshLambertMaterial({color:0xab773d});
+  const jewel = new THREE.OctahedronGeometry(.23);
+  const stoneMaterial = new THREE.MeshLambertMaterial();
+  const gemMaterial = new THREE.MeshBasicMaterial();
+  const shafts = new THREE.PlaneGeometry(length,10);
+  const sun = new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
+    uniforms:{ tide:time },
+    vertexShader:`varying vec2 v; void main(){
+      v=uv;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`,
+    fragmentShader:`varying vec2 v; uniform float tide;
+      void main(){
+        float a=v.x+v.y*.33+sin(tide*.36)*.024;
+        float beams=pow(.5+.5*sin(a*22.),6.)+.38*pow(.5+.5*sin(a*53.),12.);
+        float edge=smoothstep(0.,.17,v.x)*smoothstep(0.,.17,1.-v.x);
+        gl_FragColor=vec4(.55,1.,.84,edge*smoothstep(.0,.75,v.y)*smoothstep(0.,.29,1.-v.y)*(.055+.23*beams));
+      }`
+  });
   const bed = new THREE.MeshLambertMaterial({ color: palette.riverbed });
   const glass = vault(radius, radius, length, 0.12);
   const starfishMaterials = palette.starfish.map(color =>
     new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
-  const addRiverDetails = createRiverDetails(radius, length);
+  const addRiverDetails = createRiverDetails(radius);
   const chunks = Array.from({ length: 7 }, (_, index) => {
     const chunk = new THREE.Group();
     const window = glass.clone();
     window.position.y = 0.48;
     addStarfish(window, radius, index, starfishMaterials);
     chunk.add(window);
-    beam(chunk, floor, 0, -0.14, 0, radius * 2, 0.28, length);
+    beam(chunk, joint, 0, -.171, 0, radius*2, .28, length);
+    chunk.add(new THREE.Mesh(flagstones(index,[-radius,-1.25,1.25,radius],length,0,stoneColors),floor));
+    chunk.add(reef(index,radius,length,reefMaterial),air.clone());
+    if(index!==0) {
+      const wall=ruins.clone();
+      const side=index%2 ? 1 : -1;
+      wall.position.set(13.9*side,-3,random()*6-3);
+      wall.rotation.set(0,-side*.61,side*.12);
+      chunk.add(wall);
+    }
     beam(chunk, bed, 0, -3.17, 0, 64, 0.35, length);
-    beam(chunk, water, 0, 7.3, 0, 64, 0.1, length);
-    for (const z of [-length / 4, length / 4]) {
-      arch(chunk, radius, radius, 0.48, z, steel);
-      arch(chunk, radius - 0.11, radius - 0.1, 0.48, z + 0.12, trim);
-      beam(chunk, trim, 0, 0.004, z, radius * 2, 0.012, 0.075);
-      for (const side of [-1, 1]) {
-        beam(chunk, amber, side * (radius - 0.24), 0.15, z, 0.14, 0.14, 0.62);
-        beam(chunk, light, side * 2.65, 3.86, z, 0.23, 0.11, 1.3);
+    beam(chunk, water, 0, 7.3, 0, 144, 0.1, length);
+    for (const side of [-1,1]) {
+      const rays=new THREE.Mesh(shafts,sun);
+      rays.rotation.y=side*Math.PI/2;
+      rays.position.set(side*(radius+1.1),2.27,0);
+      chunk.add(rays);
+      beam(chunk,steel,side*radius,.21,0,.25,.42,length);
+      beam(chunk,bronze,side*radius,.46,0,.31,.095,length);
+      beam(chunk,light,side*(radius-.14),.28,0,.045,.04,length);
+      beam(chunk,bronze,side*3.94,.014,0,.09,.017,length);
+    }
+    for(const [geo,mat,offset] of [[rib,steel,0],[edging,bronze,.173],[edging,bronze,-.173]]) {
+      const hoop=new THREE.Mesh(geo,mat);
+      hoop.position.set(0,.48,offset);
+      chunk.add(hoop);
+    }
+    const stones=new THREE.InstancedMesh(box,stoneMaterial,11);
+    const gems=new THREE.InstancedMesh(jewel,gemMaterial,5);
+    const pose=new THREE.Object3D();
+    for(let i=0;i<11;i++) {
+      const angle=Math.PI*i/10;
+      pose.scale.set(.4,i===5 ? .82 : .55,.51);
+      pose.position.set(radius*Math.cos(angle),.48+radius*Math.sin(angle),0);
+      pose.rotation.z=angle-Math.PI/2;
+      pose.updateMatrix();
+      stones.setMatrixAt(i,pose.matrix);
+      stones.setColorAt(i,i===5?portalStone.color:trim.color);
+      if(i%2===1) {
+        pose.position.z=.24;
+        pose.scale.set(.69,1,.48);
+        pose.updateMatrix();
+        gems.setMatrixAt((i-1)/2,pose.matrix);
+        gems.setColorAt((i-1)/2,i===5?amber.color:light.color);
       }
     }
-    for (const side of [-1, 1]) {
-      beam(chunk, steel, side * radius, 0.26, 0, 0.27, 0.52, length);
-      beam(chunk, light, side * (radius - 0.15), 0.24, 0, 0.035, 0.047, length);
-      for (const z of [-6, -2, 2, 6]) beam(chunk, trim, side * 1.25, 0.006, z, 0.046, 0.016, 1.72);
-    }
+    chunk.add(stones,gems);
     const schools = addRiverDetails(chunk, index);
     const patrol = index % 3 === 1 ? createShark() : null;
     if (patrol) chunk.add(patrol.shark);
@@ -359,7 +474,7 @@ export function createRunnerTunnel(scene) {
     for (const [index, { schools, patrol, mermaid }] of chunks.entries()) {
       for (const { school, side, phase, y, swim } of schools) {
         const drift = time.value * 0.78 + phase;
-        school.position.set(side * (radius + 4.1 + 2.3 * Math.cos(drift)),
+        school.position.set(side * (radius + 5.12 + 1.12 * Math.cos(drift)),
           y + 0.36 * Math.sin(drift * 0.53), 3.6 * Math.sin(drift));
         school.rotation.y = Math.atan2(-3.6 * Math.cos(drift), -side * 2.3 * Math.sin(drift));
         swim(time.value);

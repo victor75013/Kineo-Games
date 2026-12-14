@@ -25,6 +25,7 @@ function playOneFrame({ platformImpact = null, penguinHit = false, kangarooHit =
     showKangarooStumble() {}
   };
   const track = {
+    passage: () => null,
     updateWolf() {},
     blocksSpawnBetween: () => false,
     hasGradeOrBendBetween: () => false,

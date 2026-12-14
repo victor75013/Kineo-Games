@@ -29,26 +29,24 @@ export const RUNNER_THEME = {
   },
 
   tunnel: {
-    background: 0x073241,
-    fog: { color: 0x084150, near: 15, far: 68 },
+    background: 0x388d99,
+    fog: { color: 0x419aa6, near: 8, far: 56 },
     lighting: {
       hemisphere: { sky: 0xb9f9ff, ground: 0x457a88, intensity: 1.03 },
       directional: { color: 0xe6fff2, intensity: 0.65, position: [-9, 14, -4], shadows: false }
     },
-    deck: 0x426476,
-    frame: 0x213f50,
-    trim: 0x71939d,
+    deck: 0xc7b5a4,
+    frame: 0x285059,
+    trim: 0xb19c75,
     platform: { plate: 0xb0c3cd, support: 0x476879, shine: 0xbed7e5 },
     glass: 0x8bf2f2,
     light: 0x82ffe2,
     amber: 0xffc475,
     sign: { face: '#142f3e', text: '#aafde9' },
-    waterSurface: 0x358e93,
+    waterSurface: 0x248b95,
     riverbed: 0x35666a,
     caustic: 0xabffe4,
-    stones: [0x41696b, 0x234d56, 0x607a72],
-    reeds: [0x288e72, 0x498c74, 0x63ac7f],
-    fish: [0xf8c582, 0x91ead2, 0x659aad],
+    fish: [0xee944e, 0x73cdd2, 0xffc762],
     starfish: [0xee895e, 0xe9b664, 0xc481a4],
     shark: { back: 0x466479, belly: 0xa5c3c4, eye: 0x182a36 },
     mermaids: [

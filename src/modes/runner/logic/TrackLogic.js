@@ -5,6 +5,8 @@
 -------------------------------------------------- */
 
 import { RUNNER_CONFIG } from '../config/config.js';
+import { createPassage } from '../entities/Passage.js';
+import { LEVEL, RELEASE, blend, rampY } from './Passage.js';
 import { createTrackSegments } from '../entities/TrackMesh.js';
 import { createRunnerFires } from '../entities/RunnerFires.js';
 import { createNightWolf } from '../entities/RunnerScenery.js';
@@ -86,6 +88,9 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
   function chooseCrossing(gap) {
     const { bridge, tunnelEntrance } = gap.userData;
     if (Math.random() < RUNNER_CONFIG.tunnelChance) {
+      // Build the reef before the approach, never on the crossing frame.
+      tunnel ??= createRunnerTunnel(scene);
+      if (!reducedMotion?.matches) gallery ??= createPassage(scene);
       const entrance = tunnelEntrance ?? createTunnelEntrance(waterGapHalfLength);
       if (!tunnelEntrance) {
         gap.userData.tunnelEntrance = entrance;
@@ -101,6 +106,22 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
     const lane = Math.floor(Math.random() * (lanes.length + 1));
     bridge.visible = lane < lanes.length;
     if (bridge.visible) bridge.position.x = lanes[lane];
+  }
+
+  let passage = null;
+  let gallery;
+  let approach = 0;
+  function showDestination(visible) {
+    if (underwater) tunnel.setVisible(visible);
+    else for (const segment of segments) segment.visible = visible;
+  }
+
+  function beginPassage(x,overshoot) {
+    if (reducedMotion?.matches) return;
+    gallery ??= createPassage(scene);
+    passage = { x, s:overshoot, entering:underwater, approach };
+    showDestination(false);
+    gallery.show(passage);
   }
 
   function resetSurface(continueHeading = false) {
@@ -124,14 +145,38 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
   return {
     setSnow,
     isUnderwater: () => underwater,
-    heightAt: z => underwater ? 0 : elevation.heightAt(z),
+    heightAt: z => passage && passage.s<LEVEL ? rampY(passage.s-z,passage.entering) :
+      underwater ? 0 : elevation.heightAt(z),
+    passage: () => passage,
+    approach: () => approach,
+    advancePassage(dz) {
+      const wasHidden = passage.s < LEVEL;
+      passage.s += dz;
+      if (wasHidden && passage.s >= LEVEL) showDestination(true);
+      if (passage.s >= RELEASE) {
+        gallery.hide();
+        passage = null;
+        approach = 0;
+      } else gallery.show(passage);
+    },
     heading: curvature.heading,
     offsetAt: z => underwater ? 0 : curvature.heightAt(z),
     hasGradeOrBendBetween: (minZ, maxZ) => !underwater &&
       (elevation.overlaps(minZ, maxZ) || curvature.overlaps(minZ, maxZ)),
     changeRoute(distance, previousBox, playerBox) {
+      if (passage) return false;
+      const doors = underwater ? tunnel.exits : waterGaps;
+      let target = 0;
+      if (!reducedMotion?.matches && playerBox.grounded) for (const item of doors) {
+        const door = underwater ? item : item.userData.tunnelEntrance;
+        if (!door?.visible) continue;
+        const z = door.position.z + (underwater ? 0 : door.parent.position.z);
+        if (z <= distance && z > -14) target = Math.max(target,
+          blend(-14,-1,z)*(1-blend(.28,1.42,Math.abs(playerBox.x-door.position.x))));
+      }
+      approach += (target-approach)*(1-Math.exp(-distance*.85));
       if (underwater) {
-        const tookExit = tunnel.exits.some(door => door.visible &&
+        const tookExit = tunnel.exits.find(door => door.visible &&
           crossesDoor(door.position.z, door.position.x, distance, previousBox, playerBox));
         if (!tookExit) return false;
         onBeforeRouteChange();
@@ -139,6 +184,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
         tunnel.setVisible(false);
         resetSurface(true);
         for (const segment of segments) segment.visible = true;
+        beginPassage(tookExit.position.x,tookExit.position.z);
         return true;
       }
       for (const gap of waterGaps) {
@@ -153,6 +199,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
         tunnel.start();
         tunnel.setVisible(true);
         for (const segment of segments) segment.visible = false;
+        beginPassage(entrance.position.x,z);
         return true;
       }
       return false;
@@ -172,6 +219,9 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
       }
     },
     reset() {
+      gallery?.hide();
+      passage = null;
+      approach = 0;
       underwater = false;
       tunnel?.setVisible(false);
       resetSurface();
@@ -304,7 +354,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
       tunnel?.setVisible(visible && underwater);
     },
     cullBehindFog(cameraZ, fogFar) {
-      if (underwater) return;
+      if (underwater || (passage && passage.s<LEVEL)) return;
       // Allow for tilted camera depth and scenery extending past a section's center.
       const cutoff = cameraZ - fogFar - 2 * RUNNER_CONFIG.segmentLength;
       for (const segment of segments) segment.visible = segment.position.z >= cutoff;

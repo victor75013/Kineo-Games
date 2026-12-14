@@ -6,6 +6,7 @@
 
 import { setupRunnerLights } from './lights/lights.js';
 import { createRunnerWeather } from './lights/RunnerWeather.js';
+import { MOUTH, doorway } from './logic/Passage.js';
 import { TURN_SECONDS, setRunnerFraming, updateRunnerCamera, updateRunnerAppearanceCamera } from './camera/camera.js';
 import { createTrackLogic } from './logic/TrackLogic.js';
 import { createPlayerLogic } from './logic/PlayerLogic.js';
@@ -47,28 +48,62 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
   const outgoingContext = outgoingScene.getContext('2d');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let sceneFade;
+  let portalOverlay=false;
 
   function clearSceneFade() {
+    portalOverlay=false;
+    outgoingScene.style.transform=outgoingScene.style.opacity="";
     sceneFade?.cancel();
     sceneFade = undefined;
     outgoingScene.remove();
     outgoingScene.width = 0;
   }
 
-  function fadeScene() {
+  function fadeScene(portal = false) {
     if (reducedMotion.matches || !outgoingContext) return;
     clearSceneFade();
     const canvas = renderer.domElement;
     outgoingScene.width = canvas.width;
     outgoingScene.height = canvas.height;
-    // Copy the WebGL frame before the track and lighting change.
-    renderer.render(scene, camera);
-    outgoingContext.drawImage(canvas, 0, 0);
+    // Keep only the old scenery. A baked copy of the runner would leave a
+    // second silhouette when turning into a doorway at the last moment.
+    const visible = player.object.visible;
+    if (portal) player.object.visible = false;
+    try {
+      renderer.render(scene, camera);
+      outgoingContext.drawImage(canvas, 0, 0);
+    } finally {
+      player.object.visible = visible;
+    }
     document.body.prepend(outgoingScene);
-    sceneFade = outgoingScene.animate({ opacity: [1, 0] }, { duration: 260, easing: 'ease-out' });
+    portalOverlay = portal;
+    if (portal) return;
+    sceneFade = outgoingScene.animate({opacity:[1,0]}, {duration:260,easing:'ease-out'});
     sceneFade.onfinish = clearSceneFade;
   }
-  const track = createTrackLogic(scene, fadeScene);
+  function updatePortalOverlay() {
+    const {scale,opacity} = doorway(track.passage()?.s ?? 4);
+    if (!opacity) return clearSceneFade();
+    camera.updateMatrixWorld();
+    const center = player.object.position.clone();
+    center.y += .97;
+    center.project(camera);
+    const x = (1+center.x)*.5, y = (1-center.y)*.5;
+    const r = outgoingScene.height*.22;
+    const mask = outgoingContext.createRadialGradient(x*outgoingScene.width,y*outgoingScene.height,r*.81,
+      x*outgoingScene.width,y*outgoingScene.height,r*1.14);
+    mask.addColorStop(0,'black');
+    mask.addColorStop(1,'transparent');
+    outgoingContext.globalCompositeOperation='destination-out';
+    outgoingContext.fillStyle=mask;
+    outgoingContext.fillRect(x*outgoingScene.width-r*1.15,y*outgoingScene.height-r*1.15,r*2.3,r*2.3);
+    outgoingContext.globalCompositeOperation='source-over';
+    outgoingScene.style.transformOrigin=(x*100)+'% '+(y*100)+'%';
+    outgoingScene.style.transform='scale('+scale+')';
+    outgoingScene.style.opacity=String(opacity);
+  }
+
+  const track = createTrackLogic(scene, () => fadeScene(true));
   const weather = createRunnerWeather(scene, runnerLights, track);
   const player = createPlayerLogic(scene);
   const obstacles = createObstacleLogic(scene);
@@ -148,7 +183,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     isGrounded: () => player.getCollisionBox().grounded,
     getImuSample,
     isActive: () => isModeActive,
-    isPlaying: () => runnerGame.isPlaying(),
+    isPlaying: () => runnerGame.isPlaying() && !(track.passage()?.s < MOUTH),
     onLeft: () => player.moveLeft(),
     onRight: () => player.moveRight(),
     onJump: () => {
@@ -236,8 +271,9 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
           }
           player.greet(reducedPreview.matches ? 0 : gestureTime);
           updateRunnerAppearanceCamera(camera, 0, approach, reducedPreview.matches ? null : previewTime);
-        } else updateRunnerCamera(camera, player.object.position.x, track.heightAt, track.offsetAt, dt, runnerGame.flightTime());
+        } else updateRunnerCamera(camera, player.object.position.x, track.heightAt, track.offsetAt, dt, runnerGame.flightTime(), track.passage(), track.approach());
       }
+      if (portalOverlay && runnerGame.isPlaying()) updatePortalOverlay();
       applyTrackOffset(player.object, track.offsetAt);
       for (const { mesh } of obstacles.getActive()) applyTrackOffset(mesh, track.offsetAt);
       const { x, z } = player.object.position;
