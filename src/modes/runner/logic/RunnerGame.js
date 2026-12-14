@@ -8,6 +8,7 @@ import { RUNNER_CONFIG } from '../config/config.js';
 import { checkMovingObstacleCollision, checkPlayerObstacleCollision } from './CollisionLogic.js';
 import { saveRunnerScore } from '../../../core/storage.js';
 import { getRunnerCharacter, RUNNER_CHARACTERS } from '../theme/wardrobe.js';
+import { LEVEL, advanceRamp } from './Passage.js';
 import { riverFall } from './RunnerMotion.js';
 import { calculateRunnerScore } from './RunnerScore.js';
 
@@ -328,6 +329,15 @@ export function createRunnerGame({
         updateKangarooStumble(dt);
         return;
       }
+      const passage = track.passage();
+      if (passage && passage.s < LEVEL) {
+        const travel = advanceRamp(passage.s,dt,RUNNER_CONFIG.speedStart);
+        track.advancePassage(travel);
+        player.followRamp(passage.x,dt,travel);
+        player.object.position.y += track.heightAt(0);
+        // Only count distance on the playable course.
+        return;
+      }
       const previousTime = launchTime;
       launchTime += dt;
       const dz = launchDistance(launchTime) - launchDistance(previousTime);
@@ -340,6 +350,7 @@ export function createRunnerGame({
         }
       }
 
+      if (passage) track.advancePassage(dz);
       track.update(dz, dt);
       platforms.update(dz, obstacles.getActive(), blocksPlatformBetween, track.heightAt, track.offsetAt);
       const platformImpact = player.update(dt, groundHeightAt, deckCenterAt, dz);
@@ -359,6 +370,13 @@ export function createRunnerGame({
         eagle.reset();
         spawnTimer = 0;
         onEnvironmentChange(underwater);
+        const ramp = track.passage();
+        if (ramp) {
+          player.followRamp(ramp.x,0,0);
+          player.object.position.y += track.heightAt(0);
+          hud.showScore(distance,gold);
+          return;
+        }
       }
 
       spawnTimer -= dz;

@@ -42,6 +42,7 @@ function simulateImpact({ platformImpact = null, penguinHit = false, kangarooHit
     showCrash: () => 0
   };
   const track = {
+    passage: () => null,
     updateWolf() {},
     blocksSpawnBetween: () => false,
     hasGradeOrBendBetween: () => false,

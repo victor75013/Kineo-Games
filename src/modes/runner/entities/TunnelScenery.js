@@ -1,3 +1,4 @@
+import { createReefMaterial, reef } from './Reef.js';
 import * as THREE from '../../../core/three.js';
 import { RUNNER_THEME } from '../theme/theme.js';
 import { batch, tint } from './ArchGeometry.js';
@@ -130,6 +131,7 @@ function createSuspension(time) {
 
 export function createTunnelScenery(radius, length, time, caustic) {
   const smoothstep = THREE.MathUtils.smoothstep;
+  const reefMaterial = createReefMaterial(time);
   const stone = new THREE.IcosahedronGeometry(1, 1);
   const pebble = new THREE.DodecahedronGeometry(1, 0);
   const masonry = new THREE.BoxGeometry(1, 1, 1);
@@ -316,6 +318,7 @@ export function createTunnelScenery(radius, length, time, caustic) {
     plants.material = plantMaterial;
     plants.geometry.computeBoundingSphere();
     plants.geometry.boundingSphere.radius += 1;
+    plants.add(reef(section, radius, length, reefMaterial, depth));
     chunk.add(plants);
 
     const points = [];

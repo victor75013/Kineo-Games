@@ -90,6 +90,19 @@ export function createPlayerLogic(scene) {
       setFrame(FIRST_BEAT);
     },
 
+    followRamp(x,dt,travel) {
+      lane = RUNNER_CONFIG.lanes.indexOf(x);
+      jumpY = vy = slideT = 0;
+      queuedSlide = jumping = false;
+      grounded = true;
+      rig.scale.y = 1;
+      player.position.x += (x-player.position.x)*(1-Math.exp(-dt*13));
+      strideTime += .78*dt + .22*travel/RUNNER_CONFIG.speedStart;
+      const beat = strideTime/BEAT_SECONDS;
+      player.position.y = Math.sin(Math.PI*beat/4)**2*.035;
+      setFrame(Math.floor(beat)%8);
+    },
+
     moveLeft() {
       lane = Math.max(0, lane - 1);
     },

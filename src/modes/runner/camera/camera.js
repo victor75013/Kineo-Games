@@ -4,6 +4,8 @@
    Qui le modifie : Direction Artistique 3D Runner
 -------------------------------------------------- */
 
+import { passageShot, MOUTH, blend } from '../logic/Passage.js';
+
 export const RUNNER_CAMERA_CONFIG = {
   fov: 70,
   near: 0.1,
@@ -37,15 +39,28 @@ function flight(t) {
   return { back: 1.85 * pull - .42 * dive, lift: .52 * pull - .63 * dive };
 }
 
-export function updateRunnerCamera(camera, playerX, heightAt, offsetAt, dt = 1 / 60, elapsed = Infinity) {
+export function updateRunnerCamera(camera, playerX, heightAt, offsetAt, dt = 1 / 60, elapsed = Infinity, passage = null, approach = 0) {
   const { height, distanceZ, lookAtY, lookAtZ } = RUNNER_CAMERA_CONFIG;
   setRunnerFraming(camera);
   const { back, lift } = flight(elapsed);
-  const z = distanceZ + back;
-  const followX = playerX * RUNNER_CAMERA_CONFIG.playerFollowMultiplier + offsetAt(z);
-  camera.position.x += (followX - camera.position.x) * (1 - (1 - RUNNER_CAMERA_CONFIG.followLerp) ** (dt * 60));
-  camera.position.set(camera.position.x, height + lift + heightAt(z) * 0.6, z);
-  camera.lookAt(playerX * RUNNER_CAMERA_CONFIG.lookAtMultiplierX + offsetAt(lookAtZ), lookAtY + heightAt(lookAtZ), lookAtZ);
+  const shot = passageShot(passage?.s ?? 0, passage?.entering ?? true);
+  const joining = passage && passage.s<4;
+  const w = passage ? shot.weight*mix(passage.approach ?? 1,1,blend(0,4,passage.s)) : approach;
+  const z = mix(distanceZ+back,shot.back,w);
+  const side = Math.sign(passage?.x ?? playerX);
+  // Keep the lens inside the last ring if a lane change is requested
+  // immediately after the player reaches the open deck.
+  const focus = passage ? mix(passage.x,playerX,blend(MOUTH+3,MOUTH+6,passage.s))
+    + side*shot.sway*.39 : playerX;
+  const followX = mix(playerX * RUNNER_CAMERA_CONFIG.playerFollowMultiplier,focus,w) + offsetAt(z);
+  const follow = mix(RUNNER_CAMERA_CONFIG.followLerp,.23,w);
+  const eyeX = camera.position.x+(followX-camera.position.x)*(1-(1-follow)**(dt*60));
+  const datum = joining ? heightAt(0) : 0;
+  const eyeY = mix(height+lift+(joining ? datum : heightAt(z)*.6),heightAt(0)+(passage ? shot.lift : 1.86),w);
+  camera.position.set(eyeX,eyeY,z);
+  camera.lookAt(mix(playerX*RUNNER_CAMERA_CONFIG.lookAtMultiplierX,playerX,w)+offsetAt(lookAtZ),
+    mix(lookAtY+(joining ? datum : heightAt(lookAtZ)),heightAt(0)+shot.aim,w),mix(lookAtZ,-2,w));
+  if (passage) camera.rotateZ(-side*.045*shot.sway);
 }
 
 const ease = t => t * t * t * (10 + t * (6 * t - 15));
