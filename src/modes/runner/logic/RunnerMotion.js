@@ -1,3 +1,5 @@
+import { RUNNER_CONFIG } from '../config/config.js';
+
 // Alternate the support leg every four beats. Negative keys mirror a drawing
 // where the painted sheet repeats the same support instead of changing feet.
 const strides = [
@@ -24,7 +26,8 @@ const contacts = [
 export function motionCell(index, beat, sliding) {
   const key = sliding ? beat + 8 : strides[index][beat];
   const frame = key < 0 ? -key - 1 : key;
-  const x = (frame % 4) * 313 + centers[index][frame];
+  // Keep the full 300px texture window inside the atlas at the outer edges.
+  const x = Math.max(150, Math.min(1104, (frame % 4) * 313 + centers[index][frame]));
   const y = Math.floor(frame / 4) * 313 + contacts[index][frame];
   return { x, y, mirror: key < 0, frame };
 }
@@ -32,4 +35,28 @@ export function motionCell(index, beat, sliding) {
 export function slideBeat(progress) {
   // Drop, transfer weight to the hand, glide, tuck and spring up.
   return [.08, .16, .245, .49, .72, .82, .91, Infinity].findIndex(end => progress < end);
+}
+
+// The right foot supports the first step after both the pivot and a jump.
+export const BEAT_SECONDS = .0725;
+export const FIRST_BEAT = 5;
+
+export function jumpBeat(vy) {
+  const speed = vy / RUNNER_CONFIG.jumpVelocity;
+  return speed > .72 ? 0 : speed > .28 ? 1 : speed > -.43 ? 2 : 3;
+}
+
+// Free fall to the river surface, then exponential drag under water.
+export function riverFall(seconds, y, side) {
+  const gravity = RUNNER_CONFIG.gravity;
+  const entry = Math.sqrt(2 * Math.max(0, y + .52) / gravity);
+  const air = Math.min(seconds, entry);
+  const drag = -Math.expm1(-(seconds - air));
+  const reach = 1 - Math.exp(-5 * seconds);
+  return {
+    y: y - gravity * air * (.5 * air + drag),
+    dz: -1.15 * reach,
+    lean: side * .24 * Math.sin(7 * seconds) * reach,
+    frame: seconds < .08 ? 0 : seconds < .17 ? 1 : seconds < .29 ? 2 : 3
+  };
 }

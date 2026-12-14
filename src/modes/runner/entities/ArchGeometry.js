@@ -110,11 +110,11 @@ export function stoneDetails(stone, detail, random, palette) {
       x + size * (u * Math.cos(angle) - v * Math.sin(angle)),
       y + size * (u * Math.sin(angle) + v * Math.cos(angle)), z + w * size
     ];
-    const shape = [[0,0,0],[-.35,.04,.05],[-.63,-.43,.13],[-.28,-.35,.23],
-      [0,-1,.37],[.28,-.35,.23],[.63,-.43,.13],[.35,.04,.05]].map(project);
-    const mid = project([0,-.31,.38]);
+    const shape = [[0,0,0],[-.32,.035,.05],[-.51,-.14,.11],[-.59,-.46,.13],[-.36,-.39,.17],[-.27,-.67,.19],
+      [0,-.96,.28],[.27,-.67,.19],[.36,-.39,.17],[.59,-.46,.13],[.51,-.14,.11],[.32,.035,.05]].map(project);
+    const mid = project([0,-.34,.235]);
     for (let i = 0; i < shape.length; i++) {
-      const tone = brightness * (i < 4 ? 1.13 : .85);
+      const tone = brightness * (i < 6 ? 1.04 : .84);
       detail.triangle(mid, shape[i], shape[(i+1) % shape.length],
         tint(hue, tone), tint(hue, tone * .84), tint(hue, tone));
     }

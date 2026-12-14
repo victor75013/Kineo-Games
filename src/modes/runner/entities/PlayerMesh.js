@@ -5,6 +5,7 @@
 -------------------------------------------------- */
 
 import * as THREE from '../../../core/three.js';
+import { PROFILE, PIVOT, PUSH_OFF } from '../logic/RunnerGreeting.js';
 import { motionCell } from '../logic/RunnerMotion.js';
 import { RUNNER_CONFIG } from '../config/config.js';
 import { RUNNER_THEME } from '../theme/theme.js';
@@ -187,6 +188,15 @@ export function createPlayerMesh() {
   previewTexture.repeat.set(0.5, 0.5);
   // Registration in source pixels: hips stay over the feet as the arm
   // extends, instead of centring each frame on its changing silhouette.
+  function loadTransitions(file) {
+    const sheet = loader.load(artUrl(file), updateVisibility);
+    sheet.generateMipmaps = false;
+    sheet.minFilter = THREE.LinearFilter;
+    return sheet;
+  }
+  const transitions = loadTransitions('runner-pivot-landing.png');
+  const links = loadTransitions('runner-stride-links.png');
+  const hurdles = loadTransitions('runner-hurdles.png');
   const readySheets = [];
   const motionSheets = [];
   const anchors = [
@@ -292,9 +302,10 @@ export function createPlayerMesh() {
   function showSprite(mesh, uniforms, source, cell) {
     const greetings = readySheets[presetIndex];
     if (pose === 'greeting' && greetings?.image) {
-      const row = Math.floor(frame / 4);
+      const key = frame === PROFILE ? 8 : frame === PIVOT ? 13 : frame === PUSH_OFF ? 15 : frame;
+      const row = Math.floor(key / 4);
       const bottom = row * 313 + soles[presetIndex][row];
-      const center = (frame % 4) * 313 + anchors[presetIndex][frame];
+      const center = (key % 4) * 313 + anchors[presetIndex][key];
       const size = greetings.image.width;
       greetings.repeat.set(312 / size, 312 / size);
       greetings.offset.set((center - 156) / size, 1 - bottom / size);
@@ -357,6 +368,35 @@ export function createPlayerMesh() {
     uniforms.head.value.set(...getRunnerHeadBounds(source.key, cell, character));
   }
 
+  // The cutouts are registered on a common plane. Keep the torso at the
+  // same height above the board even when the trailing leg folds underneath.
+  const linkRows = [316, 626, 939, 1253];
+  const fallRows = [319, 632, 941, 1253];
+  const fallFrames = [
+    [hurdles, 170, false], [links, 774, false], [hurdles, 475, false],
+    [links, 1094, true]
+  ];
+  function showTransition(texture, center, mirror = false) {
+    const profile = texture === transitions;
+    const rows = profile ? [312, 625, 934, 1250] : texture === links ? linkRows : fallRows;
+    const bottom = rows[presetIndex];
+    const height = bottom - (rows[presetIndex - 1] ?? 0);
+    const size = texture.image.width;
+    texture.repeat.set(312 / size, height / size);
+    texture.offset.set((center - 156) / size, 1 - bottom / size);
+    runSprite.visible = profile;
+    motion.visible = !profile;
+    const sprite = profile ? runSprite : motion;
+    if (profile) sprite.material = greetingMaterial;
+    sprite.material.map = sprite.customDepthMaterial.map = texture;
+    sprite.material.color.setHex(0xffffff);
+    sprite.rotation.set(0, 0, lateralLean);
+    const scale = .935 / 312;
+    sprite.scale.set(mirror ? -.935 : .935, scale * height, 1);
+    sprite.position.set(0, runSize * scale * height / 2, 0);
+    slideSprite.visible = slideTransition.visible = fallback.visible = false;
+  }
+
   function showMotion(texture) {
     const { x, y, mirror, frame: cell } = motionCell(presetIndex, frame, pose === 'slide');
     const size = texture.image.width;
@@ -367,20 +407,29 @@ export function createPlayerMesh() {
     texture.offset.set((x - 150) / size, 1 - y / size);
     motion.material.map = motion.customDepthMaterial.map = texture;
     motion.scale.set((mirror ? -300 : 300) * scale, height * scale, 1);
+    motion.rotation.z = 0;
     motion.position.y = runSize * height * scale / 2;
     runSprite.visible = slideSprite.visible = slideTransition.visible = fallback.visible = false;
   }
 
   function updateVisibility() {
+    if (pose === 'greeting') {
+      if (frame === PROFILE && transitions.image) return showTransition(transitions, 168);
+      if (frame === PIVOT && links.image) return showTransition(links, 166);
+      if (frame === PUSH_OFF && links.image) return showTransition(links, 466);
+    }
+    if (pose === 'waterFall' && links.image && hurdles.image) {
+      return showTransition(...fallFrames[frame]);
+    }
     const sheet = motionSheets[presetIndex];
     motion.visible = Boolean(sheet?.image && (pose === 'run' || pose === 'slide'));
     if (motion.visible) return showMotion(sheet);
     const sprites = spriteSets[character];
-    const desiredKey = pose === 'crash' ? impactType : pose === 'preview' || pose === 'greeting' ? 'appearance' : pose;
+    const desiredKey = pose === 'waterFall' ? 'jump' : pose === 'crash' ? impactType : pose === 'preview' || pose === 'greeting' ? 'appearance' : pose;
     const paintedHair = desiredKey === 'appearance' && haircut === 2 ? sprites.appearanceMedium : null;
     const source = [paintedHair, sprites[desiredKey], sprites.run, sprites.appearance].find(sprite => sprite?.ready);
     const isAppearance = source?.key === 'appearance' || source?.key === 'appearanceMedium';
-    const cell = pose === 'run' ? Math.floor(frame / 2) : pose === 'greeting' ? 0 : isAppearance && desiredKey !== 'appearance' ? 3 : frame;
+    const cell = pose === 'waterFall' ? Math.min(frame, 3) : pose === 'run' ? Math.floor(frame / 2) : pose === 'greeting' ? 0 : isAppearance && desiredKey !== 'appearance' ? 3 : frame;
     const impact = pose === 'crash' ? crashPoses[impactType] : null;
     // Keep self-shadow bands off the flat portrait while the camera is close.
     runSprite.receiveShadow = pose !== 'preview' && pose !== 'greeting' && pose !== 'appearance';

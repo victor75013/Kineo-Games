@@ -5,28 +5,12 @@ import { RUNNER_CONFIG } from '../config/config.js';
 import { RUNNER_THEME } from '../theme/theme.js';
 import { getRunnerTexture } from '../theme/materials.js';
 import { createMeadow, meadowTexture, meadowStoneTexture } from './Meadow.js';
+import { createRiverDetails } from './River.js';
 import { createRunnerArch } from './RunnerArch.js';
 import { createKangaroo, createRunnerScenery, createWinterAnimals } from './RunnerScenery.js';
 
-function createFlagstoneGeometry() {
-  const outline = new THREE.Shape();
-  outline.moveTo(0.10, 0.03);
-  outline.lineTo(0.87, 0.045);
-  outline.lineTo(0.97, 0.15);
-  outline.lineTo(0.95, 0.82);
-  outline.lineTo(0.88, 0.96);
-  outline.lineTo(0.14, 0.95);
-  outline.lineTo(0.035, 0.85);
-  outline.lineTo(0.048, 0.16);
-  outline.closePath();
-
-  const geometry = new THREE.ExtrudeGeometry(outline, {
-    depth: 0.045, bevelSize: 0.022, bevelThickness: 0.018, bevelSegments: 1
-  });
-  geometry.translate(-0.5, -0.5, 0);
-  geometry.rotateX(-Math.PI / 2);
-  return geometry;
-}
+import { createCanopyGeometry, createBroadleafTrunk } from './Woodland.js';
+import { flagstones } from './Flagstones.js';
 
 function createGrassTuftGeometry() {
   const geometry = new THREE.BufferGeometry();
@@ -58,24 +42,6 @@ function createPalmFrondGeometry() {
   frond.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   frond.computeVertexNormals();
   return frond;
-}
-
-function createCanopyGeometry() {
-  const geometry = new THREE.IcosahedronGeometry(1, 2);
-  const points = geometry.getAttribute('position');
-  const shades = [];
-  for (let index = 0; index < points.count; index++) {
-    const x = points.getX(index);
-    const y = points.getY(index);
-    const z = points.getZ(index);
-    const form = 0.92 + 0.08 * Math.sin(x * 8 + y * 6) * Math.cos(z * 9);
-    const light = 0.93 + y * 0.07 + Math.sin(x * 7 - z * 5) * 0.035;
-    points.setXYZ(index, x * form, y * form, z * form);
-    shades.push(light, light, light);
-  }
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(shades, 3));
-  // Keep the smooth normals of the original sphere across the canopy lobes.
-  return geometry;
 }
 
 export function createTrackSegments() {
@@ -115,14 +81,21 @@ export function createTrackSegments() {
   canopyTexture.wrapT = THREE.MirroredRepeatWrapping;
   canopyTexture.repeat.set(2, 1.5);
   canopyTexture.anisotropy = 4;
-  const canopyMaterial = new THREE.MeshLambertMaterial({ map: canopyTexture, vertexColors: true });
+  const canopyMaterial = new THREE.MeshLambertMaterial({ map: canopyTexture, vertexColors: true, side: THREE.DoubleSide });
   const snowCover = { value: 0 };
   canopyMaterial.onBeforeCompile = shader => {
     shader.uniforms.snowCover = snowCover;
     shader.vertexShader = 'varying float runnerCanopyHeight;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>',
       '#include <begin_vertex>\nrunnerCanopyHeight = position.y;'
-    );
+    ).replace('#include <lights_lambert_vertex>', `
+      #include <lights_lambert_vertex>
+      // Thin leaves transmit sunlight when the camera sees their underside.
+      #ifdef DOUBLE_SIDED
+        vLightBack = mix(vLightBack, vLightFront, .76);
+        vIndirectBack = mix(vIndirectBack, vIndirectFront, .76);
+      #endif
+    `);
     shader.fragmentShader = 'varying float runnerCanopyHeight;\nuniform float snowCover;\n' +
       shader.fragmentShader.replace('#include <color_fragment>', `
         #include <color_fragment>
@@ -136,7 +109,7 @@ export function createTrackSegments() {
   const sandstoneUrl = new URL('../../../../assets/art/runner-sandstone.jpg', import.meta.url);
   const sandstone = textureLoader.load(sandstoneUrl.href);
   sandstone.anisotropy = 4;
-  const pavingMaterial = new THREE.MeshLambertMaterial({ map: sandstone });
+  const pavingMaterial = new THREE.MeshLambertMaterial({ map: sandstone, vertexColors: true });
   function coverGroundWithSnow(surface, coverage) {
     surface.customProgramCacheKey = () => `runner-ground-snow-${coverage}`;
     surface.onBeforeCompile = shader => {
@@ -174,7 +147,7 @@ export function createTrackSegments() {
   const bankFloor = new THREE.BoxGeometry(trackWidth, trackHeight, bankLength);
   const waterLevel = -0.52;
   const waterMaterial = new THREE.MeshPhongMaterial({
-    color: 0x267d9e, emissive: 0x05202b, shininess: 90, transparent: true, opacity: 0.69, depthWrite: false
+    color: 0x408d88, emissive: 0x05202b, shininess: 38, specular: 0x080e0f, transparent: true, opacity: 0.41, depthWrite: false
   });
   const riverTime = { value: 0 };
   const puddleGeometry = new THREE.PlaneGeometry(2, 2);
@@ -207,10 +180,10 @@ export function createTrackSegments() {
   const rainPuddles = [];
   waterMaterial.onBeforeCompile = shader => {
     shader.uniforms.riverTime = riverTime;
-    shader.vertexShader = 'varying vec2 riverPosition;\n' + shader.vertexShader.replace(
-      '#include <begin_vertex>', '#include <begin_vertex>\nriverPosition = position.xz;'
+    shader.vertexShader = 'attribute float bankSide; varying vec3 riverPosition;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nriverPosition = vec3(position.xz, bankSide);'
     );
-    shader.fragmentShader = 'varying vec2 riverPosition;\nuniform float riverTime;\n' +
+    shader.fragmentShader = 'varying vec3 riverPosition;\nuniform float riverTime;\n' +
       shader.fragmentShader.replace('#include <color_fragment>', `
         #include <color_fragment>
         float drift = riverPosition.x - riverTime * 1.3;
@@ -220,20 +193,20 @@ export function createTrackSegments() {
         float glint = smoothstep(0.65, 1.3, 0.72 * waves + 0.38 * crossWave + 0.24 * ripples);
         float current = 0.5 + 0.5 * sin(drift * 0.8 + riverPosition.y * 2.4);
         diffuseColor.rgb *= 0.78 + 0.28 * current + waves * 0.09 + ripples * 0.04;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.58, 0.83, 0.88), glint * 0.39);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.58, 0.83, 0.88), glint * 0.36);
+        float edge = abs(riverPosition.z) + waves * .018 + crossWave * .025;
+        float foam = smoothstep(.925,.975,edge) + .62 * smoothstep(.87,.9,edge) * (1.-smoothstep(.9,.91,edge));
+        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.32,.67,.53),smoothstep(.43,.98,edge)*.6);
+        float sparkle = smoothstep(.84,.94,glint);
+        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.65,.84,.73),foam+sparkle*(1.-foam));
+        diffuseColor.a = mix(diffuseColor.a,.73,max(foam,sparkle));
       `);
   };
-  const bankWall = new THREE.BoxGeometry(trackWidth, 0.54, 0.12);
   const riverBankMaterial = material(0x665343);
   coverGroundWithSnow(riverBankMaterial, 0.77);
-  const riverBedMaterial = material(0x24404a);
+  const riverBedMaterial = material(0x275557);
   const bridgeWidth = (lanes[1] - lanes[0]) * 0.86;
-  const bridgeBoard = new THREE.BoxGeometry(bridgeWidth, 0.14, 0.36);
-  const bridgeBeam = new THREE.BoxGeometry(0.16, 0.24, waterGapHalfLength * 2 + 0.52);
-  const bridgeWood = new THREE.MeshLambertMaterial({ map: getRunnerTexture('wood'), color: 0xc2905b });
-  const fishBody = new THREE.IcosahedronGeometry(1, 1);
-  const fishTail = new THREE.ConeGeometry(1, 1, 3);
-  const fishColors = [0xffb16f, 0xd7e1c9, 0x99bccc].map(material);
+  const addRiverDetails = createRiverDetails(bridgeWidth, waterGapHalfLength, waterLevel, trackWidth, riverEdges);
 
   function riverEdges(x) {
     const outside = Math.max(0, Math.abs(x) - trackWidth / 2);
@@ -286,12 +259,12 @@ export function createTrackSegments() {
     });
     riverTerrain.push([ground, grassMaterial], [bank, riverBankMaterial]);
   }
-  riverTerrain.push([riverStrip(x => riverEdges(x).map(z => [z, waterLevel])), waterMaterial]);
+  const surface = riverStrip(x => riverEdges(x).map(z => [z, waterLevel]));
+  const sides = Float32Array.from({ length: surface.attributes.position.count }, (_, i) => i % 2 ? 1 : -1);
+  surface.setAttribute('bankSide', new THREE.BufferAttribute(sides, 1));
+  riverTerrain.push([surface, waterMaterial]);
   riverTerrain.push([riverStrip(x => riverEdges(x).map(z => [z, waterLevel - 0.47])), riverBedMaterial]);
   const waterGaps = [];
-  const tileGeometry = createFlagstoneGeometry();
-  const tileRows = 10;
-  const tileLength = segmentLength / tileRows;
   const joints = lanes.slice(1).map((lane, index) => (lanes[index] + lane) / 2);
   const laneEdges = [-trackWidth / 2, ...joints, trackWidth / 2];
   const jointWidth = 0.105;
@@ -310,8 +283,8 @@ export function createTrackSegments() {
   const tuftsPerJoint = 7;
   const trunkGeometry = new THREE.CylinderGeometry(0.16, 0.42, 1, 9, 4);
   const branchGeometry = new THREE.CylinderGeometry(0.07, 0.17, 1, 7);
+  const broadleafTrunk = createBroadleafTrunk();
   const canopyGeometry = createCanopyGeometry();
-  const pebbleGeometry = new THREE.IcosahedronGeometry(1, 0);
   const palmTrunkGeometry = new THREE.CylinderGeometry(0.13, 0.25, 1, 7);
   const frondGeometry = createPalmFrondGeometry();
   const firGeometry = new THREE.ConeGeometry(1, 1, 12);
@@ -383,72 +356,8 @@ export function createTrackSegments() {
         mesh.receiveShadow = true;
         group.add(mesh);
       }
-      for (const side of [-1, 1]) {
-        const wall = new THREE.Mesh(bankWall, mortarMaterial);
-        wall.position.set(0, -0.305, side * (waterGapHalfLength + 0.06));
-        wall.receiveShadow = true;
-        group.add(wall);
-      }
+      addRiverDetails(group);
 
-      const bridge = new THREE.Group();
-      for (let board = -6; board <= 6; board++) {
-        const plank = new THREE.Mesh(bridgeBoard, bridgeWood);
-        plank.position.set(0, -0.105, board * 0.36);
-        plank.castShadow = true;
-        plank.receiveShadow = true;
-        bridge.add(plank);
-      }
-      for (const side of [-1, 1]) {
-        const beam = new THREE.Mesh(bridgeBeam, barkMaterial);
-        beam.position.set(side * bridgeWidth * 0.39, -0.29, 0);
-        bridge.add(beam);
-      }
-      bridge.visible = false;
-      group.userData.bridge = bridge;
-      group.add(bridge);
-
-      const pebbles = new THREE.InstancedMesh(pebbleGeometry, firMaterial, 64);
-      for (let pebble = 0; pebble < 64; pebble++) {
-        const side = pebble % 2 ? 1 : -1;
-        const x = side * (trackWidth / 2 + 0.45 + (pebble * 23 % 67) * 0.55);
-        const bankSide = pebble % 4 < 2 ? -1 : 1;
-        const edge = riverEdges(x)[bankSide < 0 ? 0 : 1];
-        const shoreWidth = Math.min(0.52, (Math.abs(x) - trackWidth / 2) * 0.2);
-        const size = 0.09 + (pebble * 7 % 13) * 0.013;
-        addInstance(pebbles, pebble, x, -0.1, edge + bankSide * (shoreWidth + size * 0.35),
-          size, size * 0.64, size * 0.82, [0x817d72, 0xa39b8d, 0x666c68][pebble % 3], pebble);
-      }
-      pebbles.receiveShadow = true;
-      group.add(pebbles);
-
-      const school = new THREE.Group();
-      const fish = Array.from({ length: 8 }, (_, fishIndex) => {
-        const swimmer = new THREE.Group();
-        const body = new THREE.Mesh(fishBody, fishColors[fishIndex % fishColors.length]);
-        body.scale.set(0.23, 0.095, 0.105);
-        const tail = new THREE.Mesh(fishTail, body.material);
-        tail.rotation.z = -Math.PI / 2;
-        tail.scale.set(0.095, 0.16, 0.06);
-        tail.position.x = -0.25;
-        swimmer.add(body, tail);
-        school.add(swimmer);
-        return { swimmer, tail };
-      });
-      school.userData.updateScenery = time => {
-        fish.forEach(({ swimmer, tail }, fishIndex) => {
-          const phase = time * (0.75 + fishIndex % 3 * 0.15) + fishIndex * 2.1 + index;
-          const x = (fishIndex - 3.5) * 2.65 + Math.sin(phase) * 1.65;
-          const [near, far] = riverEdges(x);
-          swimmer.position.set(x, waterLevel - 0.16 - fishIndex % 3 * 0.04,
-            (near + far) / 2 + Math.sin(phase * 1.7) * 0.63);
-          const dx = Math.cos(phase) * 1.65;
-          const dz = Math.cos(phase * 1.7) * 1.07;
-          swimmer.rotation.y = Math.atan2(-dz, dx);
-          tail.rotation.y = Math.sin(time * 13 + fishIndex) * 0.4;
-        });
-      };
-      school.userData.updateScenery(0);
-      group.add(school);
     } else {
       const terrain = new THREE.Mesh(grassGeometry, grassMaterial);
       terrain.position.y = -0.1;
@@ -456,7 +365,11 @@ export function createTrackSegments() {
       group.add(terrain);
     }
 
+    const landmark = landmarks.find(item => item.section === index);
     function bankPosition(x, z) {
+      // Keep approach and exit clear of boulders, trunks and bushes.
+      if (landmark?.kind === 'tapirs' && Math.abs(x)<11 && z>1) return -z;
+      if (index%7===2 && Math.abs(x)<7 && z>1) return -z;
       if (!hasWaterGap) return z;
       const [near, far] = riverEdges(x);
       return z < 0 ? Math.min(z, near - 1) : Math.max(z, far + 1);
@@ -483,22 +396,9 @@ export function createTrackSegments() {
     rainPuddles.push(puddles);
     group.add(puddles);
 
-    const tiles = new THREE.InstancedMesh(tileGeometry, pavingMaterial,
-      (hasWaterGap ? 2 * Math.round(bankLength / tileLength) : tileRows) * lanes.length);
+    const tiles = new THREE.Mesh(flagstones(index, laneEdges, segmentLength,
+      hasWaterGap ? waterGapHalfLength : 0, paving), pavingMaterial);
     tiles.receiveShadow = true;
-    let tileIndex = 0;
-    for (let row = 0; row < tileRows; row++) {
-      const z = (row + 0.5) * tileLength - segmentLength / 2;
-      if (hasWaterGap && Math.abs(z) < waterGapHalfLength) continue;
-      for (let column = 0; column < lanes.length; column++) {
-        const left = laneEdges[column];
-        const right = laneEdges[column + 1];
-        const tint = paving[(index * 11 + row * 7 + column * 3 + row * column) % paving.length];
-        const yaw = (index + row + column) % 2 * Math.PI;
-        addInstance(tiles, tileIndex++, (left + right) / 2, -0.055, z,
-          right - left - 0.035, 1, tileLength - 0.018, tint, yaw);
-      }
-    }
 
     const tufts = new THREE.InstancedMesh(tuftGeometry, tuftMaterial, joints.length * tuftsPerJoint);
     tufts.receiveShadow = true;
@@ -523,7 +423,7 @@ export function createTrackSegments() {
     const treeCount = 8;
     const winterBroadleafCount = 2;
     function createBroadleafMeshes(count) {
-      const trunks = new THREE.InstancedMesh(trunkGeometry, barkMaterial, count);
+      const trunks = new THREE.InstancedMesh(broadleafTrunk, barkMaterial, count);
       const branches = new THREE.InstancedMesh(branchGeometry, barkMaterial, count * 2);
       const crowns = new THREE.InstancedMesh(canopyGeometry, canopyMaterial, count * 3);
       for (const mesh of [trunks, branches, crowns]) {
@@ -576,33 +476,39 @@ export function createTrackSegments() {
       const side = tree % 2 ? 1 : -1;
       const depth = Math.floor(tree / 2);
       const distanceFromPath = 7.5 + depth * 7 + ((index + tree * 3) % 5) * 0.6;
-      const treeZ = ((index * 3 + tree * 7) % 9) - 4;
+      const frameOak = index===1 && tree===0;
+      const treeZ = frameOak ? -2.05 : ((index * 3 + tree * 7) % 9) - 4;
       const clearance = archHalfDepth + Math.max(crownHalfWidth, crownHalfDepth);
       const nearArch = Math.abs(group.position.z + treeZ - RUNNER_CONFIG.previewGateZ) < clearance ||
         archSegments.some(archSegment => distanceAlongTrack(index, archSegment, treeZ) < clearance);
       const besidePennants = archIndex % 4 === 3 && Math.abs(treeZ) < clearance;
       const extent = besidePennants ? trackWidth / 2 + 5.95 : archHalfWidth;
       const safeDistance = nearArch ? Math.max(distanceFromPath, extent + crownHalfWidth) : distanceFromPath;
-      const x = side * clearLandmarks(index, side, safeDistance, treeZ, 3.2);
+      const x = frameOak ? -6.68 : side * clearLandmarks(index, side, safeDistance, treeZ, 3.2);
       const z = bankPosition(x, treeZ);
-      const height = 4.5 + ((index * 7 + tree * 3) % 7) * 0.55;
+      const height = frameOak ? 7.72 : 4.85 + ((index * 5 + tree * 3) % 7) * 0.44;
       // Alternate which row keeps its broadleaf trees through winter.
       const slot = tree ^ (index % 2 ? 2 : 0);
       const yearRound = slot < winterBroadleafCount;
       const { trunks, branches, crowns } = yearRound ? yearRoundTrees : summerTrees;
       const instance = yearRound ? slot : slot - winterBroadleafCount;
       if (!yearRound) addChristmasFir(instance, x, z, height);
-      const treeTint = (index + tree) % leaves.length;
-      addInstance(trunks, instance, x, height / 2 - 0.1, z, 1, height, 1, 0xffffff, tree * 0.75);
-      addInstance(branches, instance * 2, x - side * 0.47, height * 0.71, z + 0.16,
-        1.2, height * 0.40, 1.2, 0xffffff, 0.2, side * 0.5);
-      addInstance(branches, instance * 2 + 1, x + side * 0.66, height * 0.77, z - 0.20,
-        1.25, height * 0.43, 1.25, 0xffffff, -0.38, -side * 0.54);
-      addInstance(crowns, instance * 3, x, height, z, crownHalfWidth, 2.2, crownHalfDepth, leaves[treeTint], tree * 0.62);
-      addInstance(crowns, instance * 3 + 1, x + side * 1.15, height + 0.9, z + 0.42,
-        2.05, 1.75, 2.05, leaves[(treeTint + 1) % leaves.length], index * 0.78);
-      addInstance(crowns, instance * 3 + 2, x - side * 0.65, height + 1.15, z - 0.45,
-        1.62, 1.39, 1.65, leaves[treeTint], index * 0.48);
+      const tint = [0x6da468,0x679764,0x83a962,0x92ac5d][(index+tree)%4];
+      addInstance(trunks, instance, x, height/2-.1, z, 1, height, 1, 0xffffff, tree*.75);
+      for (let fork=0;fork<2;fork++) {
+        const sign = fork===0 ? -side : side;
+        const reach = frameOak && fork===0 ? 2.64 : 1.48+.19*Math.sin(index+tree+fork);
+        const rise = height*(fork===0 ? .37 : .43);
+        const start = height*(frameOak ? .54 : fork===0 ? .43 : .49);
+        const yaw = frameOak ? -.12 : fork===0 ? .28 : -.35;
+        const dx = sign*reach*Math.cos(yaw), dz = -sign*reach*Math.sin(yaw);
+        addInstance(branches,instance*2+fork,x+dx*.5,start+rise*.5,z+dz*.5,
+          1.45,Math.hypot(reach,rise),1.45,0xffffff,yaw,-sign*Math.atan2(reach,rise));
+        addInstance(crowns,instance*3+fork,x+dx,start+rise+.45,z+dz,
+          1.65,1.42,1.83,fork===0 ? tint : 0x609467,index*.83+tree+fork);
+      }
+      addInstance(crowns,instance*3+2,x,height+.74,z,2.52,1.91,2.29,
+        depth===0 ? 0xb5c458 : 0x88af69,index*1.2+tree);
     }
     // Low crowns behind the trunks close the horizon without blocking the track.
     const thicket = new THREE.InstancedMesh(canopyGeometry, canopyMaterial, 12);
@@ -617,12 +523,11 @@ export function createTrackSegments() {
       const h = (far ? 3.2 : .95) + ((index*7+k*3)%9)*.13;
       const radius = far ? 3.9 : 1.95;
       addInstance(thicket,k,x,.12,z,radius,h,radius,
-        far ? [0x2d6350,0x457854,0x2c5742][(index+k)%3] : leaves[(k+index)%4],k+index*.8);
+        far ? [0x528876,0x548963,0x548871][(index+k)%3] : [0x629548,0x47835b,0x7ba74d,0x559264][(k+index)%4],k+index*.8);
     }
-    const landmark = landmarks.find(item => item.section === index);
     const { rocks, flowers } = createMeadow({
       index, halfWidth: trackWidth / 2, length: segmentLength, bankPosition,
-      water: hasWaterGap, arch: archIndex !== -1, gateZ: RUNNER_CONFIG.previewGateZ,
+      water: hasWaterGap, riverEdges, arch: archIndex !== -1, gateZ: RUNNER_CONFIG.previewGateZ,
       landmark, rockMaterial, leafMaterial
     });
 
@@ -670,11 +575,12 @@ export function createTrackSegments() {
       const scenery = createRunnerScenery(landmark.kind, landmark.side);
       scenery.position.set(landmark.x * landmark.side, -0.1, 0);
       if (landmark.kind === 'tapirs') {
+        scenery.position.z = 2.8;
         const kangaroo = createKangaroo(trackWidth / 2);
         group.userData.kangaroo = kangaroo;
         group.add(kangaroo.group);
         const winterAnimals = createWinterAnimals(landmark.side, landmark.x, trackWidth / 2);
-        winterAnimals.position.copy(scenery.position);
+        winterAnimals.position.set(scenery.position.x, -.1, 0);
         summerScenery.add(scenery);
         winterScenery.add(winterAnimals);
         winterScenery.userData.updateScenery = winterAnimals.userData.updateScenery;

@@ -12,7 +12,7 @@ const pupils = new THREE.MeshLambertMaterial({ color: 0x17140f });
 
 export function createNightOwl(side, trackHalfWidth) {
   const group = new THREE.Group();
-  group.position.set(side * (trackHalfWidth + 1.1), -0.1, -1.4);
+  group.position.set(side * (trackHalfWidth + 1.1), -0.1, 3.2);
   group.rotation.y = -side * Math.PI / 4;
   group.visible = false;
 

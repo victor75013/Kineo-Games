@@ -8,6 +8,7 @@ import { RUNNER_CONFIG } from '../config/config.js';
 import { checkPlayerObstacleCollision } from './CollisionLogic.js';
 import { saveRunnerScore } from '../../../core/storage.js';
 import { getRunnerCharacter, RUNNER_CHARACTERS } from '../theme/wardrobe.js';
+import { riverFall } from './RunnerMotion.js';
 import { calculateRunnerScore } from './RunnerScore.js';
 
 function easePhase(progress, start, end) {
@@ -160,8 +161,9 @@ export function createRunnerGame({
     crash.elapsed += dt;
     if (crash.water) {
       const progress = reducedMotion?.matches ? 1 : Math.min(crash.elapsed / 0.72, 1);
-      player.showWaterFall(progress < 0.25 ? 2 : 3);
-      player.object.position.y = crash.y - (crash.y + 2.6) * Math.min(1, (progress / 0.83) ** 2);
+      const fall = riverFall(progress * .72, crash.y, crash.x < 0 ? -1 : 1);
+      player.showWaterFall(fall.frame, fall.lean);
+      player.object.position.set(crash.x, fall.y, crash.z + fall.dz);
       if (progress === 1) {
         player.setVisible(false);
         gameOver();
@@ -337,9 +339,10 @@ export function createRunnerGame({
       }
 
       obstacles.update(dz, track.heightAt);
+      track.updateWolf(dt, obstacles.getActive(), platforms);
 
       if (track.missedWaterJump(dz, previousBox, playerBox)) {
-        crash = { water: true, elapsed: 0, y: player.object.position.y };
+        crash = { water: true, elapsed: 0, ...player.object.position };
         onImpact?.({ type: 'water' });
         showCrash();
         return;

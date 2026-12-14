@@ -6,9 +6,14 @@ const wave = [
 const stretch = [
   [.14, 4], [.32, 5], [.49, 6], [1.98, 7], [2.13, 6], [2.27, 5], [2.42, 4]
 ];
+// Carry the weight onto the right foot throughout the pivot. No neutral
+// back-facing hold between the invitation and the first running step.
+export const PROFILE = 16;
+export const PIVOT = 17;
+export const PUSH_OFF = 18;
 const invitation = [
-  [.24, 0], [.36, 8], [.52, 9], [.69, 10], [.82, 11],
-  [.99, 12], [1.11, 13], [1.23, 14], [Infinity, 15]
+  [.225, 0], [.31, 8], [.405, 9], [.505, 10], [.59, 9], [.69, 10],
+  [.76, 8], [.83, PROFILE], [.91, 13], [1.01, PIVOT], [Infinity, PUSH_OFF]
 ];
 
 function sample(sequence, time, side = 1) {
@@ -27,7 +32,7 @@ export function departurePose(seconds, elapsed) {
   if (elapsed < .21) {
     // Unwind the active gesture before turning, even halfway through a hold.
     const { frame, side } = greetingPose(seconds);
-    const step = Math.floor(elapsed / .07);
+    const step = Math.floor(elapsed / .055);
     const next = frame >= 4 ? Math.max(4, frame - step) : Math.max(0, frame - step);
     return { frame: next, side };
   }

@@ -28,7 +28,7 @@ const bodyMaterial = new THREE.MeshLambertMaterial({ color: 0x493c31 });
 const neckMaterial = new THREE.MeshLambertMaterial({ color: 0xaf8b55 });
 const beakMaterial = new THREE.MeshLambertMaterial({ color: 0xbe9148 });
 
-export function createEagleFlight(scene) {
+export function createEagleFlight(scene, camera, heightAt) {
   const eagle = new THREE.Group();
   const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
   body.scale.set(0.22, 0.24, 0.58);
@@ -59,6 +59,7 @@ export function createEagleFlight(scene) {
   let direction = 1;
   let altitude = 0;
   let depth = 0;
+  let span = 0;
 
   function reset() {
     eagle.visible = false;
@@ -70,9 +71,12 @@ export function createEagleFlight(scene) {
       wait -= dt;
       if (wait > 0) return;
       direction = Math.random() < 0.5 ? -1 : 1;
-      altitude = 8.8 + Math.random() * 3.8;
+      altitude = 12.5 + Math.random() * 1.8;
       depth = -33 - Math.random() * 11;
-      duration = 6.5 + Math.random() * 2;
+      // Start beyond the frustum, including widescreen and camera pullback.
+      const halfView = Math.tan(camera.fov*Math.PI/360)*camera.aspect;
+      span = Math.max(54,(camera.position.z-depth+8)*halfView+14);
+      duration = 2*span/(14+Math.random()*2);
       elapsed = 0;
       eagle.visible = true;
     } else {
@@ -87,7 +91,9 @@ export function createEagleFlight(scene) {
     }
 
     const arc = Math.sin(Math.PI * progress);
-    eagle.position.set(direction * (104 * progress - 52), altitude + 1.55 * arc, depth - 5 * arc);
+    const z = depth - 5 * arc;
+    const ground = Math.max(heightAt(z-5),heightAt(z),heightAt(z+5));
+    eagle.position.set(direction * span * (2*progress-1), ground + altitude + 1.55*arc, z);
     eagle.rotation.y = -direction * (Math.PI / 2 - 0.14 * Math.cos(Math.PI * progress));
     eagle.rotation.z = Math.sin(progress * Math.PI * 2) * 0.11;
     const cycle = elapsed % 2.9;

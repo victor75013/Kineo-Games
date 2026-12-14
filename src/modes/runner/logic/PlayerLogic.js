@@ -5,7 +5,7 @@
 -------------------------------------------------- */
 
 import { RUNNER_CONFIG } from '../config/config.js';
-import { slideBeat } from './RunnerMotion.js';
+import { BEAT_SECONDS, FIRST_BEAT, jumpBeat, slideBeat } from './RunnerMotion.js';
 import { departurePose, greetingPose } from './RunnerGreeting.js';
 import { createPlayerMesh } from '../entities/PlayerMesh.js';
 
@@ -22,7 +22,7 @@ export function createPlayerLogic(scene) {
   let jumping = false;
   let slideT = 0;
   let queuedSlide = false;
-  let time = 0;
+  let strideTime = 0;
 
   return {
     object: player,
@@ -47,8 +47,8 @@ export function createPlayerLogic(scene) {
       setFrame(Math.min(3, Math.floor(progress * 4)), 'sidestep', direction, undefined, lean);
     },
 
-    showWaterFall(frame) {
-      setFrame(frame, 'jump');
+    showWaterFall(frame, lean) {
+      setFrame(frame, 'waterFall', 1, undefined, lean);
     },
 
     recoverFromPlatformStumble(groundY, returnLane) {
@@ -80,11 +80,11 @@ export function createPlayerLogic(scene) {
       jumping = false;
       slideT = 0;
       queuedSlide = false;
-      time = 0;
+      strideTime = FIRST_BEAT * BEAT_SECONDS;
       player.position.set(0, 0, 0);
       rig.scale.y = 1;
       refreshOutfit();
-      setFrame(0);
+      setFrame(FIRST_BEAT);
     },
 
     moveLeft() {
@@ -116,7 +116,7 @@ export function createPlayerLogic(scene) {
 
     update(dt, groundHeightAt, deckCenterAt, travel) {
       // Short first steps lengthen with speed without slowing jumps or lane input.
-      time += .56 * dt + .44 * travel / RUNNER_CONFIG.speedStart;
+      strideTime += .78 * dt + .22 * travel / RUNNER_CONFIG.speedStart;
       const currentX = player.position.x;
       const lateralOffset = RUNNER_CONFIG.lanes[lane] - currentX;
       const nextX = currentX + lateralOffset * Math.min(1, dt * RUNNER_CONFIG.laneLerpSpeed);
@@ -144,6 +144,11 @@ export function createPlayerLogic(scene) {
         vy -= RUNNER_CONFIG.gravity * dt;
         jumpY += vy * dt;
         if (jumpY <= groundY) {
+          // Touch down on one leg and advance the stride clock immediately.
+          // Preserve subframe travel past contact so timing is stable across FPS.
+          if (!queuedSlide && vy < -3) {
+            strideTime = (FIRST_BEAT - 1) * BEAT_SECONDS + Math.min(dt, (jumpY - groundY) / vy);
+          }
           jumpY = groundY;
           vy = 0;
           grounded = true;
@@ -165,18 +170,16 @@ export function createPlayerLogic(scene) {
           const sidestepFrame = remaining > 0.72 ? 0 : remaining > 0.32 ? 1 : remaining > 0.12 ? 2 : 3;
           setFrame(sidestepFrame, 'sidestep', Math.sign(lateralOffset));
         } else {
-          const stride = time / 0.145;
-          const stridePhase = (stride % 2) / 2;
-          player.position.y = jumpY + Math.sin(Math.PI * stridePhase) ** 2 * 0.035;
-          setFrame(Math.floor(stride * 2) % 8);
+          const beat = strideTime / BEAT_SECONDS;
+          const phase = (beat % 4) / 4;
+          player.position.y = jumpY + Math.sin(Math.PI * phase) ** 2 * .035;
+          setFrame(Math.floor(beat) % 8);
         }
       } else if (slideT > 0) {
         const progress = 1 - slideT / RUNNER_CONFIG.slideTime;
         setFrame(slideBeat(progress), 'slide');
       } else {
-        const jumpSpeed = vy / RUNNER_CONFIG.jumpVelocity;
-        const jumpFrame = jumpSpeed > 0.72 ? 0 : jumpSpeed > 0.28 ? 1 : jumpSpeed > -0.43 ? 2 : 3;
-        setFrame(jumpFrame, 'jump');
+        setFrame(jumpBeat(vy), 'jump');
       }
     },
 

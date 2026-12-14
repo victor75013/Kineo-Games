@@ -74,9 +74,8 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
   const obstacles = createObstacleLogic(scene);
   const coins = createCoinLogic(scene);
   const platforms = createPlatformLogic(scene);
-  const eagle = createEagleFlight(scene);
+  const eagle = createEagleFlight(scene, camera, track.heightAt);
   const hud = createHudRunner();
-  let resultPreview = false;
   const audio = createAudioManager();
 
   function playSfx(name) {
@@ -231,7 +230,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
         if (isAppearancePreview) {
           if (entry || approach < 1) {
             previewTime = (approach - 1) * approachSeconds;
-          } else if (!resultPreview) {
+          } else {
             previewTime += dt;
             gestureTime += dt;
           }
@@ -250,7 +249,6 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
   }
 
   function preview(approaching = false, result = false) {
-    resultPreview = result;
     if (!result) activate();
     weather.pick(selectedWeather);
     weatherPrepared = true;
@@ -260,7 +258,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     isAppearancePreview = true;
     previewTime = approaching ? -approachSeconds : 0;
     gestureTime = 0;
-    player.showAppearance(0, true);
+    player.greet(0);
     previewLight(1);
     approach = approaching ? 0 : 1;
     gate.userData.snowLayer.visible = selectedWeather === 'snow';

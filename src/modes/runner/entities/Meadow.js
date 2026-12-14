@@ -89,7 +89,7 @@ function surface() {
   return { triangle, mesh, get count() { return positions.length / 3; } };
 }
 
-export function createMeadow({index,halfWidth,length,bankPosition,water,arch,gateZ,landmark,rockMaterial,leafMaterial}) {
+export function createMeadow({index,halfWidth,length,bankPosition,water,riverEdges,arch,gateZ,landmark,rockMaterial,leafMaterial}) {
   const random = sequence(1739 + index*5197);
   const rock = surface(), green = surface();
   // Preserve whole plants when reducing distant detail. The index order keeps
@@ -102,25 +102,25 @@ export function createMeadow({index,halfWidth,length,bankPosition,water,arch,gat
 
   // Broken shoulders and a tilted upper plane give the rock a readable
   // silhouette even in the flat lighting under the tree canopy.
-  function boulder(x,z,size,aspect,moss,marked=false) {
-    const n = 6+Math.floor(random()*3);
+  function boulder(x,z,size,aspect,moss,marked=false,groundY=ground) {
+    const n = 7+Math.floor(random()*3);
     const yaw = random()*tau;
     const h = size*aspect;
-    const lean = (random()-.5)*size*.42;
-    const slope = (random()-.5)*.34;
+    const lean = (random()-.5)*size*.64;
+    const slope = (random()-.5)*.46;
     const foot = [], shoulder = [], rim = [];
-    const cap = [x+lean,ground+h,z-size*.07];
-    const stone = pick([0x766e80,0x837579,0x787581,0x746877]);
-    const lit = pick([0xe5a572,0xd7a686,0xeaba87]);
-    const top = moss ? 0x83952a : 0xe9a770;
+    const cap = [x+lean,groundY+h,z-size*.07];
+    const stone = pick([0x545365,0x565762,0x505664,0x615965]);
+    const lit = pick([0xf3ac71,0xe19a68,0xeaba87]);
+    const top = moss ? 0x93a22f : 0xd99868;
     for (let i=0; i<n; i++) {
       const a = yaw + (i+random()*.31)*tau/n;
       const dx = Math.cos(a)*size, dz = Math.sin(a)*size*.8;
       const w = .81+random()*.22;
-      const k = .44+random()*.27;
-      foot.push([x+dx*w,ground-.08,z+dz*w]);
-      shoulder.push([x+dx*(k+.19)+lean*.6,ground+h*(.4+random()*.32),z+dz*(k+.19)]);
-      rim.push([x+dx*k+lean,ground+h*(.83+random()*.13+slope*Math.cos(a)),z+dz*k]);
+      const k = .32+random()*.32;
+      foot.push([x+dx*w,groundY-(water ? .43 : .08),z+dz*w]);
+      shoulder.push([x+dx*(k+.19)+lean*.6,groundY+h*(.4+random()*.32),z+dz*(k+.19)]);
+      rim.push([x+dx*k+lean,groundY+h*(.83+random()*.13+slope*Math.cos(a)),z+dz*k]);
     }
     // Place the small ochre trail mark on the broadest forward-facing facet.
     if (marked) {
@@ -149,23 +149,31 @@ export function createMeadow({index,halfWidth,length,bankPosition,water,arch,gat
     }
     for (let i=0; i<n; i++) {
       const j = (i+1)%n;
-      const face = pick([stone,stone,0x736a75,0x9e8170]);
-      const bevel = pick([0xc08d71,0xaf8471,lit,0x938385]);
-      rock.triangle(foot[i],shoulder[i],foot[j],0x445054,face,0x524e57);
-      rock.triangle(foot[j],shoulder[i],shoulder[j],0x645e60,stone,face);
-      rock.triangle(shoulder[i],rim[i],shoulder[j],face,bevel,face);
-      rock.triangle(shoulder[j],rim[i],rim[j],bevel,lit,bevel);
-      rock.triangle(rim[i],cap,rim[j],moss ? 0x899632 : lit,top,top);
-      if (moss && random() < .7) {
+      // Painted planes: a narrow sunward ridge, slate flanks and cool reflected grass.
+      const west = (x-(shoulder[i][0]+shoulder[j][0])*.5)/size;
+      const sun = west > .27;
+      const face = sun ? 0x906e62 : pick([stone,stone,0x495361,0x65606a]);
+      const bevel = sun ? lit : west > -.12 ? 0x987968 : 0x635c63;
+      const lip = sun ? 0xffcb82 : west > -.12 ? 0xbf8965 : 0x726663;
+      rock.triangle(foot[i],shoulder[i],foot[j],0x293f40,face,0x39464d);
+      rock.triangle(foot[j],shoulder[i],shoulder[j],0x354549,stone,face);
+      const chip = shoulder[i].map((v,k) => .48*v+.32*rim[i][k]+.2*shoulder[j][k]);
+      rock.triangle(shoulder[i],rim[i],chip,face,bevel,sun ? 0xef995e : stone);
+      rock.triangle(shoulder[i],chip,shoulder[j],face,face,stone);
+      rock.triangle(chip,rim[i],shoulder[j],face,bevel,face);
+      rock.triangle(shoulder[j],rim[i],rim[j],bevel,lip,bevel);
+      const covered = moss && west < .32 && random() < .83;
+      rock.triangle(rim[i],cap,rim[j],covered ? 0x88952c : lip,top,covered ? 0xaeba32 : bevel);
+      if (covered) {
         const a = rim[i], b = rim[j], c = shoulder[j];
         const point = (t,u) => a.map((v,k) => v+(b[k]-v)*t+(c[k]-v)*u+
           (k===1 ? .008 : (v-cap[k])*.014));
-        const length = .45+.45*random();
+        const length = .38+.58*random();
         for (let k=0; k<5; k++) {
           const t = k*.19;
           const depth = (.4+.6*Math.sin(13*(t+i))**2)*length;
           green.triangle(point(t,0),point((t+.095)*(1-depth),depth),point(t+.19,0),
-            0xa2ad38,0x557227,0xb5b737);
+            0x889f29,0x405826,0xa2af32);
         }
       }
     }
@@ -173,26 +181,43 @@ export function createMeadow({index,halfWidth,length,bankPosition,water,arch,gat
 
   function tuft(x,z,size,broad) {
     const angle = random()*tau;
-    const count = broad ? 9 : 6;
-    const base = broad ? 0x184f32 : 0x497726;
-    const shades = broad ? [0x447831,0x6a9c31,0x336736,0x8eaa29] :
+    const count = broad ? 7 : 6;
+    const base = broad ? 0x103f38 : 0x497726;
+    const shades = broad ? [0x286338,0x528734,0x155346,0x779c31] :
       [0x9cb731,0xb8cc39,0x779c2d,0xc0cb3c];
     for (let i=0; i<count; i++) {
       const a = angle + i*2.4;
       const dx = Math.cos(a), dz = Math.sin(a);
       const h = size*(.56+.51*random());
-      const spread = size*(.36+random()*.78);
-      const w = size*(broad ? .177 : .092);
+      const spread = size*((broad ? .58 : .36)+random()*.78);
+      const w = size*(broad ? .139 : .092);
       const point = (f,y,width) => [x+f*spread*dx-width*dz,ground+h*y,z+f*spread*dz+width*dx];
       const root = point(0,-.08,0), tip = point(1,broad ? .76 : 1,0);
       const l = point(.31,.52,-w), r = point(.31,.52,w);
       const color = pick(shades);
       if (broad) {
-        const fold = point(.51,.81,0);
-        green.triangle(root,l,fold,base,color,color);
-        green.triangle(root,fold,r,base,color,base);
-        green.triangle(l,tip,fold,color,0xb5c938,color);
-        green.triangle(fold,tip,r,color,color,base);
+        // The large foreground blades curl over at the tip. Keep the two
+        // sides of the midrib distinct even in the shade of a tree.
+        let left=root, right=root, spine=root;
+        const sun = i%4===0 ? 0xb7bf38 : color;
+        for (let k=1;k<=4;k++) {
+          const t=k/4;
+          const width=w*Math.sin(Math.PI*t)**.73;
+          const rise=1.98*t-1.36*t*t;
+          const bend=w*.65*t*t;
+          const a=point(t,rise,bend-width), b=point(t,rise,bend+width);
+          const ridge=point(t,rise+width*.35/size,bend);
+          const low=k===1 ? base : color;
+          if(k>1) {
+            green.triangle(left,a,spine,low,sun,low);
+            green.triangle(spine,b,right,low,base,base);
+          }
+          if(k<4) {
+            green.triangle(a,ridge,spine,sun,sun,low);
+            green.triangle(spine,ridge,b,low,color,base);
+          }
+          left=a; right=b; spine=ridge;
+        }
       } else {
         green.triangle(root,l,r,base,color,base);
         green.triangle(l,tip,r,color,0xc5d54b,color);
@@ -225,8 +250,8 @@ export function createMeadow({index,halfWidth,length,bankPosition,water,arch,gat
     const px = d => side*(halfWidth+d);
     const randZ = () => (random()-.5)*(length-.35);
     for (let i=0; i<3; i++) {
-      let size = (i === 0 ? 1.12+random()*.84 : .37+random()*.58)*(water ? .56 : 1);
-      let d = .48+size+random()*(i === 0 ? 1.85 : 3.4);
+      let size = (i === 0 ? 1.28+random()*.76 : .37+random()*.58)*(water ? .56 : 1);
+      let d = .19+size+random()*(i === 0 ? .66 : 3.4);
       if (landmark?.side === side) {
         const room = landmark.x - landmark.gap - halfWidth;
         size = Math.min(size, room*.38);
@@ -234,6 +259,7 @@ export function createMeadow({index,halfWidth,length,bankPosition,water,arch,gat
       }
       const x = px(d);
       let z = (i===0 ? side*(index%2 ? 1 : -1)*2.65 : randZ());
+      if (index===1 && z<0) z=.32+i*.53;
       if (arch && Math.abs(z)<2.1+size) z = Math.sign(z)*(2.1+size);
       if (Math.abs((1-index)*length+z-gateZ)<2+size) z = index===0 ? 1.6 : -1.6;
       z = bankPosition(x,z);
@@ -260,7 +286,7 @@ export function createMeadow({index,halfWidth,length,bankPosition,water,arch,gat
       const start = green.count;
       const d = .31+Math.pow(random(),1.42)*7.5;
       const x = px(d);
-      const broad = d>1.3 && i%5===0;
+      const broad = d>1.65 && i%8===0;
       const size = broad ? .34+random()*.65 : .085+random()*.16;
       tuft(x,bankPosition(x,randZ()),size,broad);
       finishPlant(start,broad ? 0 : (i%2 ? 2 : 3));
@@ -272,13 +298,85 @@ export function createMeadow({index,halfWidth,length,bankPosition,water,arch,gat
       for (let j=0; j<count; j++) {
         const x = px(d+(random()-.5)*.68);
         const fz = z+(random()-.5)*.9;
-        const size = .05+random()*.065;
+        const size = .046+random()*.053;
         const start = green.count;
         tuft(x,fz,size*1.52,false);
         daisy(x,fz,size);
         finishPlant(start,j%3+1);
       }
     }
+  }
+  // Continue the meadow down to the water in irregular groups, leaving
+  // open stretches between the rocks and keeping all three lanes clear.
+  if (water) for (const side of [-1,1]) for (const bank of [-1,1]) {
+    const edge = x => riverEdges(x)[bank < 0 ? 0 : 1];
+    for (let i=0; i<5; i++) {
+      const size = i===0 ? .62+random()*.29 : .34+random()*.69;
+      const x = side*(halfWidth+size+.16+i*2.35+random()*.57);
+      const z = edge(x)+bank*(.22+size*.45);
+      const start = green.count;
+      boulder(x,z,size,.74+random()*.3,i%3!==1,false,-.21);
+      boulder(x-side*size*.73,z-bank*size*.36,size*.37,.8,false,false,-.17);
+      tuft(x+side*size*.68,z,.45+random()*.46,true);
+      tuft(x-side*size*.74,z+bank*.35,.43,true);
+      const count = 1+Math.floor(random()*4);
+      for (let j=0; j<count; j++) {
+        const px=x+side*(.26+j*.34+random()*.19);
+        boulder(px,edge(px)+bank*(random()*.33-.1),.14+random()*.27,.54+random()*.43,j===0,false,-.36);
+      }
+      finishPlant(start,0);
+      for (let j=0; j<9; j++) {
+        const px=x+side*(size*.65+random()*.94);
+        const pz=edge(px)+bank*(.58+random()*.68);
+        const blade=green.count;
+        tuft(px,pz,.12+random()*.23,false);
+        if(j%2===0) daisy(px,pz,.078+random()*.055);
+        finishPlant(blade,1+j%2);
+      }
+    }
+  }
+  // Uneven grass shelves break the straight seam at the outer paving edges.
+  for (const side of [-1,1]) {
+    const x = side*halfWidth;
+    const steps = 32;
+    const edge = i => {
+      const z = length*(i/steps-.5);
+      const reach = -.065+.16*Math.sin(z*1.9+index+side)**4+.097*random();
+      return [[x-side*reach,.014,z],[x+side*.13,.012,z],[x+side*(.4+random()*.23),ground-.003,z]];
+    };
+    let prev = edge(0);
+    for(let i=1;i<=steps;i++) {
+      const next = edge(i);
+      const z = (prev[0][2]+next[0][2])*.5;
+      if (!water || Math.abs(z)>riverEdges(x)[1]+length/steps) {
+        const start = green.count;
+        const shade = pick([0x677e31,0x879a3c,0x526925,0x78872e]);
+        const tip = i%5 ? shade : 0x997045;
+        green.triangle(prev[0],prev[1],next[1],tip,shade,shade);
+        green.triangle(prev[0],next[1],next[0],tip,shade,tip);
+        green.triangle(prev[1],prev[2],next[2],shade,0x54772c,0x789836);
+        green.triangle(prev[1],next[2],next[1],shade,0x789836,shade);
+        if(random()<.63) tuft(x+side*random()*.21,z,.17+random()*.21,false);
+        if(random()<.045) {
+          tuft(x+side*.44,z,.42,true);
+          for(let j=0;j<4;j++) daisy(x+side*(.28+random()*.55),z+random()*.45,.072+random()*.054);
+        }
+        finishPlant(start,0);
+      }
+      prev=next;
+    }
+  }
+  // Frame the approach to the rampart with sunlit rocks behind broad leaves.
+  if (index===1) for (const side of [-1,1]) {
+    const start=green.count;
+    const x=side*(halfWidth+2.32);
+    const z=-length*.4;
+    boulder(x,z,1.58,side<0 ? .92 : .78,true);
+    boulder(x-side*1.03,z+.52,.57,.65,false);
+    tuft(x-side*.88,z+1.16,1.67,true);
+    tuft(x-side*1.41,z+.65,.88,true);
+    for(let i=0;i<6;i++) daisy(x-side*(1.16+random()*.66),z+random()*1.45,.09+random()*.052);
+    finishPlant(start,0);
   }
   const rocks = rock.mesh(rockMaterial);
   rocks.castShadow = true;

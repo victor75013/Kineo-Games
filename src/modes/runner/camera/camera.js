@@ -26,7 +26,7 @@ export function setRunnerFraming(camera, shift = 0) {
   camera.updateProjectionMatrix();
 }
 
-export const TURN_SECONDS = 1.36;
+export const TURN_SECONDS = 1.11;
 
 // Negative times are the last part of the wardrobe turn. Both camera modes
 // sample the same flight, so the dolly keeps its velocity on the first step.

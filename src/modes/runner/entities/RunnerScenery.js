@@ -1,3 +1,4 @@
+import { crossingProgress, crossingZ } from '../logic/Wildlife.js';
 import * as THREE from '../../../core/three.js';
 import { getRunnerTexture } from '../theme/materials.js';
 import { checkPlayerObstacleCollision } from '../logic/CollisionLogic.js';
@@ -23,8 +24,8 @@ function getMaterials() {
     tapir: material(0x444139),
     polarFur: material(0xfff7e8),
     polarMuzzle: material(0xe8e3d8),
-    penguinFeathers: material(0x242e3c),
-    penguinBill: material(0xf5a548),
+    penguinFeathers: material(0x203648),
+    penguinBill: material(0xe58a32),
     saddle: material(0xb9ac8f),
     ears: material(0x6c5f50),
     uniform: material(0x616c42),
@@ -148,12 +149,13 @@ function buildTapir(group, material) {
     piece(group, round, material.ears, 0.68, 1.17, z, 0.10, 0.14, 0.07);
     piece(group, round, material.dark, 0.92, 0.91, z * 1.09, 0.045, 0.048, 0.034);
     for (const x of [-0.55, 0.48]) {
-      piece(group, box, material.tapir, x, 0.32, z, 0.17, 0.64, 0.16);
+      piece(group, round, material.tapir, x, .39, z, .13, .389, .128);
+      piece(group, round, material.dark, x+.04, .075, z, .12, .077, .134);
     }
   }
 }
 
-export function createNightWolf(halfTrack) {
+export function createNightWolf() {
   const group = new THREE.Group();
   const coat = new THREE.MeshLambertMaterial({ color: 0x687381 });
   const back = new THREE.MeshLambertMaterial({ color: 0x3d4652 });
@@ -178,66 +180,95 @@ export function createNightWolf(halfTrack) {
       piece(leg, round, back, 0, -0.48, 0.038, 0.065, 0.23, 0.07);
       piece(leg, round, face, 0, -0.64, -0.04, 0.083, 0.061, 0.13);
       group.add(leg);
-      legs.push({ leg, phase: (side > 0 ? 0.45 : 0) + (z > 0 ? 1.18 : 0) });
+      legs.push({ leg, phase: (side > 0 ? Math.PI : 0) + (z > 0 ? Math.PI : 0) });
     }
   }
-  let enabled = false;
-  let elapsed = 0;
   group.visible = false;
   return {
     group,
-    reset() {
-      elapsed = 0;
-      group.visible = false;
-    },
-    setEnabled(value) {
-      enabled = value;
-      this.reset();
-    },
-    update(dt, distanceToRiver, reducedMotion) {
-      if (!enabled) return;
-      elapsed += dt;
-      const cycle = elapsed % 13;
-      group.visible = cycle >= 0.6 && cycle < 6.4;
-      if (!group.visible) return;
-      const progress = (cycle - 0.6) / 5.8;
-      const side = Math.floor(elapsed / 13) % 2 ? -1 : 1;
-      const z = 6 - 30 * progress;
-      const stride = reducedMotion ? 0 : cycle * Math.PI * 7;
-      const leap = Math.max(0, 1 - (distanceToRiver(z) / 3.7) ** 2);
-      const bob = reducedMotion ? 0 : (1 - Math.cos(stride)) * 0.065;
-      group.position.set(side * (halfTrack + 1.7 + 0.38 * Math.sin(progress * Math.PI)), -0.08 + bob + leap * 0.95, z);
-      group.rotation.x = reducedMotion ? 0 : Math.sin(stride) * 0.073;
-      tail.rotation.y = reducedMotion ? 0 : Math.sin(stride * 0.5) * 0.21;
-      for (const { leg, phase } of legs) leg.rotation.x = reducedMotion ? 0 : Math.sin(stride + phase) * 0.64;
+    animate(time, leap, reducedMotion) {
+      const stride = reducedMotion ? 0 : time*Math.PI*7;
+      const tuck = Math.min(1, leap*1.6);
+      const running = reducedMotion ? 0 : 1-tuck;
+      const bounce = .036*Math.sin(stride)**2*running;
+      group.position.y += bounce;
+      group.rotation.x = Math.sin(stride)*.047*running;
+      tail.rotation.y = reducedMotion ? 0 : Math.sin(time*5)*.16;
+      for (const { leg, phase } of legs) {
+        const angle = Math.sin(stride+phase)*.55*running;
+        const lift = Math.max(0, Math.cos(stride+phase))*.13*running;
+        leg.rotation.x = angle;
+        leg.position.y = .71*Math.cos(angle)+lift-bounce+.14*tuck;
+      }
     }
   };
 }
 
+// Each ring gives the height, forward offset, width and depth of the coat.
+// Contiguous rings keep the haunches, chest and throat on one silhouette.
+function coatShape(rings) {
+  const vertices = [], indices = [];
+  const sides = 16;
+  rings.forEach(([y,z,w,d],row) => {
+    for (let i=0;i<sides;i++) {
+      const a = i * 2 * Math.PI / sides;
+      vertices.push(Math.cos(a)*w, y, z + Math.sin(a)*d);
+      if (!row) continue;
+      const u = (row-1)*sides + i, v = (row-1)*sides + (i+1)%sides;
+      indices.push(u,u+sides,v,v,u+sides,v+sides);
+    }
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+const rooCoat = coatShape([
+  [.36,-.13,0,0],[.44,-.14,.24,.28],[.62,-.13,.335,.415],
+  [.84,-.06,.314,.36],[1.06,.05,.255,.28],[1.2,.12,.19,.205],
+  [1.38,.22,.155,.16],[1.52,.29,.135,.14],[1.6,.32,0,0]
+]);
+const rooTail = coatShape([
+  [0,0,.183,.19],[.24,-.116,.153,.143],[.55,-.275,.106,.094],
+  [.92,-.39,.069,.057],[1.18,-.405,.033,.036],[1.28,-.38,0,0]
+]);
+const soft = new THREE.IcosahedronGeometry(1,2);
+
 export function createKangaroo(halfTrack) {
   const group = new THREE.Group();
-  const fur = new THREE.MeshLambertMaterial({ color: 0xa7683d });
-  const belly = new THREE.MeshLambertMaterial({ color: 0xd9a570 });
-  const paws = new THREE.MeshLambertMaterial({ color: 0x694534 });
-  const { dark } = getMaterials();
-  const torso = piece(group, round, fur, 0, 0.88, -0.07, 0.30, 0.54, 0.35);
-  torso.rotation.x = 0.24;
-  piece(group, round, belly, 0, 0.94, 0.17, 0.22, 0.42, 0.15);
-  piece(group, round, fur, 0, 1.28, 0.19, 0.17, 0.31, 0.18).rotation.x = 0.38;
-  piece(group, round, fur, 0, 1.53, 0.35, 0.16, 0.19, 0.22);
-  piece(group, round, belly, 0, 1.47, 0.52, 0.116, 0.09, 0.16);
-  piece(group, round, dark, 0, 1.49, 0.65, 0.067, 0.046, 0.038);
-  const tail = piece(group, round, fur, 0, 0.45, -0.72, 0.09, 0.11, 0.57);
-  tail.rotation.x = -0.35;
+  const fur = new THREE.MeshLambertMaterial({ color: 0xb86934 });
+  const belly = new THREE.MeshLambertMaterial({ color: 0xffd59a });
+  const paws = new THREE.MeshLambertMaterial({ color: 0x61382b });
+  const inner = new THREE.MeshLambertMaterial({ color: 0x954328 });
+  const { dark, polarFur } = getMaterials();
+  piece(group,rooCoat,fur,0,0,0,1,1,1);
+  piece(group,soft,belly,0,.9,.217,.22,.38,.119).rotation.x=.17;
+  const head = new THREE.Group();
+  head.position.set(0,1.52,.32);
+  group.add(head);
+  piece(head,soft,fur,0,0,0,.221,.218,.255);
+  piece(head,soft,belly,0,-.071,.177,.165,.124,.198);
+  piece(head,soft,dark,0,-.038,.344,.084,.057,.055);
+  const tail = piece(group,rooTail,fur,0,.626,-.336,1,1,1);
   const legs = [-1, 1].map(side => {
-    const x = side * 0.19;
-    piece(group, round, fur, side * 0.09, 1.78, 0.29, 0.06, 0.22, 0.075).rotation.z = -side * 0.18;
-    piece(group, round, dark, side * 0.135, 1.56, 0.46, 0.032, 0.032, 0.038);
-    piece(group, round, fur, x, 0.97, 0.36, 0.07, 0.22, 0.085).rotation.x = -0.43;
+    const x = side*.195;
+    for (const [mat,width,offset] of [[fur,.083,0],[inner,.042,.054]]) {
+      const ear = piece(head,soft,mat,side*.12,.253,-.064+offset,width,.238,.066-offset*.63);
+      ear.rotation.set(-.34,0,-side*.22);
+    }
+    piece(head,soft,dark,side*.176,.03,.146,.043,.058,.052);
+    piece(head,round,polarFur,side*.207,.051,.165,.014,.017,.016);
+    piece(head,round,belly,side*.166,.115,.104,.04,.019,.066).rotation.x=.22;
+    piece(group,soft,fur,x,1.01,.213,.086,.179,.088).rotation.x=-.24;
+    piece(group,soft,fur,x,.897,.332,.067,.078,.147).rotation.x=-.27;
+    piece(group,soft,paws,x,.862,.452,.057,.077,.064).rotation.x=-.41;
     const leg = new THREE.Group();
-    leg.position.set(x, 0.56, -0.08);
-    piece(leg, round, fur, 0, -0.08, 0.07, 0.16, 0.30, 0.24).rotation.x = -0.48;
-    piece(leg, round, paws, 0, -0.42, 0.17, 0.093, 0.08, 0.27);
+    leg.position.set(x,.618,-.105);
+    piece(leg,soft,fur,0,-.06,.037,.194,.341,.25).rotation.x=-.48;
+    piece(leg,soft,fur,0,-.346,.022,.094,.219,.096).rotation.x=.51;
+    piece(leg,soft,paws,0,-.531,.162,.097,.083,.281);
     group.add(leg);
     return leg;
   });
@@ -251,15 +282,17 @@ export function createKangaroo(halfTrack) {
 
   function update(time, segmentZ, reducedMotion) {
     previousPosition = group.visible ? { x: group.position.x, y: group.position.y } : null;
-    const progress = (segmentZ + 32 + crossingOffset) / 50;
-    group.visible = enabled && scheduled && progress > 0 && progress < 1;
+    const progress = crossingProgress((segmentZ + 32 + crossingOffset) / 50);
+    group.visible = enabled && scheduled;
     if (!group.visible) return;
-    const phase = (time * 2.4) % 1;
+    const phase = (progress * 6) % 1;
     const hop = reducedMotion ? 0 : 4 * phase * (1 - phase);
     const x = direction * (2 * progress - 1) * (halfTrack + 2);
-    group.position.set(x, (Math.abs(x) < halfTrack ? 0 : -0.08) + hop * 0.48, 0.9);
-    group.rotation.set(-0.09 * hop, direction * Math.PI / 2, 0);
-    tail.rotation.x = -0.35 + hop * 0.22;
+    group.position.set(x, (Math.abs(x) < halfTrack ? 0 : -0.08) + hop * 0.58, crossingZ);
+    group.rotation.set(0, direction * Math.PI / 2, -direction*.069*hop);
+    head.rotation.y = reducedMotion ? 0 : -direction*(.28+.17*Math.sin(time*2.7));
+    head.rotation.x = hop*.12;
+    tail.rotation.x = -Math.PI/2 + hop*.19;
     for (const leg of legs) leg.rotation.x = -hop * 0.58;
   }
 
@@ -318,7 +351,7 @@ export function createWinterAnimals(side, offset, halfTrack) {
   const group = new THREE.Group();
   const { polarFur, polarMuzzle, penguinFeathers, penguinBill, dark } = getMaterials();
   const bear = new THREE.Group();
-  bear.position.set(0.3 * side, 0, -0.65);
+  bear.position.set(0.3 * side, 0, 2.65);
   bear.rotation.y = -side * 0.9;
   group.add(bear);
   piece(bear, round, polarFur, 0, 1.03, -0.12, 0.57, 0.62, 1.03);
@@ -343,14 +376,16 @@ export function createWinterAnimals(side, offset, halfTrack) {
     piece(penguin, round, polarFur, 0, 0.38, 0.15, 0.18, 0.26, 0.09);
     piece(penguin, round, penguinFeathers, 0, 0.69, 0.025, 0.185, 0.17, 0.175);
     piece(penguin, round, penguinBill, 0, 0.66, 0.19, 0.058, 0.043, 0.095);
-    const feet = [];
+    const feet = [], wings = [];
     for (const x of [-1, 1]) {
       piece(penguin, round, polarFur, x * 0.079, 0.723, 0.158, 0.049, 0.062, 0.033);
       piece(penguin, round, dark, x * 0.079, 0.726, 0.185, 0.022, 0.026, 0.015);
       feet.push(piece(penguin, round, penguinBill, x * 0.09, 0.055, 0.095, 0.088, 0.048, 0.145));
-      piece(penguin, round, penguinFeathers, x * 0.225, 0.39, -0.018, 0.065, 0.19, 0.093).rotation.z = x * 0.32;
+      piece(penguin,round,polarFur,x*.083,.739,.198,.008,.009,.006);
+      piece(penguin,round,penguinBill,x*.142,.66,.114,.034,.023,.032);
+      wings.push(piece(penguin,soft,penguinFeathers,x*.222,.39,-.018,.07,.217,.094));
     }
-    return { penguin, feet, size, impact: null };
+    return { penguin, feet, wings, size, impact: null };
   });
   const crossingEdge = halfTrack + 1.25;
   group.userData.hitPenguins = (playerBox, previousBox, segmentZ, distance, time, reducedMotion) => {
@@ -376,7 +411,7 @@ export function createWinterAnimals(side, offset, halfTrack) {
       const direction = Math.sign(x - playerAtContact.x) || Math.sign(penguin.rotation.y);
       walker.impact = { time, x: penguin.position.x, y: penguin.position.y,
         z: penguin.position.z + closestZ - z, yaw: penguin.rotation.y, direction,
-        travel: Math.max(1.65, crossingEdge - x * direction), reducedMotion };
+        travel: Math.max(0, crossingEdge - x * direction), reducedMotion };
       moveEjectedPenguin(walker, time);
       hit = true;
     }
@@ -392,7 +427,7 @@ export function createWinterAnimals(side, offset, halfTrack) {
     const travel = 1 - (1 - progress) ** 2;
     penguin.position.set(impact.x + impact.direction * impact.travel * travel,
       impact.y * (1 - progress) + 4.6 * progress * (1 - progress),
-      impact.z - travel * 1.5);
+      impact.z - travel * .17);
     penguin.rotation.set(0, impact.yaw + impact.direction * Math.PI * travel,
       -impact.direction * Math.PI * 2 * progress);
   }
@@ -413,8 +448,13 @@ export function createWinterAnimals(side, offset, halfTrack) {
       const step = walking ? Math.sin(elapsed * Math.PI * 5) : 0;
       penguin.position.set(x - side * offset,
         Math.max(0, Math.min(0.1, (halfTrack + 0.18 - Math.abs(x)) * 0.55)) + Math.abs(step) * 0.028,
-        0.7 + index * 0.72);
-      penguin.rotation.y = direction * Math.PI / 2;
+        crossingZ + (index - 1) * .68);
+      const turn = Math.min(1,(5-elapsed)/.35);
+      penguin.rotation.y = direction*Math.PI*(turn*turn*(3-2*turn)-.5);
+      walker.wings.forEach((wing,i) => {
+        wing.rotation.z=(i ? 1 : -1)*(.35+Math.abs(step)*.21);
+        wing.rotation.x=step*(i ? .32 : -.32);
+      });
       penguin.rotation.x = step * 0.13;
       penguin.rotation.z = 0;
       feet.forEach((foot, footIndex) => {
