@@ -9,6 +9,7 @@ export const RUNNER_TEXTS = {
   gold: count => `${count} ${count > 1 ? 'pièces d’or' : 'pièce d’or'}`,
   tunnelEntrance: 'TUNNEL',
   tunnelExit: 'SURFACE',
+  ruinedLandscape: 'Vallée en ruines',
 
   pause: {
     title: 'Pause',

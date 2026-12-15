@@ -12,6 +12,8 @@ import { createKangaroo, createRunnerScenery, createWinterAnimals } from './Runn
 import { createCanopyGeometry, createBroadleafTrunk } from './Woodland.js';
 import { flagstones } from './Flagstones.js';
 import { createWinterFir } from './WinterFir.js';
+import { createRuinedSection } from './RuinedScenery.js';
+import { ruinedSoilMaterial } from './RuinedSoil.js';
 
 function createGrassTuftGeometry() {
   const geometry = new THREE.BufferGeometry();
@@ -69,12 +71,14 @@ export function createTrackSegments() {
   const mortarMaterial = material(mortar);
   const grassTexture = meadowTexture();
   grassTexture.repeat.set(18, 1);
+  const stoneTexture = meadowStoneTexture();
   const rockMaterial = new THREE.MeshLambertMaterial({
-    vertexColors: true, side: THREE.DoubleSide, map: meadowStoneTexture()
+    vertexColors: true, side: THREE.DoubleSide, map: stoneTexture
   });
   const jointMaterial = material(0x465929);
   const leafMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const grassMaterial = new THREE.MeshLambertMaterial({ color: grass, map: grassTexture });
+  const terrainTiles = [];
   const barkMaterial = new THREE.MeshLambertMaterial({ color: bark, map: getRunnerTexture('bark') });
   const canopyUrl = new URL('../../../../assets/art/runner-canopy.jpg', import.meta.url);
   const canopyTexture = textureLoader.load(canopyUrl.href);
@@ -150,6 +154,11 @@ export function createTrackSegments() {
   const waterMaterial = new THREE.MeshPhongMaterial({
     color: 0x408d88, emissive: 0x05202b, shininess: 38, specular: 0x080e0f, transparent: true, opacity: 0.41, depthWrite: false
   });
+  const riverTints = [
+    { name: 'reflection', normal: new THREE.Color().setRGB(0.58, 0.83, 0.88) },
+    { name: 'shallows', normal: new THREE.Color().setRGB(0.32, 0.67, 0.53) },
+    { name: 'foam', normal: new THREE.Color().setRGB(0.65, 0.84, 0.73) }
+  ].map(tint => ({ ...tint, uniform: { value: tint.normal.clone() } }));
   const riverTime = { value: 0 };
   const puddleGeometry = new THREE.PlaneGeometry(2, 2);
   puddleGeometry.rotateX(-Math.PI / 2);
@@ -181,10 +190,14 @@ export function createTrackSegments() {
   const rainPuddles = [];
   waterMaterial.onBeforeCompile = shader => {
     shader.uniforms.riverTime = riverTime;
+    for (const { name, uniform } of riverTints) shader.uniforms[name + 'Tint'] = uniform;
     shader.vertexShader = 'attribute float bankSide; varying vec3 riverPosition;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nriverPosition = vec3(position.xz, bankSide);'
     );
-    shader.fragmentShader = 'varying vec3 riverPosition;\nuniform float riverTime;\n' +
+    shader.fragmentShader = `varying vec3 riverPosition;
+      uniform float riverTime;
+      uniform vec3 reflectionTint, shallowsTint, foamTint;
+    ` +
       shader.fragmentShader.replace('#include <color_fragment>', `
         #include <color_fragment>
         float drift = riverPosition.x - riverTime * 1.3;
@@ -194,12 +207,12 @@ export function createTrackSegments() {
         float glint = smoothstep(0.65, 1.3, 0.72 * waves + 0.38 * crossWave + 0.24 * ripples);
         float current = 0.5 + 0.5 * sin(drift * 0.8 + riverPosition.y * 2.4);
         diffuseColor.rgb *= 0.78 + 0.28 * current + waves * 0.09 + ripples * 0.04;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.58, 0.83, 0.88), glint * 0.36);
+        diffuseColor.rgb = mix(diffuseColor.rgb, reflectionTint, glint * 0.36);
         float edge = abs(riverPosition.z) + waves * .018 + crossWave * .025;
         float foam = smoothstep(.925,.975,edge) + .62 * smoothstep(.87,.9,edge) * (1.-smoothstep(.9,.91,edge));
-        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.32,.67,.53),smoothstep(.43,.98,edge)*.6);
+        diffuseColor.rgb = mix(diffuseColor.rgb, shallowsTint, smoothstep(.43,.98,edge)*.6);
         float sparkle = smoothstep(.84,.94,glint);
-        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.65,.84,.73),foam+sparkle*(1.-foam));
+        diffuseColor.rgb = mix(diffuseColor.rgb, foamTint, foam+sparkle*(1.-foam));
         diffuseColor.a = mix(diffuseColor.a,.73,max(foam,sparkle));
       `);
   };
@@ -309,6 +322,8 @@ export function createTrackSegments() {
   const ornamentColors = [0xc4434a, 0xe7b34f, 0x6bb2c1, 0xf3e2bd];
   const seasonalScenery = [];
   const landmarkSnow = [];
+  const intactScenery = [];
+  const ruinSites = [];
   const transform = new THREE.Object3D();
   const color = new THREE.Color();
 
@@ -347,6 +362,7 @@ export function createTrackSegments() {
       floor.position.set(0, -trackHeight / 2 - 0.035, z);
       floor.receiveShadow = true;
       group.add(floor);
+      if (!hasWaterGap) intactScenery.push(floor);
     }
     if (hasWaterGap) {
       waterGaps.push(group);
@@ -356,9 +372,11 @@ export function createTrackSegments() {
         group.add(mesh);
       }
       addRiverDetails(group);
+      intactScenery.push(...group.children);
 
     } else {
       const terrain = new THREE.Mesh(grassGeometry, grassMaterial);
+      terrainTiles.push(terrain);
       terrain.position.y = -0.1;
       terrain.receiveShadow = true;
       group.add(terrain);
@@ -398,6 +416,7 @@ export function createTrackSegments() {
     const tiles = new THREE.Mesh(flagstones(index, laneEdges, segmentLength,
       hasWaterGap ? waterGapHalfLength : 0, paving), pavingMaterial);
     tiles.receiveShadow = true;
+    intactScenery.push(tiles);
 
     const tufts = new THREE.InstancedMesh(tuftGeometry, tuftMaterial, joints.length * tuftsPerJoint);
     tufts.receiveShadow = true;
@@ -407,6 +426,7 @@ export function createTrackSegments() {
         strip.position.set(joint, -0.028, z);
         strip.receiveShadow = true;
         group.add(strip);
+        intactScenery.push(strip);
       }
       for (let tuft = 0; tuft < tuftsPerJoint; tuft++) {
         const variation = (tuft * 7 + index * 11 + jointIndex * 3) % 9;
@@ -564,11 +584,15 @@ export function createTrackSegments() {
     const summerScenery = new THREE.Group();
     summerScenery.add(...Object.values(summerTrees), palm, fronds, flowers);
     seasonalScenery.push({ summerScenery, winterScenery });
-    group.add(tiles, rocks, thicket, tufts, ...Object.values(yearRoundTrees), summerScenery, winterScenery);
+    const evergreenScenery = new THREE.Group();
+    evergreenScenery.add(thicket, tufts, ...Object.values(yearRoundTrees));
+    intactScenery.push(evergreenScenery, rocks);
+    group.add(tiles, rocks, evergreenScenery, summerScenery, winterScenery);
 
     if (archIndex !== -1) {
       const arch = createRunnerArch(archIndex % 4, trackWidth);
       landmarkSnow.push(arch.userData.snowLayer);
+      intactScenery.push(arch);
       group.add(arch);
     }
 
@@ -589,29 +613,71 @@ export function createTrackSegments() {
       } else {
         landmarkSnow.push(scenery.userData.snowLayer);
         if (scenery.userData.nightLantern) group.userData.nightLantern = scenery.userData.nightLantern;
+        intactScenery.push(scenery);
         group.add(scenery);
       }
     }
 
+    ruinSites.push({ segment: group, index, archIndex, landmark, hasWaterGap });
     return group;
   });
+
+  const sceneryObstacles = [];
+  let ruinedScenery;
+  let ruined = false;
+
+  function setSnow(enabled) {
+    snowCover.value = Number(enabled);
+    tuftMaterial.visible = !enabled;
+    for (const layer of landmarkSnow) layer.visible = enabled;
+    for (const { summerScenery, winterScenery } of seasonalScenery) {
+      summerScenery.visible = !enabled && !ruined;
+      winterScenery.visible = enabled && !ruined;
+    }
+  }
+
   return {
     segments,
     waterGaps,
     waterGapHalfLength,
+    sceneryObstacles,
     bridgeHalfWidth: bridgeWidth / 2,
     updateRiver(time) { riverTime.value = time; },
+    updateRuinedScenery(time) {
+      if (!ruinedScenery) return;
+      for (const [index, scenery] of ruinedScenery.entries()) {
+        const segment = ruinSites[index].segment;
+        if (scenery.visible && segment.visible && segment.position.z > -100) {
+          scenery.userData.updateScenery?.(time);
+        }
+      }
+    },
     setRain(enabled) {
       for (const puddles of rainPuddles) puddles.visible = enabled;
     },
-    setSnow(enabled) {
-      snowCover.value = Number(enabled);
-      tuftMaterial.visible = !enabled;
-      for (const layer of landmarkSnow) layer.visible = enabled;
-      for (const { summerScenery, winterScenery } of seasonalScenery) {
-        summerScenery.visible = !enabled;
-        winterScenery.visible = enabled;
+    setSnow,
+    setRuined(enabled) {
+      if (ruined === enabled) return;
+      ruined = enabled;
+      if (ruined && !ruinedScenery) {
+        ruinedScenery = ruinSites.map(({ segment, index, archIndex, landmark, hasWaterGap }) => {
+          const { group, obstacles, fires } = createRuinedSection(index, archIndex, landmark, hasWaterGap);
+          if (hasWaterGap) {
+            const terrain = new THREE.Mesh(grassGeometry, ruinedSoilMaterial);
+            terrain.position.y = -0.1;
+            terrain.receiveShadow = true;
+            group.add(terrain);
+          }
+          segment.add(group);
+          segment.userData.ruinsFires = fires;
+          for (const obstacle of obstacles) sceneryObstacles.push({ ...obstacle, segment });
+          return group;
+        });
       }
+      for (const terrain of terrainTiles) terrain.material = ruined ? ruinedSoilMaterial : grassMaterial;
+      for (const object of intactScenery) object.visible = !ruined;
+      for (const object of ruinedScenery) object.visible = ruined;
+      setSnow(Boolean(snowCover.value));
     }
   };
 }

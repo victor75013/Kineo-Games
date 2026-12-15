@@ -4,6 +4,7 @@
    Qui le modifie : Développeur Outils / Bootstrap Runner
 -------------------------------------------------- */
 
+import * as THREE from '../../core/three.js';
 import { setupRunnerLights } from './lights/lights.js';
 import { createRunnerWeather } from './lights/RunnerWeather.js';
 import { TURN_SECONDS, setRunnerFraming, updateRunnerCamera, updateRunnerAppearanceCamera } from './camera/camera.js';
@@ -13,6 +14,7 @@ import { createObstacleLogic } from './logic/ObstacleLogic.js';
 import { createCoinLogic } from './logic/CoinLogic.js';
 import { createPlatformLogic } from './logic/PlatformLogic.js';
 import { createRunnerArch } from './entities/RunnerArch.js';
+import { createRuinedArch } from './entities/RuinedScenery.js';
 import { RUNNER_CONFIG } from './config/config.js';
 import { createEagleFlight } from './entities/EagleFlight.js';
 import { applyTrackOffset } from './entities/TrackOffset.js';
@@ -31,9 +33,12 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
   const reducedPreview = window.matchMedia('(prefers-reduced-motion: reduce)');
   // The starting segment extends to z=15. Frame its gate from just inside the track.
   const gate = createRunnerArch(0, RUNNER_CONFIG.trackWidth);
-  gate.position.z = RUNNER_CONFIG.previewGateZ;
-  gate.visible = false;
-  scene.add(gate);
+  const entryGate = new THREE.Group();
+  entryGate.position.z = RUNNER_CONFIG.previewGateZ;
+  entryGate.visible = false;
+  entryGate.add(gate);
+  scene.add(entryGate);
+  let ruinedGate;
   const approachSeconds = 3.05;
   let approach = 1;
   let entry = null;
@@ -69,7 +74,10 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     sceneFade.onfinish = clearSceneFade;
   }
   const track = createTrackLogic(scene, fadeScene);
-  const weather = createRunnerWeather(scene, runnerLights, track);
+  const surfaceWeather = () => track.isRuined() ? 'ruins' : selectedWeather;
+  const weather = createRunnerWeather(scene, runnerLights, track, () => {
+    if (runnerGame.isPlaying()) playSfx('missileImpact');
+  });
   const player = createPlayerLogic(scene);
   const obstacles = createObstacleLogic(scene);
   const coins = createCoinLogic(scene);
@@ -77,11 +85,39 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
   const eagle = createEagleFlight(scene, camera, track.heightAt);
   const hud = createHudRunner();
   const audio = createAudioManager();
+  let ruinsAmbienceSector;
+  let ruinsAmbienceDelay = 0;
+  let ruinsFireDelay = 0;
 
-  function playSfx(name) {
-    return audio.playSfx(name).catch(error => {
+  function playSfx(name, strength) {
+    return audio.playSfx(name, strength).catch(error => {
       console.warn(`[Runner Audio] Impossible de lire l'effet "${name}".`, error);
     });
+  }
+
+  function updateRuinsAmbience(dt) {
+    const sector = runnerGame.isPlaying() && !track.isUnderwater() ? track.ruinedSectorAt(0) : undefined;
+    if (!sector) {
+      ruinsAmbienceSector = undefined;
+      ruinsAmbienceDelay = 0;
+      ruinsFireDelay = 0;
+      return;
+    }
+    ruinsAmbienceDelay -= dt;
+    if (sector !== ruinsAmbienceSector || ruinsAmbienceDelay <= 0) {
+      ruinsAmbienceSector = sector;
+      const forest = sector === 'forest';
+      playSfx(forest ? 'ruinsWind' : 'ruinsMetal');
+      ruinsAmbienceDelay = forest ? 2.4 : 4.1 + Math.random() * 1.6;
+    }
+    ruinsFireDelay -= dt;
+    if (ruinsFireDelay <= 0) {
+      const proximity = track.ruinedFireProximity(player.object.position);
+      if (proximity > 0.18) {
+        playSfx('ruinsFire', proximity);
+        ruinsFireDelay = 1.75;
+      }
+    }
   }
 
   function characterVoice() {
@@ -101,10 +137,11 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       resetImuInput();
       hud.setFpsVisible(true);
       clearSceneFade();
-      if (!weatherPrepared) weather.pick(selectedWeather);
+      if (!weatherPrepared) weather.pick(surfaceWeather());
       weatherPrepared = false;
       audio.stopSfx();
-      audio.playRun().catch(() => { });
+      if (track.isRuined()) weather.restartImpact();
+      else audio.playRun().catch(() => { });
     },
     onCoinCollected: () => playSfx('coin'),
     onImpact: ({ type }) => {
@@ -117,7 +154,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       }
     },
     onEnvironmentChange(underwater) {
-      if (underwater) weather.pick('underwater');
+      if (underwater) weather.enterTunnel();
       else weather.restoreSurface();
     },
     onPause: () => {
@@ -130,13 +167,14 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       audio.resume().catch(() => { });
     },
     onGameOver: result => {
+      if (track.isRuined()) audio.stopSfx();
       fadeScene();
       runnerGame.stop();
       preview(false, true);
       onResult(result);
       hud.setFpsVisible(false);
       playSfx('gameOver');
-      audio.playDefeat().catch(() => { });
+      if (!track.isRuined()) audio.playDefeat().catch(() => { });
     },
     onHome: () => {
       deactivate();
@@ -160,18 +198,18 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
   // Play menu music when wardrobe opens
   window.addEventListener('runner-wardrobe-show', () => {
     if (isModeActive) {
-      audio.playMenu().catch(() => { });
+      if (!track.isRuined()) audio.playMenu().catch(() => { });
     }
   });
 
   function activate() {
     isModeActive = true;
     runnerLights.enable();
-    audio.playMenu().catch(() => { });
+    if (!track.isRuined()) audio.playMenu().catch(() => { });
   }
 
   function previewLight(strength) {
-    runnerLights.setAppearanceFill(strength * (selectedWeather === 'night' ? 1.35 : 1));
+    runnerLights.setAppearanceFill(strength * (track.isRuined() || selectedWeather === 'night' ? 1.35 : 1));
   }
 
   function start() {
@@ -191,7 +229,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     isAppearancePreview = false;
     turnElapsed = null;
     approach = 1;
-    gate.visible = false;
+    entryGate.visible = false;
     entry?.finish();
     entry = null;
     weatherPrepared = false;
@@ -222,7 +260,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
           entry.elapsed += dt;
           approach = Math.min(entry.elapsed / approachSeconds, 1);
           if (approach === 1) {
-            gate.visible = false;
+            entryGate.visible = false;
             entry.finish();
             entry = null;
           }
@@ -244,13 +282,21 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       const groundY = platforms.getGroundHeight(z, x) + track.heightAt(z);
       player.updateContactShadow(groundY, dt, (track.heightAt(z + 0.4) - track.heightAt(z - 0.4)) / 0.8);
       weather.update(dt, camera);
+      updateRuinsAmbience(dt);
       if (runnerGame.isPlaying() && scene.fog) track.cullBehindFog(camera.position.z, scene.fog.far);
     }
   }
 
   function preview(approaching = false, result = false) {
-    if (!result) activate();
-    weather.pick(selectedWeather);
+    if (!result) {
+      const ruined = Math.random() < RUNNER_CONFIG.ruinedLandscapeChance;
+      track.setRuined(ruined);
+      if (ruined) audio.stop(true).catch(() => { });
+      window.dispatchEvent(new CustomEvent('runner-landscape-change', { detail: { ruined } }));
+      activate();
+    }
+    weather.pick(surfaceWeather());
+    if (!result) track.reset();
     weatherPrepared = true;
     track.setVisible(true);
     player.reset();
@@ -261,8 +307,15 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     player.greet(0);
     previewLight(1);
     approach = approaching ? 0 : 1;
-    gate.userData.snowLayer.visible = selectedWeather === 'snow';
-    gate.visible = approaching;
+    const ruined = track.isRuined();
+    if (approaching && ruined && !ruinedGate) {
+      ruinedGate = createRuinedArch(RUNNER_CONFIG.trackWidth, 0);
+      entryGate.add(ruinedGate);
+    }
+    gate.visible = !ruined;
+    gate.userData.snowLayer.visible = surfaceWeather() === 'snow';
+    if (ruinedGate) ruinedGate.visible = ruined;
+    entryGate.visible = approaching;
     updateRunnerAppearanceCamera(camera, 0, approach);
   }
 
@@ -281,7 +334,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       audio.stop().catch(() => { });
     },
     playStartTransition() {
-      return playSfx('transition');
+      if (!track.isRuined()) return playSfx('transition');
     },
     refreshOutfit() {
       player.refreshOutfit();
@@ -291,6 +344,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       }
     },
     selectWeather(selection) {
+      if (track.isRuined()) return;
       selectedWeather = selection;
       if (isAppearancePreview) previewLight(1);
       weather.pick(selectedWeather);

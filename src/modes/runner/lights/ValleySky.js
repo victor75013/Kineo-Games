@@ -1,4 +1,6 @@
 import * as THREE from '../../../core/three.js';
+import { RUNNER_THEME } from '../theme/theme.js';
+import { createRuinedImpact } from './RuinedImpact.js';
 
 // Colours are painted into the geometry, including the distant atmospheric haze.
 function layer() {
@@ -41,20 +43,37 @@ const palettes = {
   night: {
     sky: [0x488ba2, 0x236392, 0x10255c, 0x110e36],
     glow: [0x408ed0, 0x9feafa], clouds: [0x4775a9, 0x24457e]
-  }
+  },
+  ruins: RUNNER_THEME.ruins.horizon
 };
 
 const moon = new THREE.Vector3(.17, .417, -1).normalize();
+
+function cloudNoise(x, y) {
+  const hash = (a, b) => {
+    const seed = Math.imul(a, 1597334677) ^ Math.imul(b, 3812015801);
+    return (Math.imul(seed ^ (seed >>> 16), 73244475) >>> 0) / 4294967296;
+  };
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const u = THREE.MathUtils.smoothstep(x - ix, 0, 1);
+  const v = THREE.MathUtils.smoothstep(y - iy, 0, 1);
+  return THREE.MathUtils.lerp(
+    THREE.MathUtils.lerp(hash(ix, iy), hash(ix + 1, iy), u),
+    THREE.MathUtils.lerp(hash(ix, iy + 1), hash(ix + 1, iy + 1), u), v
+  );
+}
 
 function skyDome(style) {
   const palette = palettes[style];
   const [base, horizon, high, zenith] = palette.sky.map(paint);
   const [halo, core] = palette.glow.map(paint);
-  const geometry = new THREE.SphereGeometry(160, 96, 64);
+  const smoke = palette.smoke?.map(paint);
+  const geometry = new THREE.SphereGeometry(160, smoke ? 144 : 96, smoke ? 96 : 64);
   const position = geometry.attributes.position;
   const colors = [];
   const direction = new THREE.Vector3();
-  const sun = style === 'night' ? moon : new THREE.Vector3(-.69, .53, -1).normalize();
+  const sun = style === 'night' ? moon : new THREE.Vector3(-.69, smoke ? .26 : .53, -1).normalize();
+  const cloud = new THREE.Color();
   for (let i = 0; i < position.count; i++) {
     direction.fromBufferAttribute(position, i).normalize();
     const h = Math.max(0, direction.y);
@@ -62,8 +81,21 @@ function skyDome(style) {
       .lerp(high, Math.min(1, h * 1.65))
       .lerp(zenith, h ** 3);
     const glow = Math.max(0, sun.dot(direction));
-    const spread = style === 'night' ? 110 : 16;
-    color.lerp(halo, glow ** spread * .72).lerp(core, glow ** (spread * 8));
+    if (smoke) {
+      const x = direction.x * 7.7 + direction.z * 2.8;
+      const y = direction.y * 11.6 + direction.x * 1.9;
+      const fold = cloudNoise(x * 0.71 - 2, y * 0.66 + 5.2);
+      const grain = 0.58 * cloudNoise(x + fold * 1.6, y - fold * 1.85)
+        + 0.28 * cloudNoise(x * 2.7 + 4.5, y * 2.1)
+        + 0.14 * cloudNoise(x * 5.45 - 2.7, y * 4.9);
+      const thickness = THREE.MathUtils.smoothstep(grain + h * 0.21, 0.25, 0.78);
+      cloud.copy(smoke[0]).lerp(smoke[1], 0.18 + grain * 0.54).lerp(halo, glow ** 16 * 0.30);
+      color.lerp(halo, glow ** 24 * 0.45).lerp(cloud, 0.23 + thickness * 0.70);
+      color.lerp(core, THREE.MathUtils.smoothstep(glow, 0.99946, 0.99986) * (1 - 0.71 * thickness));
+    } else {
+      const spread = style === 'night' ? 110 : 16;
+      color.lerp(halo, glow ** spread * .72).lerp(core, glow ** (spread * 8));
+    }
     colors.push(color.r, color.g, color.b);
   }
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
@@ -195,9 +227,49 @@ function ridge(seed, base, crest, tint) {
   return mesh();
 }
 
-export function createValleySky(scene) {
+function citySkyline() {
+  const { quad, mesh } = layer();
+  const fog = paint(RUNNER_THEME.ruins.fog.color);
+  const walls = paint(palettes.ruins.skyline);
+  const shadow = paint(palettes.ruins.smoke[0]);
+  for (let row = 0; row < 2; row++) {
+    for (let index = -27; index <= 27; index++) {
+      const width = 4.6 + cloudNoise(index + row * 4, 9.5) * 4.8;
+      const x = index * 6.8 + row * 3.1;
+      const z = -117 + row * 13 + cloudNoise(index, row) * 4;
+      const height = 8.5 + cloudNoise(index * 0.38, row * 3.75) * (row ? 20 : 32);
+      const color = walls.clone().lerp(fog, row ? 0.18 : 0.44);
+      const top = i => height - cloudNoise(index + i * 0.75, row * 6 + 4.2) * 5.5;
+      for (let bay = 0; bay < 4; bay++) {
+        const a = x + width * bay / 4, b = a + width / 4;
+        quad([a, -9, z], [b, -9, z], [b, top(bay + 1), z], [a, top(bay), z], fog, color);
+      }
+      quad([x + width, -9, z], [x + width + 2.2, -9, z - 2.5],
+        [x + width + 2.2, top(4) - 1.1, z - 2.5], [x + width, top(4), z], fog, color.clone().lerp(shadow, 0.33));
+      for (let y = 5; y < height - 4.8; y += 3.2) {
+        for (let bay = 1; bay <= 3; bay++) {
+          const a = x + bay * width / 4 - 0.33;
+          if (cloudNoise(a, y) < 0.36) continue;
+          quad([a, y, z + 0.06], [a + 0.78, y, z + 0.06],
+            [a + 0.78, y + 1.35, z + 0.06], [a, y + 1.35, z + 0.06], color.clone().lerp(shadow, 0.54));
+        }
+      }
+    }
+  }
+  const skyline = mesh();
+  skyline.name = 'Ruined city skyline';
+  skyline.geometry.translate(0, 0, 112);
+  skyline.position.z = -112;
+  skyline.material.transparent = true;
+  skyline.material.depthWrite = false;
+  return skyline;
+}
+
+export function createValleySky(scene, onMissileImpact) {
   const valley = new THREE.Group();
   const skies = new Map();
+  let impact;
+  let skyline;
   const castle = citadel();
   castle.position.set(0, 4, -146);
   const hill = ridge(47, 17, 18, 0x54babb);
@@ -217,20 +289,41 @@ export function createValleySky(scene) {
     return { mesh, color, position, source: color.array.slice() };
   });
   return {
+    restartImpact() { impact?.restart(); },
+    setForestHaze(amount) {
+      if (!skyline) return;
+      skyline.material.opacity = 1 - amount;
+      skyline.visible = skyline.material.opacity > 0.02;
+    },
     setWeather(weather) {
       valley.visible = Boolean(weather);
-      if (!weather) return;
+      if (!weather) {
+        impact?.setActive(false);
+        return;
+      }
       const style = weather.sky;
       if (!skies.has(style)) {
         const sky = new THREE.Group();
-        sky.add(skyDome(style), clouds(style));
+        sky.add(skyDome(style));
+        if (style !== 'ruins') sky.add(clouds(style));
         if (style === 'night') sky.add(nightLights());
         skies.set(style, sky);
         valley.add(sky);
       }
       for (const [name, sky] of skies) sky.visible = name === style;
       const fog = paint(weather.fog.color);
-      const tint = paint(weather.night ? 0x5796d7 : weather.snow ? 0xf2faff : 0xb8c3ce);
+      const ruins = style === 'ruins' ? palettes.ruins : null;
+      if (ruins && !impact) {
+        impact = createRuinedImpact(onMissileImpact);
+        skyline = citySkyline();
+        landscape.add(skyline);
+        valley.add(impact.group);
+      }
+      impact?.setActive(Boolean(ruins));
+      if (skyline) skyline.visible = Boolean(ruins);
+      castle.visible = !ruins;
+      woods.visible = !ruins;
+      const tint = paint(ruins?.hills ?? (weather.night ? 0x5796d7 : weather.snow ? 0xf2faff : 0xb8c3ce));
       const c = new THREE.Color();
       for (const { mesh, color, position, source } of surfaces) {
         color.array.set(source);
@@ -255,12 +348,13 @@ export function createValleySky(scene) {
         color.needsUpdate = true;
       }
     },
-    update(camera, heading) {
+    update(camera, heading, dt = 0) {
       if (!valley.visible) return;
       // TrackElevation subtracts the local tangent from the road. Apply that
       // same change of frame to distant landmarks, independent of camera yaw.
       valley.rotation.y = heading;
       valley.position.copy(camera.position);
+      impact?.update(dt);
     }
   };
 }

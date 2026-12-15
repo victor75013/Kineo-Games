@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRunnerGame } from '../src/modes/runner/logic/RunnerGame.js';
 
-function playOneFrame({ platformImpact = null, penguinHit = false, kangarooHit = false }) {
+function simulateImpact({ platformImpact = null, penguinHit = false, kangarooHit = false, debris = [], jump = false, crashTime = 0 }) {
   const impacts = [];
   globalThis.document = {
     hidden: false,
@@ -18,11 +18,12 @@ function playOneFrame({ platformImpact = null, penguinHit = false, kangarooHit =
     reset() {},
     setVisible() {},
     getCollisionBox: () => ({
-      x: 0, grounded: true, minY: 0, maxY: 1.8, halfW: 0.3, halfZ: 0.3
+      x: 0, grounded: !jump, minY: jump ? 1 : 0, maxY: jump ? 2.8 : 1.8, halfW: 0.3, halfZ: 0.3
     }),
     update: () => platformImpact,
     showPlatformStumble() {},
-    showKangarooStumble() {}
+    showKangarooStumble() {},
+    showCrash: () => 0
   };
   const track = {
     updateWolf() {},
@@ -33,6 +34,9 @@ function playOneFrame({ platformImpact = null, penguinHit = false, kangarooHit =
     setVisible() {},
     changeRoute: () => false,
     isUnderwater: () => false,
+    isRuined: () => debris.length > 0,
+    ruinedSectorAt: () => undefined,
+    getSceneryObstacles: () => debris,
     heightAt: () => 0,
     offsetAt: () => 0,
     missedWaterJump: () => false,
@@ -75,10 +79,11 @@ function playOneFrame({ platformImpact = null, penguinHit = false, kangarooHit =
   });
   game.start();
   game.update(1 / 60);
-  return impacts;
+  if (crashTime) game.update(crashTime);
+  return { impacts, playerZ: player.object.position.z };
 }
 
-test('Runner plays collision impact for animals and pontoon stumbles', () => {
+test('Runner plays collision impacts for scenery, animals and pontoon stumbles', () => {
   const originalDocument = globalThis.document;
   const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   Object.defineProperty(globalThis, 'localStorage', {
@@ -86,11 +91,30 @@ test('Runner plays collision impact for animals and pontoon stumbles', () => {
     value: { getItem: () => null }
   });
   try {
-    assert.deepEqual(playOneFrame({
+    assert.deepEqual(simulateImpact({
       platformImpact: { direction: 1, returnLane: 1 }
-    }), [{ type: 'platform' }]);
-    assert.deepEqual(playOneFrame({ penguinHit: true }), [{ type: 'animal' }]);
-    assert.deepEqual(playOneFrame({ kangarooHit: true }), [{ type: 'animal' }]);
+    }).impacts, [{ type: 'platform' }]);
+    assert.deepEqual(simulateImpact({ penguinHit: true }).impacts, [{ type: 'animal' }]);
+    assert.deepEqual(simulateImpact({ kangarooHit: true }).impacts, [{ type: 'animal' }]);
+
+    const debris = [{
+      type: 'low', minY: 0, maxY: 0.76, hx: 0.98, hz: 0.64,
+      segment: { position: { z: -10 } },
+      mesh: { position: { x: 0, y: 0, z: 0 } }
+    }];
+    assert.deepEqual(simulateImpact({ debris }).impacts, []);
+    debris[0].segment.position.z = -0.5;
+    const crash = simulateImpact({ debris, crashTime: 0.78 });
+    assert.deepEqual(crash.impacts, [{ type: 'obstacle' }]);
+    assert.ok(crash.playerZ < debris[0].segment.position.z - debris[0].hz - 0.4);
+    assert.deepEqual(debris[0].mesh.position, { x: 0, y: 0, z: 0 });
+    assert.deepEqual(simulateImpact({ debris, jump: true }).impacts, []);
+
+    const wreck = { ...debris[0], type: 'block', maxY: 1.24, hz: 1.69 };
+    const collision = simulateImpact({ debris: [wreck], crashTime: 0.78 });
+    assert.deepEqual(collision.impacts, [{ type: 'obstacle' }]);
+    assert.ok(collision.playerZ > wreck.segment.position.z + wreck.hz);
+    assert.deepEqual(wreck.mesh.position, { x: 0, y: 0, z: 0 });
   } finally {
     globalThis.document = originalDocument;
     if (originalLocalStorage) {

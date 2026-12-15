@@ -17,7 +17,7 @@ export function registerRunnerInput({
   onSlide
 }) {
   window.addEventListener('keydown', e => {
-    if (e.defaultPrevented || e.repeat || e.target.closest?.('#runner-wardrobe')) return;
+    if (e.defaultPrevented || e.repeat || e.target.closest?.('#runner-wardrobe[open]')) return;
 
     // Ne rien faire si le mode Runner n'est pas le mode actif
     if (!isActive()) return;

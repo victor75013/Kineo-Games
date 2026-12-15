@@ -24,12 +24,12 @@ function useWaterDistance(shader) {
   );
 }
 
-export function createTunnelSurface(color, kind, time, options = {}) {
+export function createTunnelSurface(color, kind, time, { caustic, ...options } = {}) {
   const material = new THREE.MeshLambertMaterial({ color, ...options });
   material.customProgramCacheKey = () => 'tunnel-surface-' + kind;
   material.onBeforeCompile = shader => {
     shader.uniforms.tunnelTime = time;
-    shader.uniforms.causticTint = { value: new THREE.Color(palette.caustic) };
+    shader.uniforms.causticTint = caustic ?? { value: new THREE.Color(palette.caustic) };
     shader.vertexShader = 'varying vec3 tunnelPosition;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>',
       '#include <begin_vertex>\ntunnelPosition = (modelMatrix * vec4(position, 1.0)).xyz;'
@@ -128,14 +128,14 @@ function createSuspension(time) {
   return material;
 }
 
-export function createTunnelScenery(radius, length, time) {
+export function createTunnelScenery(radius, length, time, caustic) {
   const smoothstep = THREE.MathUtils.smoothstep;
   const stone = new THREE.IcosahedronGeometry(1, 1);
   const pebble = new THREE.DodecahedronGeometry(1, 0);
   const masonry = new THREE.BoxGeometry(1, 1, 1);
-  const rockMaterial = createTunnelSurface(0xffffff, 'sand', time, { vertexColors: true });
-  const wreckMaterial = createTunnelSurface(0xffffff, 'sand', time, { vertexColors: true, side: THREE.DoubleSide });
-  const sandMaterial = createTunnelSurface(palette.riverbed, 'sand', time, { vertexColors: true });
+  const rockMaterial = createTunnelSurface(0xffffff, 'sand', time, { vertexColors: true, caustic });
+  const wreckMaterial = createTunnelSurface(0xffffff, 'sand', time, { vertexColors: true, side: THREE.DoubleSide, caustic });
+  const sandMaterial = createTunnelSurface(palette.riverbed, 'sand', time, { vertexColors: true, caustic });
   const plantMaterial = createCurrentMaterial(time);
   const pointsMaterial = createSuspension(time);
 
@@ -330,5 +330,6 @@ export function createTunnelScenery(radius, length, time) {
     geometry.computeBoundingSphere();
     geometry.boundingSphere.radius += 1;
     chunk.add(new THREE.Points(geometry, pointsMaterial));
+    return plants;
   };
 }

@@ -15,8 +15,12 @@ const SFX_URLS = {
   transition: new URL('../../../../assets/runner/audio/sfx/race-transition.mp3', import.meta.url).href,
   gameOver: new URL('../../../../assets/runner/audio/sfx/game-over.mp3', import.meta.url).href,
   fallImpact: new URL('../../../../assets/runner/audio/sfx/character-fall-impact.mp3', import.meta.url).href,
+  missileImpact: new URL('../../../../assets/runner/audio/sfx/ruins-missile-impact.wav', import.meta.url).href,
+  ruinsWind: new URL('../../../../assets/runner/audio/sfx/ruins-wind.wav', import.meta.url).href,
+  ruinsMetal: new URL('../../../../assets/runner/audio/sfx/ruins-metal.wav', import.meta.url).href,
+  ruinsFire: new URL('../../../../assets/runner/audio/sfx/ruins-fire.wav', import.meta.url).href,
   jumpFemale: new URL('../../../../assets/runner/audio/sfx/jump_female.wav', import.meta.url).href,
-  jumpMale: new URL('../../../../assets/runner/audio/sfx/jump-male.wav', import.meta.url).href,
+  jumpMale: new URL('../../../../assets/runner/audio/sfx/jump_male.wav', import.meta.url).href,
   collisionFemale: new URL('../../../../assets/runner/audio/sfx/collision-female.wav', import.meta.url).href,
   collisionMale: new URL('../../../../assets/runner/audio/sfx/collision-male.wav', import.meta.url).href,
   fallWaterFemale: new URL('../../../../assets/runner/audio/sfx/fall-water-female.wav', import.meta.url).href,
@@ -53,6 +57,10 @@ export function createAudioManager() {
     transition: 0.8,
     gameOver: 0.65,
     fallImpact: 0.60,
+    missileImpact: 0.80,
+    ruinsWind: 0.40,
+    ruinsMetal: 0.28,
+    ruinsFire: 0.48,
     jumpFemale: 0.8,
     jumpMale: 0.8,
     collisionFemale: 0.85,
@@ -228,17 +236,18 @@ export function createAudioManager() {
     return playTrack('defeat');
   }
 
-  function playSfx(name) {
+  function playSfx(name, strength = 1) {
     const template = soundEffects[name];
     if (!template) return Promise.reject(new Error(`Effet sonore Runner inconnu: ${name}`));
 
     const audio = template.cloneNode();
     audio.loop = false;
-    audio.volume = template.volume * sfxVolume;
+    const volume = template.volume * Math.max(0, Math.min(1, strength));
+    audio.volume = volume * sfxVolume;
     audio.muted = isMuted;
     audio.currentTime = 0;
     activeSoundEffects.add(audio);
-    activeSoundEffectVolumes.set(audio, template.volume);
+    activeSoundEffectVolumes.set(audio, volume);
 
     const cleanup = () => {
       activeSoundEffects.delete(audio);
@@ -287,13 +296,13 @@ export function createAudioManager() {
   }
 
   async function pause() {
+    stopSfx();
     if (!targetTrack || targetState !== 'playing') return;
 
     const myToken = ++transitionId;
     targetState = 'paused';
     pendingPlay = null;
     detachUnlockListeners();
-    stopSfx();
     await Promise.all(Object.values(tracks).map(audio =>
       fadeVolumeIfNeeded(audio, 0)
     ));
@@ -310,7 +319,8 @@ export function createAudioManager() {
     return playTrack(targetTrack);
   }
 
-  async function stop() {
+  async function stop(immediate = false) {
+    stopSfx();
     if (!currentTrack && !targetTrack && targetState === 'stopped') return;
 
     const myToken = ++transitionId;
@@ -319,10 +329,10 @@ export function createAudioManager() {
     currentTrack = null;
     pendingPlay = null;
     detachUnlockListeners();
-    stopSfx();
-    await Promise.all(Object.values(tracks).map(audio =>
+    if (!immediate) await Promise.all(Object.values(tracks).map(audio =>
       fadeVolumeIfNeeded(audio, 0)
     ));
+    else Object.values(tracks).forEach(cancelFade);
     if (myToken !== transitionId) return;
     Object.values(tracks).forEach(audio => {
       audio.pause();

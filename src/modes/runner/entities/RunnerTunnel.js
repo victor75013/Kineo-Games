@@ -7,8 +7,10 @@ import { facets } from './SceneryGeometry.js';
 import { batch, tint } from './ArchGeometry.js';
 import { createTunnelScenery, createTunnelSurface, tunnelWaterWidth } from './TunnelScenery.js';
 import { createTunnelWildlife } from './TunnelWildlife.js';
+import { createTunnelCracks } from './TunnelDamage.js';
 
 const palette = RUNNER_THEME.tunnel;
+const damagedPalette = RUNNER_THEME.ruins.tunnel;
 const steel = new THREE.MeshPhongMaterial({ color: palette.frame, specular: 0x5d9798, shininess: 25 });
 const trim = new THREE.MeshPhongMaterial({ color: palette.trim, specular: 0xb9cbb4, shininess: 38 });
 const light = new THREE.MeshBasicMaterial({ color: palette.light });
@@ -136,13 +138,19 @@ function gateSign(ascending) {
   return gateSigns.get(ascending);
 }
 
-function passageWindow(ascending) {
-  if (!passageWindows.has(ascending)) {
+function passageWindow(ascending, ruined = false) {
+  const key = `${ascending}-${ruined}`;
+  if (!passageWindows.has(key)) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 256;
     const ctx = canvas.getContext('2d');
     const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    if (ascending) {
+    if (ruined) {
+      const [top, middle, bottom] = ascending ? damagedPalette.exit : damagedPalette.entrance;
+      gradient.addColorStop(0, top);
+      gradient.addColorStop(0.61, middle);
+      gradient.addColorStop(1, bottom);
+    } else if (ascending) {
       gradient.addColorStop(0, '#9fcdd3');
       gradient.addColorStop(0.58, '#fff1c8');
       gradient.addColorStop(1, '#a3c6b5');
@@ -158,9 +166,9 @@ function passageWindow(ascending) {
     vignette.addColorStop(1, ascending ? 'rgba(58,111,118,.56)' : 'rgba(0,17,28,.77)');
     ctx.fillStyle = vignette;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    passageWindows.set(ascending, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas) }));
+    passageWindows.set(key, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas) }));
   }
-  return passageWindows.get(ascending);
+  return passageWindows.get(key);
 }
 
 function addGateMesh(group, material, geometry, x, y, z) {
@@ -224,6 +232,10 @@ function createCrossingGate(ascending) {
   }
   const end = addGateMesh(group, passageWindow(ascending), windowGeometry, 0, rise, -length - 0.06);
   end.scale.set(0.85, 0.96, 1);
+  group.userData.setRuined = ruined => {
+    passage.material.color.setHex(ruined ? damagedPalette.glass : palette.glass);
+    end.material = passageWindow(ascending, ruined);
+  };
 
   return group;
 }
@@ -313,6 +325,7 @@ export function createRunnerTunnel(scene) {
   const length = 16;
   const radius = RUNNER_CONFIG.trackWidth / 2 + 0.34;
   const time = { value: 0 };
+  const caustic = { value: new THREE.Color(palette.caustic) };
   const group = new THREE.Group();
   group.name = 'Underwater tunnel';
   const { lanes, tunnelChance, tunnelExitSpacing } = RUNNER_CONFIG;
@@ -321,20 +334,21 @@ export function createRunnerTunnel(scene) {
     group.add(door);
     return door;
   });
-  function placeExit(door, z) {
-    door.visible = Math.random() < tunnelChance;
+  function placeExit(door, z, required = false) {
+    door.visible = required || Math.random() < tunnelChance;
     door.position.set(Math.random() < 0.5 ? lanes[0] : lanes[lanes.length - 1], 0, z);
   }
   const tread = getRunnerTexture('treadPlate').clone();
   tread.wrapS = tread.wrapT = THREE.RepeatWrapping;
   tread.repeat.set(3, 5);
   tread.needsUpdate = true;
-  const walkingSurface = createTunnelSurface(palette.deck, 'deck', time, { map: tread });
+  const walkingSurface = createTunnelSurface(palette.deck, 'deck', time, { map: tread, caustic });
   const floor = [steel, steel, walkingSurface, steel, steel, steel];
-  const water = createTunnelSurface(palette.waterSurface, 'water', time);
+  const water = createTunnelSurface(palette.waterSurface, 'water', time, { caustic });
   const glass = vault(radius, radius, length, 0.16);
-  const addScenery = createTunnelScenery(radius, length, time);
-  const addWildlife = createTunnelWildlife(radius);
+  const addScenery = createTunnelScenery(radius, length, time, caustic);
+  let addWildlife;
+  let ruined;
 
   const supportBolts = facets(add => {
     for (const z of [-length / 4, length / 4]) {
@@ -353,29 +367,60 @@ export function createRunnerTunnel(scene) {
     const chunk = new THREE.Group();
     const window = glass.clone();
     window.position.y = 0.48;
-    addStarfish(window, radius, index);
     chunk.add(window, new THREE.Mesh(supportBolts, boltsMaterial));
     beam(chunk, floor, 0, -0.14, 0, radius * 2, 0.28, length);
     beam(chunk, water, 0, 7.3, 0, tunnelWaterWidth, 0.1, length);
     for (const { geometry, material } of supports) chunk.add(new THREE.Mesh(geometry, material));
-    addScenery(chunk, index);
-    const updateWildlife = addWildlife(chunk, index);
+    const plants = addScenery(chunk, index);
     group.add(chunk);
-    return { chunk, updateWildlife };
+    return { chunk, window, plants };
   });
   group.visible = false;
   scene.add(group);
 
+  function setRuined(enabled) {
+    if (ruined === enabled) return;
+    ruined = enabled;
+    const finish = ruined ? damagedPalette : palette;
+    water.color.setHex(finish.waterSurface);
+    glass.material.color.setHex(finish.glass);
+    glass.material.opacity = ruined ? 0.24 : 0.16;
+    walkingSurface.color.setHex(finish.deck);
+    caustic.value.setHex(finish.caustic);
+    for (const door of exits) door.userData.setRuined(ruined);
+    chunks.forEach((section, index) => {
+      const { chunk, window, plants } = section;
+      plants.visible = !ruined;
+      if (ruined && !section.cracks) {
+        section.cracks = createTunnelCracks(radius, length, index);
+        window.add(section.cracks);
+      }
+      if (!ruined && !section.wildlife) {
+        addWildlife ??= createTunnelWildlife(radius);
+        section.wildlife = new THREE.Group();
+        const paneAnimals = new THREE.Group();
+        paneAnimals.position.y = window.position.y;
+        addStarfish(paneAnimals, radius, index);
+        section.wildlife.add(paneAnimals);
+        chunk.add(section.wildlife);
+        section.updateWildlife = addWildlife(section.wildlife, index);
+      }
+      if (section.cracks) section.cracks.visible = ruined;
+      if (section.wildlife) section.wildlife.visible = !ruined;
+    });
+  }
+
   return {
     exits,
-    start() {
+    start(damaged = false) {
+      setRuined(damaged);
       time.value = 0;
       chunks.forEach(({ chunk, updateWildlife }, index) => {
         chunk.position.z = length * (0.5 - index);
         chunk.visible = isVisible(chunk.position.z);
-        updateWildlife(0);
+        if (!ruined) updateWildlife(0);
       });
-      exits.forEach((door, index) => placeExit(door, -(index + 0.5) * tunnelExitSpacing));
+      exits.forEach((door, index) => placeExit(door, -(index + 0.5) * tunnelExitSpacing, ruined && index === 0));
     },
     setVisible(visible) { group.visible = visible; },
     update(distance, dt, reducedMotion) {
@@ -388,7 +433,7 @@ export function createRunnerTunnel(scene) {
         chunk.position.z += distance;
         if (chunk.position.z > length) chunk.position.z -= length * chunks.length;
         const visible = isVisible(chunk.position.z);
-        if (visible && (!reducedMotion || !chunk.visible)) updateWildlife(time.value);
+        if (!ruined && visible && (!reducedMotion || !chunk.visible)) updateWildlife(time.value);
         chunk.visible = visible;
       }
     }

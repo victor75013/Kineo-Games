@@ -5,6 +5,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kineo Games</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/"
+      }
+    }
+  </script>
   <link rel="stylesheet" href="./styles/theme.css">
   <link rel="stylesheet" href="./styles/base.css">
   <link rel="stylesheet" href="./styles/menus.css">
@@ -243,18 +251,32 @@
       </dialog>
     </section>
     <section id="home-help-screen" class="home-panel" aria-labelledby="home-help-title" hidden>
-      <button id="home-help-back" class="menu-back home-button menu-back--screen" type="button">Accueil</button>
-      <h2 id="home-help-title">Explication des jeux</h2>
+      <button id="home-help-back" class="menu-back home-button" type="button">Accueil</button>
       <div id="home-help-details">
-        <p class="home-help-intro">Bienvenue dans Kinéo Games ! Deux modes de jeu t’accompagnent à différentes étapes de ta rééducation.</p>
-        <section class="home-help-mode">
-          <h3>Rééducation statique</h3>
-          <p>Après une blessure ou une opération, ce mode te guide dans tes exercices. Il te montre comment réaliser les mouvements et t’indique combien de temps tenir chaque position.</p>
-        </section>
-        <section class="home-help-mode home-help-mode--course">
-          <h3>Course rééducative</h3>
-          <p>Quand ton programme de rééducation le permet, utilise les mouvements de tes exercices pour contrôler ton personnage. Le but est de récolter le plus de pièces possible pendant la course.</p>
-        </section>
+        <h2 id="home-help-title">Explication des jeux</h2>
+        <p class="home-help-intro">Deux modes pour différentes étapes de ta rééducation.</p>
+        <div class="home-help-modes">
+          <section class="home-help-mode">
+            <span class="home-action-icon home-help-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <circle cx="13.5" cy="4.5" r="2"/>
+                <path d="m12 8-3.5 6h6L12 19h4m-4-11 3 2h5M4 21h16"/>
+              </svg>
+            </span>
+            <h3>Rééducation statique</h3>
+            <p>Le jeu te montre les mouvements et t’indique combien de temps tenir chaque position.</p>
+          </section>
+          <section class="home-help-mode home-help-mode--course">
+            <span class="home-action-icon home-help-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <circle cx="15.5" cy="4.5" r="2"/>
+                <path d="m5 11 3-3h4.5l4 3.5 4-1M12.5 8l-3 6 4.5 2 2.5 5M9.5 14 6 19H2.5"/>
+              </svg>
+            </span>
+            <h3>Course rééducative</h3>
+            <p>Quand ton programme le permet, contrôle ton personnage avec tes mouvements et ramasse le plus de pièces possible.</p>
+          </section>
+        </div>
       </div>
     </section>
     <dialog id="home-credits-dialog" aria-labelledby="home-credits-title">

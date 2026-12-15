@@ -131,6 +131,7 @@
   grid-template-columns:repeat(4,minmax(0,1fr));
   gap:clamp(.25rem,.55vw,.5rem);
 }
+.runner-weather-options[hidden] { display:none }
 #runner-wardrobe .home-action {
   position:relative;
   box-sizing:border-box;

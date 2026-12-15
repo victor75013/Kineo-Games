@@ -92,6 +92,7 @@ export function createPlatformLogic(scene) {
     return { style, mesh, planks, woodColors: planks.instanceColor };
   });
   let remaining = 0;
+  let disabled = false;
 
   function inDeckRange(z, deck, margin = 0) {
     const front = deck.mesh.position.z;
@@ -115,8 +116,10 @@ export function createPlatformLogic(scene) {
   }
 
   return {
-    setUnderwater(underwater) {
+    setUnderwater(underwater, ruined = false) {
+      disabled = ruined;
       for (const { mesh, planks, woodColors } of decks) {
+        if (disabled) mesh.visible = false;
         planks.instanceColor = underwater ? null : woodColors;
         for (const part of mesh.children) {
           if (part === planks) part.material = underwater ? tunnelPlank : plankMaterial;
@@ -155,6 +158,7 @@ export function createPlatformLogic(scene) {
     },
 
     update(distance, obstacles, blocksSpawnBetween, heightAt, offsetAt) {
+      if (disabled) return;
       for (const deck of decks) {
         if (!deck.mesh.visible) continue;
         deck.mesh.position.z += distance;

@@ -4,9 +4,10 @@
    Qui le modifie : Développeur Gameplay / Logique Runner
 -------------------------------------------------- */
 
-import { RUNNER_CONFIG } from '../config/config.js';
+import { RUNNER_CONFIG, ruinedSector } from '../config/config.js';
 import { createTrackSegments } from '../entities/TrackMesh.js';
 import { createRunnerFires } from '../entities/RunnerFires.js';
+import { createRuinedFires } from '../entities/RuinedFires.js';
 import { createNightWolf } from '../entities/RunnerScenery.js';
 import { crossingBlocked, wolfPass, wolfLeap } from './Wildlife.js';
 import { createPuddleSplashes } from '../entities/PuddleSplashes.js';
@@ -24,7 +25,10 @@ function crossesDoor(z, laneX, distance, previousBox, playerBox) {
 }
 
 export function createTrackLogic(scene, onBeforeRouteChange) {
-  const { segments, setSnow, setRain, waterGaps, waterGapHalfLength, bridgeHalfWidth, updateRiver } = createTrackSegments();
+  const {
+    segments, setSnow, setRain, setRuined: setRuinedScenery, sceneryObstacles,
+    waterGaps, waterGapHalfLength, bridgeHalfWidth, updateRiver, updateRuinedScenery
+  } = createTrackSegments();
   const { segmentLength, segmentCount, lanes } = RUNNER_CONFIG;
   const gapSegments = new Set(waterGaps);
   const crossings = segments.filter(segment => segment.userData.kangaroo);
@@ -34,6 +38,8 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
     first: 70, interval: 190, amplitude: 11, variation: 4, turn: true
   });
   const fires = createRunnerFires(scene, segments, RUNNER_CONFIG.trackWidth / 2, waterGaps);
+  let ruinedFires;
+  let ruined = false;
 
   const wolf = createNightWolf();
   scene.add(wolf.group);
@@ -85,6 +91,11 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
 
   function chooseCrossing(gap) {
     const { bridge, tunnelEntrance } = gap.userData;
+    if (ruined) {
+      bridge.visible = false;
+      if (tunnelEntrance) tunnelEntrance.visible = false;
+      return;
+    }
     if (Math.random() < RUNNER_CONFIG.tunnelChance) {
       const entrance = tunnelEntrance ?? createTunnelEntrance(waterGapHalfLength);
       if (!tunnelEntrance) {
@@ -121,24 +132,44 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
     splashes.reset();
   }
 
+  function setVisible(visible) {
+    if (!visible) wolf.group.visible = false;
+    for (const segment of segments) segment.visible = visible && !underwater;
+    tunnel?.setVisible(visible && underwater);
+    ruinedFires?.setEnabled(visible && ruined && !underwater);
+  }
+
   return {
     setSnow,
+    setRuined(enabled) {
+      ruined = enabled;
+      setRuinedScenery(enabled);
+      if (enabled) ruinedFires ??= createRuinedFires(scene, segments);
+      else ruinedFires?.setEnabled(false);
+    },
+    isRuined: () => ruined,
+    ruinedSectorAt(z) {
+      if (!ruined) return undefined;
+      const section = Math.round((segments[0].position.z - z) / segmentLength);
+      return ruinedSector((section % segmentCount + segmentCount) % segmentCount);
+    },
     isUnderwater: () => underwater,
+    getSceneryObstacles: () => ruined && !underwater ? sceneryObstacles : [],
     heightAt: z => underwater ? 0 : elevation.heightAt(z),
     heading: curvature.heading,
     offsetAt: z => underwater ? 0 : curvature.heightAt(z),
     hasGradeOrBendBetween: (minZ, maxZ) => !underwater &&
       (elevation.overlaps(minZ, maxZ) || curvature.overlaps(minZ, maxZ)),
     changeRoute(distance, previousBox, playerBox) {
+      if (ruined) return false;
       if (underwater) {
         const tookExit = tunnel.exits.some(door => door.visible &&
           crossesDoor(door.position.z, door.position.x, distance, previousBox, playerBox));
         if (!tookExit) return false;
         onBeforeRouteChange();
         underwater = false;
-        tunnel.setVisible(false);
         resetSurface(true);
-        for (const segment of segments) segment.visible = true;
+        setVisible(true);
         return true;
       }
       for (const gap of waterGaps) {
@@ -151,8 +182,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
         underwater = true;
         tunnel ??= createRunnerTunnel(scene);
         tunnel.start();
-        tunnel.setVisible(true);
-        for (const segment of segments) segment.visible = false;
+        setVisible(true);
         return true;
       }
       return false;
@@ -236,16 +266,19 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
         return tunnel.exits.some(door => door.visible &&
           minZ < door.position.z + 3 && maxZ > door.position.z - 3);
       }
-      if (crossingBlocked(crossings, loopLength, minZ, maxZ)) return true;
+      if (!ruined && crossingBlocked(crossings, loopLength, minZ, maxZ)) return true;
       const center = (minZ + maxZ) / 2;
-      const reach = (maxZ - minZ) / 2 + waterGapHalfLength;
-      return waterGaps.some(gap => {
-        const offset = gap.position.z - center;
-        return Math.abs(offset - Math.round(offset / loopLength) * loopLength) < reach;
-      });
+      const reach = (maxZ - minZ) / 2;
+      function overlaps(z, halfDepth) {
+        const offset = z - center;
+        return Math.abs(offset - Math.round(offset / loopLength) * loopLength) < reach + halfDepth;
+      }
+      return ruined
+        ? sceneryObstacles.some(({ segment, mesh, hz }) => overlaps(segment.position.z + mesh.position.z, hz + 2))
+        : waterGaps.some(gap => overlaps(gap.position.z, waterGapHalfLength));
     },
     missedWaterJump(distance, previousBox, playerBox) {
-      if (underwater || distance <= 0) return false;
+      if (ruined || underwater || distance <= 0) return false;
       const clearance = 0.035;
       const heightChange = playerBox.minY - previousBox.minY;
       const xChange = playerBox.x - previousBox.x;
@@ -297,12 +330,14 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
       wolf.group.rotation.y = Math.atan2(behind-ahead,2);
       wolf.animate(wolfTime, leap, reducedMotion?.matches);
     },
-    updateFires: fires.update,
-    setVisible(visible) {
-      if (!visible) wolf.group.visible = false;
-      segments.forEach(segment => { segment.visible = visible && !underwater; });
-      tunnel?.setVisible(visible && underwater);
+    updateFires(dt, cameraZ) {
+      fires.update(dt, cameraZ);
+      ruinedFires?.update(reducedMotion?.matches ? 0 : dt, cameraZ);
     },
+    ruinedFireProximity(point) {
+      return ruinedFires?.proximity(point) ?? 0;
+    },
+    setVisible,
     cullBehindFog(cameraZ, fogFar) {
       if (underwater) return;
       // Allow for tilted camera depth and scenery extending past a section's center.
@@ -334,6 +369,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
       if (!reducedMotion?.matches) {
         sceneryTime += dt;
         updateRiver(sceneryTime);
+        updateRuinedScenery(sceneryTime);
         for (const { segment, child, update } of animatedScenery) {
           if (child.visible && segment.position.z > -100) update(sceneryTime);
         }

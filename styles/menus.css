@@ -399,24 +399,6 @@ body:has(#home-screen:not([hidden])) #fullscreen-btn {
   padding-top: 0;
 }
 
-#home-help-title {
-  color: #d9fff5;
-  font-style: italic;
-  text-shadow: 0 .07em #10314d;
-}
-
-#home-help-details {
-  display: grid;
-  gap: .45rem;
-  margin-block: .65rem .8rem;
-  font-family: "Eastman", var(--font-main);
-}
-
-#home-help-details p {
-  margin: 0;
-  line-height: 1.3;
-}
-
 #home-scores-btn .home-action-icon {
   background: #a46e0b;
   color: #fff;
@@ -466,30 +448,175 @@ body:has(#home-screen:not([hidden])) #fullscreen-btn {
   white-space: nowrap;
 }
 
-.home-help-intro {
-  color: #e8fbf3;
-  font-style: italic;
+@font-face {
+  font-family: "Eastman Guide";
+  src: url("../assets/fonts/eastman/EastmanRomanTrial-Regular.otf") format("opentype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+#home-screen:has(#home-help-screen:not([hidden])) {
+  align-content: safe center;
+  justify-items: center;
+  padding: clamp(1rem, 5svh, 3rem) clamp(1rem, 5vw, 3rem) 4.75rem;
+  background-image:
+    linear-gradient(140deg, #102d35bb, #102d3573),
+    url('../assets/art/home-bg.jpeg');
+}
+
+#home-screen:has(#home-help-screen:not([hidden]))::before,
+#home-screen:has(#home-help-screen:not([hidden])) :is(.home-arena, .home-header) {
+  display: none;
+}
+
+#home-help-screen:not([hidden]) {
+  display: grid;
+  gap: 1rem;
+  width: min(100%, 48rem);
+  padding: 0;
+}
+
+#home-help-back {
+  padding: .3rem .85rem .3rem .4rem;
+  gap: .45rem;
+  box-shadow: none;
+  font-size: .9rem;
+}
+
+#home-help-back::before {
+  width: 1.8rem;
+  height: 1.8rem;
+  background-size: 1.05rem;
+}
+
+#home-screen #home-help-back:focus-visible {
+  outline-color: #b6ede0;
+}
+
+#home-help-details {
+  --help-divider: #dedfd3;
+  box-sizing: border-box;
+  padding: clamp(1.1rem, 4vw, 2.35rem);
+  border: 1px solid #fcf8ea;
+  border-radius: 1rem;
+  background: #fffdf4;
+  color: #173c40;
+  box-shadow: 0 .75rem 2.25rem #06242c42;
+  font-family: "Eastman Guide", var(--font-main);
+}
+
+#home-help-title {
+  font: 700 clamp(1.7rem, 4vw, 2.4rem)/1.1 "Eastman", var(--font-main);
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+
+#home-help-details p {
+  margin: 0;
+  color: #375257;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+#home-help-details .home-help-intro {
+  margin-top: .55rem;
+}
+
+.home-help-modes {
+  display: grid;
+  margin-top: 1.3rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--help-divider);
 }
 
 .home-help-mode {
-  --help-paper: #e7f5e9;
-  --help-accent: var(--coaching-color);
-  padding: .45rem .7rem;
-  border-inline-start: .25rem solid var(--help-accent);
-  border-radius: .25rem .9rem .9rem .25rem;
-  background: var(--help-paper);
-  color: #263a38;
+  --help-icon-background: #dceee0;
+  --help-icon-color: var(--coaching-color);
+  min-width: 0;
 }
 
 .home-help-mode--course {
-  --help-paper: #fff1d8;
-  --help-accent: var(--runner-color);
+  --help-icon-background: #f7e7c9;
+  --help-icon-color: var(--runner-color);
+}
+
+.home-help-mode + .home-help-mode {
+  margin-top: 1.1rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--help-divider);
+}
+
+.home-help-icon {
+  width: 2.55rem;
+  margin-bottom: .65rem;
+  background: var(--help-icon-background);
+  color: var(--help-icon-color);
 }
 
 .home-help-mode h3 {
-  margin: 0 0 .2rem;
-  color: var(--help-accent);
-  font: 900 clamp(1.125rem, 1.6vw, 1.35rem)/1.15 "Eastman", var(--font-main);
+  margin: 0 0 .32rem;
+  font: 700 clamp(1.125rem, 2vw, 1.3rem)/1.25 "Eastman", var(--font-main);
+}
+
+@media (width < 44rem) {
+  #home-help-screen:not([hidden]) {
+    gap: .75rem;
+  }
+
+  .home-help-modes {
+    margin-top: .95rem;
+    padding-top: .75rem;
+  }
+
+  .home-help-mode {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: .35rem .65rem;
+  }
+
+  .home-help-mode + .home-help-mode {
+    margin-top: .7rem;
+    padding-top: .7rem;
+  }
+
+  .home-help-mode p {
+    grid-column: 1 / -1;
+  }
+
+  .home-help-icon {
+    width: 2rem;
+    margin-bottom: 0;
+  }
+
+  .home-help-mode h3 {
+    margin: 0;
+  }
+}
+
+@media (max-width: 24rem) {
+  #home-screen:has(#home-help-screen:not([hidden])) {
+    padding-top: 1rem;
+  }
+
+  body:has(#home-help-screen:not([hidden])) .game-toolbar {
+    top: .75rem;
+    bottom: auto;
+  }
+}
+
+@media (min-width: 44rem) {
+  .home-help-modes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+
+  .home-help-mode + .home-help-mode {
+    margin-top: 0;
+    padding: 0 0 0 1.5rem;
+    border-top: 0;
+    border-left: 1px solid var(--help-divider);
+  }
 }
 
 #scene-transition {

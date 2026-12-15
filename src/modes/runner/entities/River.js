@@ -68,6 +68,8 @@ export function createRiverDetails(width, halfLength, level, trackWidth, edges) 
       add(block,[0x796451,0x806950,0x715f54][(i+4)%3],
         i*trackWidth/9,-.31,side*(halfLength+.079),1,1,1);
     }
+  });
+  const plants = facets(add=>{
     for(const s of [-1,1]) for(const b of [-1,1]) {
       for(let i=0;i<14;i++) {
         const x=s*(trackWidth/2+.39+i*.68+.2*Math.sin(i*3+b));
@@ -102,18 +104,20 @@ export function createRiverDetails(width, halfLength, level, trackWidth, edges) 
     bridge.castShadow = bridge.receiveShadow = shore.receiveShadow = true;
     bridge.visible=false;
     group.userData.bridge=bridge;
-    const school=new THREE.Group();
-    group.add(bridge,shore,school);
+    const riverLife = new THREE.Group();
+    riverLife.add(new THREE.Mesh(plants, paint));
+    group.userData.riverLife = riverLife;
+    group.add(bridge, shore, riverLife);
     const swimmers=Array.from({length:10},(_,i)=>{
       const body=new THREE.Mesh(fish[i%3],paint);
       const tail=new THREE.Mesh(fin,paint);
       tail.position.x=-.26;
       body.add(tail);
       body.scale.setScalar(.79+.12*(i%3));
-      school.add(body);
+      riverLife.add(body);
       return {body,tail};
     });
-    school.userData.updateScenery=time=>{
+    riverLife.userData.updateScenery=time=>{
       swimmers.forEach(({body,tail},i)=>{
         const t=time*(.43+.03*(i%3))+i*2.4;
         const x=(i-4.5)*1.48+Math.sin(t)*1.45;
@@ -124,6 +128,6 @@ export function createRiverDetails(width, halfLength, level, trackWidth, edges) 
         tail.rotation.y=.53*wave;
       });
     };
-    school.userData.updateScenery(0);
+    riverLife.userData.updateScenery(0);
   };
 }

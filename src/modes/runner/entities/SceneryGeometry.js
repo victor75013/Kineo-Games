@@ -33,6 +33,28 @@ export function facets(build) {
   return geometry;
 }
 
+export function addFracture(surface, path, width, dark, edge, project) {
+  const last = path.length - 1;
+  const points = path.map(([x, y], index) => {
+    const [x0, y0] = path[Math.max(0, index - 1)];
+    const [x1, y1] = path[Math.min(last, index + 1)];
+    const scale = width * (1 - 0.9 * index / last) / Math.hypot(x1 - x0, y1 - y0);
+    const dx = (y1 - y0) * scale;
+    const dy = (x0 - x1) * scale;
+    return {
+      rim: project(x + dx, y + dy),
+      inside: project(x - dx, y - dy),
+      lip: project(x + dx * 1.35, y + dy * 1.35)
+    };
+  });
+  for (let index = 1; index < points.length; index++) {
+    const start = points[index - 1];
+    const end = points[index];
+    surface.quad(start.rim, end.rim, end.inside, start.inside, dark);
+    surface.quad(start.rim, start.lip, end.lip, end.rim, edge);
+  }
+}
+
 // Each cross-section has its own profile. The pigment follows the spine and fades into the belly.
 export function bodyGeometry(profile, back, belly, bars = 0) {
   const positions = [], colors = [], indices = [];

@@ -1,6 +1,7 @@
 import * as THREE from '../../../core/three.js';
 import { createValleySky } from './ValleySky.js';
 import { RUNNER_THEME } from '../theme/theme.js';
+import { RUNNER_CONFIG } from '../config/config.js';
 
 const weatherOptions = {
   normal: {
@@ -28,7 +29,7 @@ const weatherOptions = {
     },
     night: true
   },
-  underwater: RUNNER_THEME.tunnel,
+  ruins: RUNNER_THEME.ruins,
   snow: {
     sky: 'snow',
     snow: true,
@@ -135,20 +136,25 @@ function createRain(scene) {
   };
 }
 
-export function createRunnerWeather(scene, lights, track) {
-  const valley = createValleySky(scene);
+export function createRunnerWeather(scene, lights, track, onMissileImpact) {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const valley = createValleySky(scene, onMissileImpact);
   const rain = createRain(scene);
   const snow = createSnowfall(scene);
+  const ruinedFog = new THREE.Color(RUNNER_THEME.ruins.fog.color);
+  const forestFog = new THREE.Color(RUNNER_THEME.ruins.forest.haze);
   let active;
   let surfaceWeather;
+  let forestHaze = 0;
 
   function applyWeather(option, raining) {
     active = option;
+    forestHaze = 0;
     lights.setLighting(active.lighting);
     const { color, near, far } = active.fog;
     scene.fog = raining ? new THREE.Fog(color, 17, 75) : new THREE.Fog(color, near, far);
     scene.background = new THREE.Color(active.background);
-    valley.setWeather(active === weatherOptions.underwater ? null : active);
+    valley.setWeather(active.sky ? active : null);
     track.setNight(Boolean(active.night));
     rain.setVisible(raining);
     track.setRain(raining);
@@ -161,9 +167,13 @@ export function createRunnerWeather(scene, lights, track) {
     pick(selection) {
       const option = weatherOptions[selection] ?? weatherOptions.normal;
       const raining = Boolean(option.canRain && Math.random() < 0.5);
-      if (option !== weatherOptions.underwater) surfaceWeather = { option, raining };
+      surfaceWeather = { option, raining };
       applyWeather(option, raining);
     },
+    enterTunnel() {
+      applyWeather(RUNNER_THEME.tunnel, false);
+    },
+    restartImpact() { valley.restartImpact(); },
     restoreSurface() {
       if (surfaceWeather) applyWeather(surfaceWeather.option, surfaceWeather.raining);
     },
@@ -179,10 +189,19 @@ export function createRunnerWeather(scene, lights, track) {
     },
     update(dt, camera) {
       const cameraPosition = camera.position;
-      valley.update(camera, track.heading());
+      if (active === weatherOptions.ruins) {
+        const forest = track.ruinedSectorAt(0) === 'forest' ? 1 : 0;
+        const { fogNear, fogFar } = RUNNER_CONFIG.ruinedForest;
+        forestHaze += (forest - forestHaze) * Math.min(1, dt * 2.4);
+        scene.fog.color.copy(ruinedFog).lerp(forestFog, forestHaze);
+        scene.fog.near = THREE.MathUtils.lerp(active.fog.near, fogNear, forestHaze);
+        scene.fog.far = THREE.MathUtils.lerp(active.fog.far, fogFar, forestHaze);
+        valley.setForestHaze(forestHaze);
+      }
+      valley.update(camera, track.heading(), reducedMotion.matches ? 0 : dt);
       rain.update(dt, cameraPosition);
       snow.update(dt, cameraPosition);
-      if (active?.night) {
+      if (active?.night || active === weatherOptions.ruins) {
         track.updateFires(dt, cameraPosition.z);
       }
     }

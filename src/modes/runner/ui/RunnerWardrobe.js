@@ -1,15 +1,24 @@
 import { showRunnerResult } from './GameOverScreen.js';
 import { createCharacterPicker } from '../../../ui/screens/CharacterPicker.js';
+import { RUNNER_TEXTS } from '../texts/texts.js';
 
 export function createRunnerWardrobe({ onChange, onWeatherChange, onStart, onPlayTransition, onBack }) {
   const dialog = document.getElementById('runner-wardrobe');
   const play = document.getElementById('runner-play');
   const home = document.getElementById('runner-entry-home');
   const weather = dialog.querySelector('.runner-weather-control');
+  const weatherLegend = weather.querySelector('legend');
+  const weatherLabel = weatherLegend.textContent;
+  const weatherOptions = weather.querySelector('.runner-weather-options');
   const picker = dialog.querySelector('.wardrobe-portraits');
   const { syncSelection } = createCharacterPicker(picker, onChange);
 
   weather.addEventListener('change', event => onWeatherChange(event.target.value));
+  window.addEventListener('runner-landscape-change', ({ detail: { ruined } }) => {
+    weather.disabled = ruined;
+    weatherOptions.hidden = ruined;
+    weatherLegend.textContent = ruined ? RUNNER_TEXTS.ruinedLandscape : weatherLabel;
+  });
 
   function leave() {
     dialog.close();

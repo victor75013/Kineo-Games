@@ -63,7 +63,7 @@ export function createRunnerGame({
     obstacles.reset();
     coins.reset();
     platforms.reset();
-    platforms.setUnderwater(false);
+    platforms.setUnderwater(false, track.isRuined());
     eagle.reset();
     player.reset();
     track.reset();
@@ -114,11 +114,12 @@ export function createRunnerGame({
     onGameOver({ score, distance: Math.floor(distance), gold });
   }
 
-  function beginCrash(obstacle, playerHalfDepth) {
+  function beginCrash(obstacle, playerHalfDepth, currentZ) {
     const { x, y, z } = player.object.position;
     const side = Math.sign(x - obstacle.mesh.position.x) || (x > 0 ? -1 : 1);
-    obstacle.mesh.position.z = Math.min(obstacle.mesh.position.z, -obstacle.hz - playerHalfDepth);
-    crash = { obstacle, elapsed: 0, x, y, z, side, obstacleZ: obstacle.mesh.position.z, playerHalfDepth };
+    const obstacleZ = obstacle.segment ? currentZ : Math.min(currentZ, -obstacle.hz - playerHalfDepth);
+    if (!obstacle.segment) obstacle.mesh.position.z = obstacleZ;
+    crash = { obstacle, elapsed: 0, x, y, z, side, obstacleZ, playerHalfDepth };
     onImpact?.({ type: 'obstacle' });
     showCrash();
   }
@@ -197,23 +198,24 @@ export function createRunnerGame({
     const movement = 1 - (1 - progress) ** 3;
     const tripped = obstacle.type === 'low';
     const hitBeam = obstacle.type === 'high';
-    if (tripped) {
+    if (tripped && !obstacle.segment) {
       obstacle.mesh.position.z = obstacleZ - 0.19 * movement;
       obstacle.mesh.rotation.x = -0.14 * movement;
     } else if (hitBeam) {
       obstacle.mesh.rotation.x = Math.sin(progress * Math.PI * 3) * (1 - progress) * 0.1;
     }
-    obstacle.mesh.position.y = track.heightAt(obstacle.mesh.position.z);
+    if (!obstacle.segment) obstacle.mesh.position.y = track.heightAt(obstacle.mesh.position.z);
 
     const forwardReach = player.showCrash(frame, -side, obstacle.type);
-    const obstacleFront = obstacle.mesh.position.z + obstacle.hz + 0.16;
+    const centerZ = obstacle.segment ? obstacleZ : obstacle.mesh.position.z;
+    const obstacleFront = centerZ + obstacle.hz + 0.16;
     if (tripped) {
       const catchFoot = easePhase(progress, 0, 0.22);
       const tipOver = easePhase(progress, 0.18, 0.41);
       const crossLog = easePhase(progress, 0.4, 0.72);
       const land = easePhase(progress, 0.72, 0.98);
       const nearSide = obstacleFront + 0.18;
-      const farSide = obstacle.mesh.position.z - obstacle.hz - 0.2;
+      const farSide = centerZ - obstacle.hz - 0.2;
       const lift = Math.max(y, obstacle.maxY + 0.16);
       const fallZ = z + (nearSide - z) * catchFoot + (farSide - nearSide) * crossLog - 0.28 * land;
       // Covers the widest visible log-crash pose for either avatar, including mirrored poses.
@@ -232,19 +234,21 @@ export function createRunnerGame({
       );
     } else {
       const lowerHeight = obstacle.maxY / 2;
-      const slide = easePhase(progress, 0.05, 0.56);
-      const drop = easePhase(progress, 0.56, 0.96);
-      const top = obstacle.mesh.userData.topCrate;
-      const angle = 0.64 * drop * (1 - drop);
-      const halfHeight = lowerHeight / 2;
-      const verticalExtent = halfHeight * Math.cos(angle) + obstacle.hz * Math.sin(angle);
-      top.rotation.x = -angle;
-      top.position.y = verticalExtent + lowerHeight * (1 - drop);
-      top.position.z = -(obstacle.hz * 2 + 0.17) * slide;
+      if (!obstacle.segment) {
+        const slide = easePhase(progress, 0.05, 0.56);
+        const drop = easePhase(progress, 0.56, 0.96);
+        const top = obstacle.mesh.userData.topCrate;
+        const angle = 0.64 * drop * (1 - drop);
+        const halfHeight = lowerHeight / 2;
+        const verticalExtent = halfHeight * Math.cos(angle) + obstacle.hz * Math.sin(angle);
+        top.rotation.x = -angle;
+        top.position.y = verticalExtent + lowerHeight * (1 - drop);
+        top.position.z = -(obstacle.hz * 2 + 0.17) * slide;
+      }
 
       const brace = easePhase(progress, 0.32, 0.72);
       const protectedZ = Math.max(z, obstacleFront + forwardReach);
-      const supportedZ = obstacle.mesh.position.z + obstacle.hz + forwardReach * 0.64;
+      const supportedZ = obstacle.segment ? protectedZ : centerZ + obstacle.hz + forwardReach * 0.64;
       player.object.position.set(
         x + (obstacle.mesh.position.x - x) * brace * 0.65,
         y * (1 - brace) + lowerHeight * 0.30 * brace,
@@ -323,7 +327,7 @@ export function createRunnerGame({
         obstacles.reset();
         coins.reset();
         platforms.reset();
-        platforms.setUnderwater(underwater);
+        platforms.setUnderwater(underwater, track.isRuined());
         eagle.reset();
         spawnTimer = 0;
         onEnvironmentChange(underwater);
@@ -333,7 +337,7 @@ export function createRunnerGame({
       if (spawnTimer <= 0) {
         const spawnZ = underwater ? RUNNER_CONFIG.tunnelSpawnZ : RUNNER_CONFIG.spawnZ;
         if (!track.blocksSpawnBetween(spawnZ - 6, spawnZ + dz + 6)) {
-          obstacles.spawnRow(x => !platforms.blocksObstacleAt(spawnZ, x), underwater);
+          obstacles.spawnRow(x => !platforms.blocksObstacleAt(spawnZ, x), underwater, track.ruinedSectorAt(spawnZ));
         }
         spawnTimer = RUNNER_CONFIG.spawnDistanceMin + Math.random() * (RUNNER_CONFIG.spawnDistanceMax - RUNNER_CONFIG.spawnDistanceMin);
       }
@@ -354,9 +358,9 @@ export function createRunnerGame({
         track.splashThroughPuddle(playerBox, previousBox, dz);
       }
       const activeObstacles = obstacles.getActive();
-      for (const obstacle of activeObstacles) {
-        const currentZ = obstacle.mesh.position.z;
-        const previousZ = obstacle.previousZ ?? currentZ;
+      for (const obstacle of activeObstacles.concat(track.getSceneryObstacles())) {
+        const currentZ = obstacle.mesh.position.z + (obstacle.segment?.position.z ?? 0);
+        const previousZ = obstacle.segment ? currentZ - dz : (obstacle.previousZ ?? currentZ);
         const obstacleBox = {
           x: obstacle.mesh.position.x,
           z: Math.max(previousZ, Math.min(0, currentZ)),
@@ -366,7 +370,7 @@ export function createRunnerGame({
           hz: obstacle.hz
         };
         if (checkPlayerObstacleCollision(playerBox, obstacleBox)) {
-          beginCrash(obstacle, playerBox.halfZ);
+          beginCrash(obstacle, playerBox.halfZ, currentZ);
           return;
         }
       }
@@ -382,7 +386,7 @@ export function createRunnerGame({
         track.blocksSpawnBetween, track.heightAt, track.offsetAt);
       gold += collectedCoins;
       for (let index = 0; index < collectedCoins; index++) onCoinCollected?.();
-      if (!underwater) eagle.update(dt);
+      if (!underwater && !track.isRuined()) eagle.update(dt);
       hud.showScore(distance, gold);
     }
   };

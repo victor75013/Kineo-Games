@@ -42,6 +42,10 @@ export const RUNNER_CONFIG = {
   tunnelChance: 0.15,
   tunnelEntranceWidth: 2.15,
   tunnelExitSpacing: 64,
+  ruinedLandscapeChance: 0.2,
+  ruinedForest: { firstSection: 6, lastSection: 8, fogNear: 12, fogFar: 59 },
+  cityBarrier: { minY: 0, maxY: 0.76, hx: 0.89, hz: 0.29 },
+  cityImpact: { firstDelay: 3.8, minDelay: 6.5, delayVariation: 6, descent: 1.28, aftermath: 3.6 },
 
   // Obstacles
   spawnDistanceMin: 14,
@@ -51,6 +55,7 @@ export const RUNNER_CONFIG = {
   initialSpawnTimer: 20,
   despawnZ: 10,
   doubleSpawnChance: 0.4,
+  archDebris: { minY: 0, maxY: 0.76, hx: 0.98, hz: 0.64 },
 
   // Dimensions & boîtes de collision du joueur
   player: {
@@ -93,4 +98,9 @@ export const RUNNER_CONFIG = {
     }
   }
 };
+
+export function ruinedSector(section) {
+  const { firstSection, lastSection } = RUNNER_CONFIG.ruinedForest;
+  return section >= firstSection && section <= lastSection ? 'forest' : 'city';
+}
 
