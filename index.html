@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="./styles/imu.css">
   <link rel="stylesheet" href="./styles/credits.css">
   <link rel="stylesheet" href="./styles/runner/variables.css">
-  <link rel="stylesheet" href="./styles/runner/runner.css">
+  <link rel="stylesheet" href="./styles/runner/runner.css?v=tutorial-close">
   <link rel="stylesheet" href="./styles/coaching/variables.css">
   <link rel="stylesheet" href="./styles/coaching/coaching.css">
   <link rel="stylesheet" href="./styles/device.css">
@@ -387,6 +387,27 @@
       </fieldset>
       <button id="runner-play" class="course-primary" type="button">Jouer</button>
     </div>
+    <button id="runner-tutorial-open" type="button" aria-haspopup="dialog" aria-controls="runner-tutorial">Comment jouer</button>
+  </dialog>
+  <dialog id="runner-tutorial" aria-labelledby="runner-tutorial-title">
+    <div class="runner-tutorial-header">
+      <h2 id="runner-tutorial-title">Comment jouer</h2>
+      <form method="dialog">
+        <button id="runner-tutorial-close" type="submit" aria-label="Fermer le tutoriel" autofocus>×</button>
+      </form>
+    </div>
+    <p>Ton personnage court tout seul. Évite les obstacles et ramasse des pièces pour marquer des points.</p>
+    <table>
+      <thead>
+        <tr><th scope="col">Action</th><th scope="col">Clavier</th><th scope="col">Geste avec le capteur</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Aller à gauche</th><td><kbd aria-label="Flèche gauche">←</kbd></td><td>Incline la cuisse vers la gauche.</td></tr>
+        <tr><th scope="row">Aller à droite</th><td><kbd aria-label="Flèche droite">→</kbd></td><td>Incline la cuisse vers la droite.</td></tr>
+        <tr><th scope="row">Sauter</th><td><kbd aria-label="Flèche haut">↑</kbd> ou <kbd>Espace</kbd></td><td>Lève le genou.</td></tr>
+        <tr><th scope="row">Glisser</th><td><kbd aria-label="Flèche bas">↓</kbd></td><td>Fais un squat puis redresse-toi.</td></tr>
+      </tbody>
+    </table>
   </dialog>
   <div id="overlay"></div>
   <section id="coaching-entry" aria-labelledby="coaching-entry-title" hidden>

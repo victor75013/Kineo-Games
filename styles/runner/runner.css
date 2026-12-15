@@ -198,10 +198,11 @@
 }
 @media (max-aspect-ratio:1/1) {
   #runner-wardrobe {
-    inset:auto 0 max(1rem,env(safe-area-inset-bottom));
+    inset:auto 0 calc(4rem + env(safe-area-inset-bottom));
     margin:0 auto;
     width:min(26rem,calc(100vw - 1.4rem));
   }
+  #runner-entry-actions { max-height:calc(100dvh - 5rem - env(safe-area-inset-bottom)) }
 }
 @media (max-width:850px), (max-height:545px), (max-aspect-ratio:1/1) {
   #runner-entry-actions { padding:.85rem .85rem 1rem; gap:.68rem; border-radius:1.5rem }
@@ -218,6 +219,83 @@
 @media (max-height:600px) and (orientation:portrait) {
   #runner-entry-actions { gap:.45rem; padding:.65rem .75rem .85rem }
   .wardrobe-portrait { width:4.7svh }
+}
+
+#runner-tutorial-open {
+  position:fixed;
+  z-index:1;
+  bottom:max(.75rem,env(safe-area-inset-bottom));
+  left:max(.75rem,env(safe-area-inset-left));
+  padding:.55rem .85rem;
+  border:1px solid #b4d7cd;
+  border-radius:1rem;
+  background:#e9f2ec;
+  color:#005e54;
+  font:800 .875rem/1.4 var(--font-main);
+  cursor:pointer;
+}
+#runner-tutorial {
+  box-sizing:border-box;
+  width:min(34rem,calc(100vw - 1.5rem));
+  max-height:calc(100dvh - 1.5rem);
+  padding:clamp(1rem,4vw,1.75rem);
+  border:1px solid #b4d7cd;
+  border-radius:1.5rem;
+  background:#fffdf5;
+  color:#123e43;
+  box-shadow:0 5px #b4d7cd,0 16px 42px #092e3840;
+}
+#runner-tutorial::backdrop { background:#062f3973 }
+.runner-tutorial-header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:.75rem;
+}
+.runner-tutorial-header h2 {
+  margin:0;
+  font:900 clamp(1.4rem,4vw,2rem)/1.1 "Eastman",var(--font-main);
+}
+#runner-tutorial-close {
+  appearance:none;
+  display:grid;
+  place-items:center;
+  box-sizing:border-box;
+  width:2.75rem;
+  height:2.75rem;
+  margin:0;
+  padding:0;
+  border:1px solid #b4d7cd;
+  border-radius:50%;
+  background:#e9f2ec;
+  color:#005e54;
+  font:700 1.5rem/1 Arial,sans-serif;
+  cursor:pointer;
+}
+#runner-tutorial-close:hover { background:#d6eae1 }
+#runner-tutorial-close:focus-visible {
+  outline:2px solid #00766d;
+  outline-offset:2px;
+}
+#runner-tutorial p { margin:.75rem 0 1rem; line-height:1.45 }
+#runner-tutorial table {
+  width:100%;
+  border-collapse:collapse;
+  text-align:left;
+  font-size:clamp(.8rem,2.7vw,.95rem);
+}
+#runner-tutorial thead { background:#e9f2ec; color:#005e54 }
+#runner-tutorial :is(th,td) {
+  padding:.55rem clamp(.3rem,1.4vw,.75rem);
+  border-bottom:1px solid #b4d7cd;
+  vertical-align:top;
+}
+#runner-tutorial kbd {
+  padding:0 .2rem;
+  border-radius:.2rem;
+  background:#e9f2ec;
+  font-family:inherit;
+  font-weight:700;
 }
 
 #runner-result:not([hidden]) {

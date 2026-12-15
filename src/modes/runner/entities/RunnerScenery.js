@@ -3,6 +3,7 @@ import * as THREE from '../../../core/three.js';
 import { getRunnerTexture } from '../theme/materials.js';
 import { checkPlayerObstacleCollision } from '../logic/CollisionLogic.js';
 import { buildCottage, buildWatchtower } from './Village.js';
+import { createPenguinIgloo } from './PenguinIgloo.js';
 
 const box = new THREE.BoxGeometry(1, 1, 1);
 const round = new THREE.IcosahedronGeometry(1, 1);
@@ -351,7 +352,7 @@ export function createWinterAnimals(side, offset, halfTrack) {
   const group = new THREE.Group();
   const { polarFur, polarMuzzle, penguinFeathers, penguinBill, dark } = getMaterials();
   const bear = new THREE.Group();
-  bear.position.set(0.3 * side, 0, 2.65);
+  bear.position.set(1.25 * side, 0, 2.65);
   bear.rotation.y = -side * 0.9;
   group.add(bear);
   piece(bear, round, polarFur, 0, 1.03, -0.12, 0.57, 0.62, 1.03);
@@ -388,10 +389,17 @@ export function createWinterAnimals(side, offset, halfTrack) {
     return { penguin, feet, wings, size, impact: null };
   });
   const crossingEdge = halfTrack + 1.25;
+  const shelter = crossingEdge + 1.0;
+  for (const bank of [-1, 1]) {
+    const igloo = createPenguinIgloo();
+    igloo.position.set(bank * (crossingEdge + 1.75) - side * offset, 0, crossingZ);
+    igloo.rotation.y = -bank * Math.PI / 2;
+    group.add(igloo);
+  }
   group.userData.hitPenguins = (playerBox, previousBox, segmentZ, distance, time, reducedMotion) => {
     let hit = false;
     for (const walker of penguins) {
-      if (walker.impact) continue;
+      if (walker.impact || !walker.penguin.visible) continue;
       const { penguin, size } = walker;
       const x = group.position.x + penguin.position.x;
       const y = group.position.y + penguin.position.y;
@@ -439,18 +447,20 @@ export function createWinterAnimals(side, offset, halfTrack) {
         return;
       }
       const { penguin, feet } = walker;
-      const cycle = (time + index * 0.47 + (side > 0 ? 0 : 3)) % 10;
-      const direction = cycle < 5 ? 1 : -1;
-      const elapsed = cycle % 5;
-      const progress = Math.min(1, Math.max(0, (elapsed - 0.35) / 4.3));
+      const legDuration = 5.7;
+      const cycle = (time + index * 0.52 + (side > 0 ? 0 : 3)) % (legDuration * 2);
+      const direction = cycle < legDuration ? 1 : -1;
+      const elapsed = cycle % legDuration;
+      const progress = Math.min(1, Math.max(0, (elapsed - 0.34) / 5.02));
       const walking = progress > 0 && progress < 1;
-      const x = direction * (2 * progress - 1) * crossingEdge;
+      const x = direction * (2 * progress - 1) * shelter;
+      const spread = 1 - THREE.MathUtils.smoothstep(Math.abs(x), halfTrack - 0.25, crossingEdge);
       const step = walking ? Math.sin(elapsed * Math.PI * 5) : 0;
+      penguin.visible = Math.abs(x) < shelter - 0.16;
       penguin.position.set(x - side * offset,
         Math.max(0, Math.min(0.1, (halfTrack + 0.18 - Math.abs(x)) * 0.55)) + Math.abs(step) * 0.028,
-        crossingZ + (index - 1) * .68);
-      const turn = Math.min(1,(5-elapsed)/.35);
-      penguin.rotation.y = direction*Math.PI*(turn*turn*(3-2*turn)-.5);
+        crossingZ + (index - 1) * 0.68 * spread);
+      penguin.rotation.y = direction * Math.PI / 2;
       walker.wings.forEach((wing,i) => {
         wing.rotation.z=(i ? 1 : -1)*(.35+Math.abs(step)*.21);
         wing.rotation.x=step*(i ? .32 : -.32);

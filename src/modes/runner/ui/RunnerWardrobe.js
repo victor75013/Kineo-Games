@@ -6,6 +6,8 @@ export function createRunnerWardrobe({ onChange, onWeatherChange, onStart, onPla
   const dialog = document.getElementById('runner-wardrobe');
   const play = document.getElementById('runner-play');
   const home = document.getElementById('runner-entry-home');
+  const tutorial = document.getElementById('runner-tutorial');
+  const tutorialButton = document.getElementById('runner-tutorial-open');
   const weather = dialog.querySelector('.runner-weather-control');
   const weatherLegend = weather.querySelector('legend');
   const weatherLabel = weatherLegend.textContent;
@@ -25,6 +27,10 @@ export function createRunnerWardrobe({ onChange, onWeatherChange, onStart, onPla
     onBack();
   }
   home.onclick = leave;
+  tutorialButton.onclick = () => tutorial.showModal();
+  tutorial.addEventListener('keydown', event => {
+    if (event.key === 'Escape') event.stopPropagation();
+  });
   dialog.addEventListener('keydown', event => {
     if (event.target === play && !event.repeat && ['ArrowUp', 'KeyW'].includes(event.code)) {
       event.preventDefault();
