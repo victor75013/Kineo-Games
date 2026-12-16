@@ -79,7 +79,7 @@ export function createHomeScreen(imuConnection, openImuDebug) {
 
     const connected = status === 'connected';
     const connecting = status === 'connecting';
-    const label = connected ? 'Capteur IMU connecté' : connecting ? 'Connexion du capteur IMU…' : 'Capteur IMU non connecté';
+    const label = connected ? 'Bibou connecté' : connecting ? 'Connexion à Bibou…' : 'Bibou non connecté';
     deviceButton.toggleAttribute('data-connected', connected);
     deviceButton.querySelector('.home-action-label').textContent = label;
     deviceStatus.textContent = label;

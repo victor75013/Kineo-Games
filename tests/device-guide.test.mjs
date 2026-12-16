@@ -60,7 +60,7 @@ test('Closing the Bluetooth chooser waits for an explicit retry', async t => {
   const imu = createImuConnectionModel();
   await imu.toggleConnection();
   assert.equal(requests.length, 1);
-  for (const namePrefix of ['KINEO', 'Kineo', 'kineo', 'Nano 33 BLE']) {
+  for (const namePrefix of ['BIBOU', 'Bibou', 'bibou', 'KINEO', 'Kineo', 'kineo', 'Nano 33 BLE']) {
     assert.ok(requests[0].filters.some(filter => filter.namePrefix === namePrefix));
   }
   assert.equal(imu.getState().status, 'cancelled');

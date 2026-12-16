@@ -180,6 +180,33 @@ function createCrackedRoad(index, width, length, forestEdge) {
   return overlay;
 }
 
+function addSuspendedVillager(add, x, anchorY, z, index) {
+  const cloth = palette.cloth[index % palette.cloth.length];
+  const boots = palette.timber[0];
+  const rope = palette.timber[1];
+  const lean = index % 2 === 0 ? 1 : -1;
+  const neckY = anchorY - 0.62 - (index % 3) * 0.17;
+  const at = (dx, dy, dz = 0) => [x + dx, neckY + dy, z + dz];
+
+  beam(add, branch, rope, [x, anchorY, z], at(0, 0), 0.052);
+  add(oval, palette.skin, ...at(lean * 0.065, 0.04, 0.045), 0.125, 0.16, 0.12, 0.21, 0, lean * 0.27);
+  add(oval, boots, ...at(lean * 0.08, 0.125, 0.025), 0.129, 0.09, 0.126, 0.21, 0, lean * 0.27);
+  add(oval, cloth, ...at(0, -0.36), 0.25, 0.36, 0.15);
+  for (const side of [-1, 1]) {
+    const elbow = at(side * 0.29, -0.43, 0.035);
+    const hand = at(side * 0.26, -0.67, 0.09);
+    beam(add, branch, cloth, at(side * 0.19, -0.17), elbow, 0.17);
+    beam(add, branch, cloth, elbow, hand, 0.14);
+    add(oval, palette.skin, ...hand, 0.06, 0.084, 0.055);
+
+    const knee = at(side * 0.12, -0.99, side * lean * 0.07);
+    const foot = at(side * 0.16, -1.32 + side * lean * 0.05, 0.045);
+    beam(add, branch, palette.cloth[1], at(side * 0.10, -0.58), knee, 0.21);
+    beam(add, branch, palette.cloth[1], knee, foot, 0.17);
+    add(oval, boots, ...foot, 0.09, 0.088, 0.13);
+  }
+}
+
 export function createRuinedArch(trackWidth, index, collapsed = false) {
   const half = trackWidth / 2;
   const random = sequence(792 + index * 461);
@@ -196,6 +223,12 @@ export function createRuinedArch(trackWidth, index, collapsed = false) {
         for (const z of [-0.38, 0.44]) {
           beam(add, branch, steel, [x, pier - 0.46, z], [x - side * 0.44, pier + 0.60, z + 0.12], 0.087);
         }
+        if (side !== brokenSide) {
+          const anchorX = x - side * 1.02;
+          beam(add, branch, steel, [x - side * 0.44, pier + 0.60, 0.56],
+            [anchorX - side * 0.08, pier + 0.46, 0.62], 0.087);
+          addSuspendedVillager(add, anchorX, pier + 0.47, 0.61, index);
+        }
       } else {
         const slab = side === brokenSide ? 1.75 : 3.35;
         const inner = x - side * slab;
@@ -206,6 +239,7 @@ export function createRuinedArch(trackWidth, index, collapsed = false) {
           beam(add, branch, steel, [inner + side * 0.51, pier + 0.19, z],
             [inner - side * 0.51, pier - 0.14, z + (random() - 0.5) * 0.41], 0.072);
         }
+        addSuspendedVillager(add, inner + side * 0.27, pier - 0.15, 0.40, index + (side + 1) / 2);
       }
       addScatter(add, random, side * (half + 0.84), 0.92, 12, 1.8);
     }

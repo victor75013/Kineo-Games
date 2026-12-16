@@ -8,9 +8,9 @@ export const RUNNER_TEXTS = {
   score: (points, meters) => `${points} pts · ${Math.floor(meters)} m`,
   gold: count => `${count} ${count > 1 ? 'pièces d’or' : 'pièce d’or'}`,
   tunnelEntrance: 'TUNNEL',
-  sensorConnected: 'Capteur connecté',
-  sensorDisconnected: 'Capteur non connecté',
-  sensorConnectionLost: 'Connexion au capteur perdue. Vous pouvez continuer au clavier.',
+  sensorConnected: 'Bibou connecté',
+  sensorDisconnected: 'Bibou non connecté',
+  sensorConnectionLost: 'Connexion à Bibou perdue. Vous pouvez continuer au clavier.',
   tunnelExit: 'SURFACE',
   ruinedLandscape: 'Vallée en ruines',
 

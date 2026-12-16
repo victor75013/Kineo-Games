@@ -18,7 +18,7 @@ const IMU_DATA_CHARACTERISTIC_UUIDS = new Set([
 ]);
 const ALL_OPTIONAL_SERVICES = [...BLE_OPTIONAL_SERVICES, IMU_SERVICE_UUID];
 
-const IMU_NAME_HINTS = ['kineo', 'imu', 'motion', 'sensor', 'gyro', 'accel', 'mpu', 'bno', 'lsm'];
+const IMU_NAME_HINTS = ['bibou', 'kineo', 'imu', 'motion', 'sensor', 'gyro', 'accel', 'mpu', 'bno', 'lsm'];
 
 function report(onProgress, payload) {
   if (typeof onProgress === 'function') {

@@ -6,7 +6,7 @@
 
 export const RUNNER_CONFIG = {
   lanes: [-2.5, 0, 2.5],
-  speedStart: 14,
+  speedStart: 13,
   gravity: 28,
   jumpVelocity: 10,
   slideTime: 0.7,
