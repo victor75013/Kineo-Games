@@ -2,6 +2,7 @@ import * as THREE from '../../../core/three.js';
 import { RUNNER_CONFIG, ruinedSector } from '../config/config.js';
 import { RUNNER_THEME } from '../theme/theme.js';
 import { batch, tint } from './ArchGeometry.js';
+import { SceneryGroup } from './SceneryGroup.js';
 import { addFracture, facets } from './SceneryGeometry.js';
 import { createCarWreck, createRoadBarrier, createRuinedCity } from './RuinedCity.js';
 import { createRuinedForest } from './RuinedForest.js';
@@ -215,7 +216,7 @@ export function createRuinedSection(index, archIndex, landmark, hadRiver) {
   const { trackWidth, segmentLength, lanes, archDebris, cityBarrier } = RUNNER_CONFIG;
   const half = trackWidth / 2;
   const random = sequence(83 + index * 131);
-  const group = new THREE.Group();
+  const group = new SceneryGroup();
   group.name = 'Ruined landscape';
   const obstacles = [];
   const addReaper = phase => {

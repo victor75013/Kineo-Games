@@ -5,6 +5,7 @@ import { RUNNER_THEME } from '../theme/theme.js';
 import { getRunnerTexture } from '../theme/materials.js';
 import { facets } from './SceneryGeometry.js';
 import { batch, tint } from './ArchGeometry.js';
+import { SceneryGroup } from './SceneryGroup.js';
 import { createTunnelScenery, createTunnelSurface, tunnelWaterWidth } from './TunnelScenery.js';
 import { createTunnelWildlife } from './TunnelWildlife.js';
 import { createTunnelCracks } from './TunnelDamage.js';
@@ -326,7 +327,7 @@ export function createRunnerTunnel(scene) {
   const radius = RUNNER_CONFIG.trackWidth / 2 + 0.34;
   const time = { value: 0 };
   const caustic = { value: new THREE.Color(palette.caustic) };
-  const group = new THREE.Group();
+  const group = new SceneryGroup();
   group.name = 'Underwater tunnel';
   const { lanes, tunnelChance, tunnelExitSpacing } = RUNNER_CONFIG;
   const exits = Array.from({ length: 4 }, () => {
@@ -364,7 +365,7 @@ export function createRunnerTunnel(scene) {
   const isVisible = z => z >= -palette.fog.far - length && z <= length;
   const sectionCount = Math.ceil(palette.fog.far / length) + 2;
   const chunks = Array.from({ length: sectionCount }, (_, index) => {
-    const chunk = new THREE.Group();
+    const chunk = new SceneryGroup();
     const window = glass.clone();
     window.position.y = 0.48;
     chunk.add(window, new THREE.Mesh(supportBolts, boltsMaterial));

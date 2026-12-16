@@ -13,6 +13,7 @@ import { createCanopyGeometry, createBroadleafTrunk } from './Woodland.js';
 import { flagstones } from './Flagstones.js';
 import { createWinterFir } from './WinterFir.js';
 import { createRuinedSection } from './RuinedScenery.js';
+import { SceneryGroup } from './SceneryGroup.js';
 import { ruinedSoilMaterial } from './RuinedSoil.js';
 
 function createGrassTuftGeometry() {
@@ -352,7 +353,7 @@ export function createTrackSegments() {
 
   const segments = Array.from({ length: segmentCount }, (_, index) => {
     const archIndex = archSegments.indexOf(index);
-    const group = new THREE.Group();
+    const group = new SceneryGroup();
     group.position.z = segmentLength - index * segmentLength;
 
     const hasWaterGap = index % 7 === 6;
@@ -465,7 +466,7 @@ export function createTrackSegments() {
     const maxOrnaments = Math.max(...winterFirs.map(model => model.ornaments.length));
     const ornaments = new THREE.InstancedMesh(ornamentGeometry, ornamentMaterial, firCount * maxOrnaments);
     const stars = new THREE.InstancedMesh(starGeometry, starMaterial, firCount);
-    const winterScenery = new THREE.Group();
+    const winterScenery = new SceneryGroup();
     winterScenery.add(firTrunks, ...firCrowns, ornaments, stars);
     winterScenery.visible = false;
     firTrunks.castShadow = firTrunks.receiveShadow = true;
@@ -581,10 +582,10 @@ export function createTrackSegments() {
           jungleLeaves[(leaf + fern) % jungleLeaves.length], leaf * Math.PI * 2 / 5 + index * 0.53);
       }
     }
-    const summerScenery = new THREE.Group();
+    const summerScenery = new SceneryGroup();
     summerScenery.add(...Object.values(summerTrees), palm, fronds, flowers);
     seasonalScenery.push({ summerScenery, winterScenery });
-    const evergreenScenery = new THREE.Group();
+    const evergreenScenery = new SceneryGroup();
     evergreenScenery.add(thicket, tufts, ...Object.values(yearRoundTrees));
     intactScenery.push(evergreenScenery, rocks);
     group.add(tiles, rocks, evergreenScenery, summerScenery, winterScenery);

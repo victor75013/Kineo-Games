@@ -17,7 +17,8 @@ export function createHudRunner() {
 
   return {
     showScore(distance, gold) {
-      hudElement.textContent = RUNNER_TEXTS.score(calculateRunnerScore(distance, gold), distance);
+      const score = RUNNER_TEXTS.score(calculateRunnerScore(distance, gold), distance);
+      if (hudElement.textContent !== score) hudElement.textContent = score;
       const count = String(gold);
       if (goldCount.textContent !== count) goldCount.textContent = count;
     },
