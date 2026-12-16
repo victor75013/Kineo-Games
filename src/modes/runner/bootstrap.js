@@ -24,7 +24,7 @@ import { registerRunnerInput } from './input/RunnerInput.js';
 import { createAudioManager } from './audio/AudioManager.js';
 import { getRunnerCharacter, RUNNER_CHARACTERS } from './theme/wardrobe.js';
 
-export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuSample, onResult, onHome }) {
+export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuSample, subscribeImu, onResult, onHome }) {
   let isModeActive = false;
   let isAppearancePreview = false;
   let turnElapsed = null;
@@ -84,6 +84,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
   const platforms = createPlatformLogic(scene);
   const eagle = createEagleFlight(scene, camera, track.heightAt);
   const hud = createHudRunner();
+  subscribeImu?.(({ status }) => hud.setSensorConnected(status === 'connected'));
   const audio = createAudioManager();
   let ruinsAmbienceSector;
   let ruinsAmbienceDelay = 0;

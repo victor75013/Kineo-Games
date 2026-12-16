@@ -68,7 +68,15 @@ export function createHomeScreen(imuConnection, openImuDebug) {
 
   const guide = setupDeviceGuide(deviceScreen, imuConnection, imuMonitor);
   imuVisualizer.onclick = openImuDebug;
+  let connectionStatus;
+  let connectionError;
+  let bluetoothSupported;
   imuConnection.subscribe(({ status, error, isSupported }) => {
+    if (status === connectionStatus && error === connectionError && isSupported === bluetoothSupported) return;
+    connectionStatus = status;
+    connectionError = error;
+    bluetoothSupported = isSupported;
+
     const connected = status === 'connected';
     const connecting = status === 'connecting';
     const label = connected ? 'Capteur IMU connecté' : connecting ? 'Connexion du capteur IMU…' : 'Capteur IMU non connecté';

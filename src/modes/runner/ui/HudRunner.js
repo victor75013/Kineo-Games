@@ -12,8 +12,18 @@ export function createHudRunner() {
   const goldElement = document.getElementById('runner-gold');
   const goldCount = document.getElementById('runner-gold-count');
   const fpsElement = document.getElementById('runner-fps');
+  const sensor = document.getElementById('runner-sensor');
+  const sensorStatus = document.getElementById('runner-sensor-status');
+  const sensorAlert = document.getElementById('runner-sensor-alert');
+  let sensorConnected = false;
+  let startedWithSensor = false;
   let fpsElapsed = null;
   let fpsFrames = 0;
+
+  function showSensorStatus() {
+    sensorStatus.toggleAttribute('data-connected', sensorConnected);
+    sensorStatus.textContent = sensorConnected ? RUNNER_TEXTS.sensorConnected : RUNNER_TEXTS.sensorDisconnected;
+  }
 
   return {
     showScore(distance, gold) {
@@ -25,6 +35,17 @@ export function createHudRunner() {
     setVisible(visible) {
       hudElement.style.display = visible ? 'block' : 'none';
       goldElement.hidden = !visible;
+      sensor.hidden = !visible;
+      startedWithSensor = visible && sensorConnected;
+      sensorAlert.textContent = '';
+      if (visible) showSensorStatus();
+    },
+    setSensorConnected(connected) {
+      if (sensorConnected === connected) return;
+      sensorConnected = connected;
+      if (sensor.hidden) return;
+      showSensorStatus();
+      sensorAlert.textContent = !connected && startedWithSensor ? RUNNER_TEXTS.sensorConnectionLost : '';
     },
     setFpsVisible(visible) {
       fpsElement.hidden = !visible;

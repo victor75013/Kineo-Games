@@ -62,6 +62,44 @@
   white-space: nowrap;
 }
 
+#runner-sensor:not([hidden]) {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 12px;
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  pointer-events: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+#runner-sensor-status,
+#runner-sensor-alert:not(:empty) {
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #17241df2;
+  color: #fff;
+}
+
+#runner-sensor-status::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: #efb287;
+}
+
+#runner-sensor-status[data-connected]::before {
+  background: #90e7b6;
+}
+
+#runner-sensor-alert:not(:empty) {
+  background: #71381d;
+}
+
 #pause-btn {
   display: none;
 }

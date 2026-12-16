@@ -374,7 +374,7 @@ export function createImuConnectionModel() {
       : (magData.status === 'waiting-data' ? 'waiting-data' : 'connected');
 
     if (magData.status !== status || magData.ageMs !== ageMs) {
-      setState({
+      setSensorState({
         magData: {
           ...magData,
           status,
@@ -436,7 +436,7 @@ export function createImuConnectionModel() {
 
     const mag = parseMagnetometerMeasurement(rawMeasurement, true);
     if (!filter.setMagnetometerMeasurement(mag)) {
-      setState({
+      setSensorState({
         magData: {
           ...currentMagData,
           notificationsReceived,
@@ -467,7 +467,7 @@ export function createImuConnectionModel() {
         : 0;
     }
 
-    setState({
+    setSensorState({
       magData: {
         ...currentMagData,
         status: 'connected',

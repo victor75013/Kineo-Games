@@ -231,7 +231,7 @@ export function createImuDebugWindow({ onCalibrate } = {}) {
 
     // imuData is already the processed+filtered measurement from imuConnectionModel
     const measurement = state.imuData;
-    if (!measurement) return;
+    if (!measurement || measurement === graphHistory[graphHistory.length - 1]) return;
 
     pushPoint(graphHistory, measurement);
 
@@ -318,6 +318,7 @@ export function createImuDebugWindow({ onCalibrate } = {}) {
         wasConnected = false;
         closedForCurrentConnection = false;
         graphHistory.length = 0;
+        if (!dialog?.open) return;
         resetNeutralView(state);
         close();
         return;
@@ -328,12 +329,13 @@ export function createImuDebugWindow({ onCalibrate } = {}) {
       }
 
       wasConnected = true;
+      if (!dialog?.open) return;
 
       if (state.imuData) {
         applyMeasurement(state);
       } else {
+        graphHistory.length = 0;
         resetNeutralView(state);
-        updateMagnetometer(state);
       }
     }
   };

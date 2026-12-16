@@ -104,7 +104,7 @@ export function setupDeviceGuide(screen, imu, monitor) {
   const cues = ['Encore une seconde…', 'Très bien, garde la pose.', 'Garde la position pendant 3 secondes.'];
   const copy = {
     off: ['Fixe le capteur !', 'Sur le devant de la cuisse, au-dessus du genou.'],
-    cancelled: ['Pas de souci !', 'Connexion annulée. Relance la recherche quand tu es prêt.'],
+    cancelled: ['Aucun capteur sélectionné', 'Si la liste était vide, vérifie que le capteur est allumé et à proximité, puis relance la recherche.'],
     connecting: ['Choisis ton capteur !', 'Sélectionne-le dans la liste Bluetooth.'],
     unsupported: ['Bluetooth indisponible', 'Ouvre le jeu dans Chrome sur localhost ou en HTTPS.'],
     ready: ['Tiens-toi droit !', 'Pieds à plat, jambes tendues, bras relâchés.'],

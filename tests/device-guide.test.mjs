@@ -60,7 +60,9 @@ test('Closing the Bluetooth chooser waits for an explicit retry', async t => {
   const imu = createImuConnectionModel();
   await imu.toggleConnection();
   assert.equal(requests.length, 1);
-  assert.ok(requests[0].filters);
+  for (const namePrefix of ['KINEO', 'Kineo', 'kineo', 'Nano 33 BLE']) {
+    assert.ok(requests[0].filters.some(filter => filter.namePrefix === namePrefix));
+  }
   assert.equal(imu.getState().status, 'cancelled');
   assert.equal(imu.getState().isBusy, false);
   assert.equal(imu.getState().error, '');
@@ -68,6 +70,27 @@ test('Closing the Bluetooth chooser waits for an explicit retry', async t => {
   assert.equal(requests.length, 2);
   assert.deepEqual(requests[1], requests[0]);
   assert.equal(requests[1].acceptAllDevices, undefined);
+});
+
+test('A missing Bluetooth adapter is reported as a connection error', async t => {
+  const { createImuConnectionModel } = await import('../src/features/imu/model/imuConnectionModel.js');
+  const original = Object.getOwnPropertyDescriptor(navigator, 'bluetooth');
+  t.after(() => {
+    if (original) Object.defineProperty(navigator, 'bluetooth', original);
+    else delete navigator.bluetooth;
+  });
+  Object.defineProperty(navigator, 'bluetooth', {
+    configurable: true,
+    value: {
+      async requestDevice() {
+        throw new DOMException('Bluetooth adapter not available.', 'NotFoundError');
+      }
+    }
+  });
+  const imu = createImuConnectionModel();
+  await imu.toggleConnection();
+  assert.equal(imu.getState().status, 'error');
+  assert.equal(imu.getState().error, 'Bluetooth adapter not available.');
 });
 
 test('Posture guidance responds to a sustained horizontal thigh and resets on signal loss', () => {

@@ -27,11 +27,16 @@ function report(onProgress, payload) {
 }
 
 function buildPrimaryRequestOptions() {
+  const namePrefixes = IMU_NAME_HINTS.flatMap(hint => [
+    hint.toUpperCase(),
+    hint[0].toUpperCase() + hint.slice(1),
+    hint
+  ]);
   return {
     filters: [
       { services: [IMU_SERVICE_UUID] },
-      { namePrefix: 'KINEO' },
-      ...IMU_NAME_HINTS.map((hint) => ({ namePrefix: hint.toUpperCase() }))
+      { namePrefix: 'Nano 33 BLE' },
+      ...namePrefixes.map(namePrefix => ({ namePrefix }))
     ],
     optionalServices: ALL_OPTIONAL_SERVICES
   };
@@ -248,8 +253,8 @@ export function createWebBluetoothImuConnector() {
     try {
       requestedDevice = await navigator.bluetooth.requestDevice(request);
     } catch (error) {
-      // Only a dismissal of the chooser is a cancellation. GATT errors are handled separately.
-      if (error?.name === 'NotFoundError' || error?.name === 'AbortError') {
+      // Chromium also uses NotFoundError for adapter and scan permission failures.
+      if (error?.name === 'NotFoundError' && /user cancelled the requestDevice\(\) chooser/i.test(error.message)) {
         throw new DeviceSelectionCancelled('Sélection annulée');
       }
       throw error;

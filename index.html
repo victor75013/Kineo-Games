@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="./styles/imu.css">
   <link rel="stylesheet" href="./styles/credits.css">
   <link rel="stylesheet" href="./styles/runner/variables.css">
-  <link rel="stylesheet" href="./styles/runner/runner.css?v=tutorial-close">
+  <link rel="stylesheet" href="./styles/runner/runner.css?v=sensor-status">
   <link rel="stylesheet" href="./styles/coaching/variables.css">
   <link rel="stylesheet" href="./styles/coaching/coaching.css">
   <link rel="stylesheet" href="./styles/device.css">
@@ -44,6 +44,10 @@
       <button id="fullscreen-btn" type="button" aria-label="Plein écran" title="Plein écran">
         <span class="fullscreen-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       </button>
+    </div>
+    <div id="runner-sensor" hidden>
+      <span id="runner-sensor-status"></span>
+      <div id="runner-sensor-alert" role="status"></div>
     </div>
   </header>
   <main id="home-screen" aria-label="Accueil">
