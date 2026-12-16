@@ -14,6 +14,7 @@ export function applyOutfitShader(material, colors, isAtlas) {
     shader.uniforms.runnerHair = colors.hair;
     shader.uniforms.runnerHaircut = colors.haircut;
     shader.uniforms.runnerHead = colors.head;
+    shader.uniforms.runnerHeadCut = colors.headCut;
     shader.uniforms.runnerHairSheet = colors.hairSheet;
     shader.uniforms.runnerPuffSheet = colors.puffSheet;
     shader.uniforms.runnerPuffPlacement = colors.puffPlacement;
@@ -133,6 +134,10 @@ export function applyOutfitShader(material, colors, isAtlas) {
       }
     }
   }
+  if (runnerHeadCut != 0.0) {
+    float headPixel = step(runnerHead.y - 0.082, fract(vUv.y * 2.0));
+    if (headPixel != step(0.0, runnerHeadCut)) discard;
+  }
   texelColor = mapTexelToLinear(texelColor);
   diffuseColor *= texelColor;
 #endif
@@ -152,6 +157,7 @@ uniform vec4 runnerSkin;
 uniform vec4 runnerHair;
 uniform float runnerHaircut;
 uniform vec4 runnerHead;
+uniform float runnerHeadCut;
 uniform sampler2D runnerHairSheet;
 uniform sampler2D runnerPuffSheet;
 uniform vec3 runnerPuffPlacement;

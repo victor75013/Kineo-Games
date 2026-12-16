@@ -34,18 +34,52 @@ export function createRuinedReaper(phase) {
   const group = new THREE.Group();
   group.name = 'Pale reaper';
   let updateWalk = () => {};
+  let arm, forearm, hand;
+  const origin = new THREE.Vector3();
+  const current = new THREE.Vector3();
+  const desired = new THREE.Vector3();
+  const turn = new THREE.Quaternion();
+  function aim(bone, target) {
+    origin.copy(bone.position);
+    bone.parent.worldToLocal(hand.getWorldPosition(current)).sub(origin).normalize();
+    bone.parent.worldToLocal(desired.copy(target)).sub(origin).normalize();
+    turn.setFromUnitVectors(current, desired);
+    bone.quaternion.premultiply(turn);
+  }
   loadReaper().then(asset => {
     if (!asset) return;
     const { scene, walk } = asset;
     const model = SkeletonUtils.clone(scene);
     group.add(model);
+    arm = model.getObjectByName('bras_d');
+    forearm = model.getObjectByName('avantbras_d');
+    hand = model.getObjectByName('main_d');
     const mixer = new THREE.AnimationMixer(model);
     const action = mixer.clipAction(walk).play();
+    const armRest = arm?.quaternion.clone();
+    const forearmRest = forearm?.quaternion.clone();
     updateWalk = time => {
+      if (armRest) arm.quaternion.copy(armRest);
+      if (forearmRest) forearm.quaternion.copy(forearmRest);
       action.time = (time + phase) % walk.duration;
       mixer.update(0);
     };
     updateWalk(0);
   });
-  return { group, update: time => updateWalk(time) };
+  return {
+    group,
+    isReady: () => Boolean(hand),
+    position: () => group.getWorldPosition(new THREE.Vector3()),
+    update: time => updateWalk(time),
+    grab(target) {
+      const position = group.getWorldPosition(new THREE.Vector3());
+      group.rotation.y = Math.atan2(target.x - position.x, target.z - position.z);
+      if (!arm || !forearm || !hand) return target;
+      for (let iteration = 0; iteration < 4; iteration++) {
+        aim(forearm, target);
+        aim(arm, target);
+      }
+      return hand.getWorldPosition(new THREE.Vector3());
+    }
+  };
 }

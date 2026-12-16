@@ -16,6 +16,14 @@ const oval = new THREE.IcosahedronGeometry(1, 1);
 const paint = new THREE.MeshLambertMaterial({ vertexColors: true });
 const roadPaint = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 const up = new THREE.Vector3(0, 1, 0);
+const sidewalkBodies = new Map([
+  [0, [[-1, -2.7, 'tapir']]],
+  [2, [[1, 2.9, 'villager'], [-1, -2.9, 'tapir']]],
+  [4, [[1, 3.2, 'tapir']]],
+  [9, [[-1, -2.9, 'villager']]],
+  [11, [[-1, 3.1, 'tapir'], [1, -3.1, 'villager']]],
+  [13, [[1, 1.7, 'villager']]]
+]);
 
 function sequence(seed) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -80,6 +88,64 @@ function createFallenTapir() {
       beam(add, branch, coat, [x, 0.13, 0.14], [x + 0.09, 0.06, 0.53], 0.18);
     }
   });
+}
+
+function createBonePyramid(index) {
+  const boneColors = [0xcbb994, 0xb6a17e, 0xdacfaf];
+  const socketColor = 0x383128;
+  const random = sequence(532 + index * 149);
+  const pyramid = mesh(add => {
+    function femur(start, end) {
+      const color = boneColors[Math.floor(random() * boneColors.length)];
+      beam(add, branch, color, start, end, 0.11);
+      const dx = end[0] - start[0];
+      const dz = end[2] - start[2];
+      const length = Math.hypot(dx, dz);
+      for (const [x, y, z] of [start, end]) {
+        for (const side of [-1, 1]) {
+          add(fragment, color, x + side * dz / length * 0.044, y,
+            z - side * dx / length * 0.044, 0.15, 0.14, 0.15);
+        }
+      }
+    }
+
+    function skull(x, y, z, yaw) {
+      const sin = Math.sin(yaw);
+      const cos = Math.cos(yaw);
+      function part(shape, color, dx, dy, dz, w, h, d) {
+        add(shape, color, x + dx * cos + dz * sin, y + dy,
+          z - dx * sin + dz * cos, w, h, d, 0, yaw);
+      }
+      part(oval, boneColors[2], 0, 0.06, -0.035, 0.155, 0.172, 0.17);
+      part(oval, boneColors[0], 0, -0.055, 0.071, 0.128, 0.115, 0.104);
+      part(masonry, socketColor, 0, -0.123, 0.119, 0.158, 0.036, 0.016);
+      part(oval, socketColor, 0, -0.048, 0.169, 0.025, 0.037, 0.014);
+      for (const side of [-1, 1]) {
+        part(oval, socketColor, side * 0.071, 0.021, 0.132, 0.045, 0.051, 0.027);
+      }
+    }
+
+    for (let tier = 0; tier < 5; tier++) {
+      const half = 1.08 - tier * 0.19;
+      const y = 0.13 + tier * 0.21;
+      const pieces = Math.ceil(half * 2 / 0.78);
+      for (const side of [-1, 1]) {
+        for (let piece = 0; piece < pieces; piece++) {
+          const start = -half + piece * 2 * half / pieces;
+          const end = -half + (piece + 1) * 2 * half / pieces;
+          femur([start, y, side * half], [end, y + (random() - 0.5) * 0.12, side * (half - 0.07)]);
+          femur([side * half, y + 0.09, start], [side * (half - 0.07), y + 0.04, end]);
+        }
+      }
+      femur([-half, y + 0.04, -half], [half, y + 0.12, half]);
+    }
+    skull(0, 1.23, 0, -0.35);
+    skull(-0.74, 0.20, 1.04, -0.55);
+    skull(0.61, 0.18, 1.16, 0.53);
+    skull(-1.09, 0.22, -0.47, -Math.PI / 2);
+  });
+  pyramid.name = 'Pyramid of human bones';
+  return pyramid;
 }
 
 function createCrackedRoad(index, width, length, forestEdge) {
@@ -151,6 +217,13 @@ export function createRuinedSection(index, archIndex, landmark, hadRiver) {
   const random = sequence(83 + index * 131);
   const group = new THREE.Group();
   group.name = 'Ruined landscape';
+  const obstacles = [];
+  const addReaper = phase => {
+    const reaper = createRuinedReaper(phase);
+    group.add(reaper.group);
+    obstacles.push({ type: 'reaper', mesh: reaper.group, reaper, hx: 0.39, hz: 0.32, minY: 0, maxY: 2.15 });
+    return reaper;
+  };
   const wooded = ruinedSector(index) === 'forest';
   const hasReaperCrossing = !wooded && (index === 4 || index === 9);
   const { firstSection, lastSection } = RUNNER_CONFIG.ruinedForest;
@@ -160,8 +233,7 @@ export function createRuinedSection(index, archIndex, landmark, hadRiver) {
   group.add(site.group);
   if (wooded && (index === firstSection || index === lastSection)) {
     const patrols = [-1, 1].map(side => {
-      const reaper = createRuinedReaper(side > 0 ? 0.53 : 0.12);
-      group.add(reaper.group);
+      const reaper = addReaper(side > 0 ? 0.53 : 0.12);
       return { side, reaper };
     });
     const updateScenery = time => {
@@ -178,7 +250,7 @@ export function createRuinedSection(index, archIndex, landmark, hadRiver) {
     group.userData.updateScenery = updateScenery;
   }
   if (hasReaperCrossing) {
-    const reaper = createRuinedReaper(0);
+    const reaper = addReaper(0);
     const alley = half + 4.2;
     const inside = half + 7.5;
     const path = new THREE.CatmullRomCurve3([
@@ -201,12 +273,17 @@ export function createRuinedSection(index, archIndex, landmark, hadRiver) {
       reaper.group.rotation.y = Math.atan2(tangent.x, tangent.z);
       reaper.update(time);
     };
-    group.add(reaper.group);
     updateScenery(0);
     group.userData.updateScenery = updateScenery;
   }
   if (!wooded) group.add(createCrackedRoad(index, trackWidth, segmentLength, forestEdge));
   if (index === firstSection) {
+    const pyramid = createBonePyramid(index);
+    const x = -half - 5.5;
+    const z = 2.25;
+    pyramid.position.set(x, site.groundHeight(x, z), z);
+    pyramid.rotation.y = -0.48;
+    group.add(pyramid);
     group.add(mesh(add => {
       for (let piece = 0; piece < 6; piece++) {
         const x = half + 5.7 + piece * 0.68;
@@ -234,7 +311,18 @@ export function createRuinedSection(index, archIndex, landmark, hadRiver) {
     group.add(fallen);
   }
 
-  const obstacles = [];
+  if (!wooded) {
+    for (const [side, z, kind] of sidewalkBodies.get(index) ?? []) {
+      const animal = kind === 'tapir';
+      const fallen = animal ? createFallenTapir() : createFallenVillager(index + Number(side > 0));
+      fallen.name = animal ? 'Fallen tapir' : 'Fallen villager';
+      fallen.position.set(side * (half + 0.79), 0.063, z);
+      fallen.rotation.y = side * (animal ? Math.PI / 2 - 0.17 : 0.18);
+      fallen.scale.setScalar(0.78 + (index % 4) * 0.06);
+      group.add(fallen);
+    }
+  }
+
   const addObstacle = (obstacle, type, bounds, lane, z = 0) => {
     obstacle.position.set(lane, 0, z);
     group.add(obstacle);

@@ -274,7 +274,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
         return Math.abs(offset - Math.round(offset / loopLength) * loopLength) < reach + halfDepth;
       }
       return ruined
-        ? sceneryObstacles.some(({ segment, mesh, hz }) => overlaps(segment.position.z + mesh.position.z, hz + 2))
+        ? sceneryObstacles.some(({ reaper, segment, mesh, hz }) => !reaper && overlaps(segment.position.z + mesh.position.z, hz + 2))
         : waterGaps.some(gap => overlaps(gap.position.z, waterGapHalfLength));
     },
     missedWaterJump(distance, previousBox, playerBox) {

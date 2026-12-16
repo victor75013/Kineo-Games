@@ -10,7 +10,8 @@ import { departurePose, greetingPose } from './RunnerGreeting.js';
 import { createPlayerMesh } from '../entities/PlayerMesh.js';
 
 export function createPlayerLogic(scene) {
-  const { root: player, rig, setFrame, refreshOutfit, updateContactShadow } = createPlayerMesh();
+  const { root: player, rig, setFrame, refreshOutfit, updateContactShadow,
+    reaperHeadPosition, showReaperDefeat } = createPlayerMesh();
   const laneWidth = RUNNER_CONFIG.lanes[1] - RUNNER_CONFIG.lanes[0];
   player.visible = false;
   scene.add(player);
@@ -28,6 +29,8 @@ export function createPlayerLogic(scene) {
     object: player,
     refreshOutfit,
     updateContactShadow,
+    reaperHeadPosition,
+    showReaperDefeat,
 
     setVisible(visible) {
       player.visible = visible;

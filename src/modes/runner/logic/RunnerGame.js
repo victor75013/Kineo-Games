@@ -5,7 +5,7 @@
 -------------------------------------------------- */
 
 import { RUNNER_CONFIG } from '../config/config.js';
-import { checkPlayerObstacleCollision } from './CollisionLogic.js';
+import { checkMovingObstacleCollision, checkPlayerObstacleCollision } from './CollisionLogic.js';
 import { saveRunnerScore } from '../../../core/storage.js';
 import { getRunnerCharacter, RUNNER_CHARACTERS } from '../theme/wardrobe.js';
 import { riverFall } from './RunnerMotion.js';
@@ -160,6 +160,28 @@ export function createRunnerGame({
 
   function updateCrash(dt) {
     crash.elapsed += dt;
+    if (crash.reaper) {
+      if (reducedMotion?.matches) {
+        gameOver();
+        return;
+      }
+      const { reaper, head, elapsed, side } = crash;
+      const grabTime = 0.22;
+      const release = easePhase(elapsed, grabTime, 0.56);
+      const fall = easePhase(elapsed, grabTime, 0.77);
+      if (elapsed < grabTime) {
+        const reach = easePhase(elapsed, 0, grabTime);
+        reaper.grab(reaper.position().lerp(head, 0.55 + reach * 0.45));
+      } else {
+        const target = head.clone();
+        target.x += side * release * 0.37;
+        target.y += release * 0.52;
+        const hand = reaper.grab(target);
+        player.showReaperDefeat(target.lerp(hand, release), fall, -side);
+      }
+      if (elapsed >= 0.88) gameOver();
+      return;
+    }
     if (crash.water) {
       const progress = reducedMotion?.matches ? 1 : Math.min(crash.elapsed / 0.72, 1);
       const fall = riverFall(progress * .72, crash.y, crash.x < 0 ? -1 : 1);
@@ -311,6 +333,12 @@ export function createRunnerGame({
       const dz = launchDistance(launchTime) - launchDistance(previousTime);
       distance += dz;
       const previousBox = player.getCollisionBox();
+      const previousReapers = new Map();
+      for (const { reaper, segment } of track.getSceneryObstacles()) {
+        if (reaper?.isReady() && segment.visible) {
+          previousReapers.set(reaper, { position: reaper.position(), segmentZ: segment.position.z });
+        }
+      }
 
       track.update(dz, dt);
       platforms.update(dz, obstacles.getActive(), blocksPlatformBetween, track.heightAt, track.offsetAt);
@@ -359,6 +387,22 @@ export function createRunnerGame({
       }
       const activeObstacles = obstacles.getActive();
       for (const obstacle of activeObstacles.concat(track.getSceneryObstacles())) {
+        const { reaper, segment } = obstacle;
+        if (reaper) {
+          const previous = previousReapers.get(reaper);
+          if (!previous || !segment.visible) continue;
+          const current = reaper.position();
+          // A recycled segment jumps to the far end of the track.
+          const start = segment.position.z >= previous.segmentZ ? previous.position : current;
+          if (checkMovingObstacleCollision(previousBox, playerBox, start, current, obstacle)) {
+            const side = Math.sign(current.x - playerBox.x) || 1;
+            crash = { reaper, head: player.reaperHeadPosition(), elapsed: 0, side };
+            onImpact?.({ type: 'reaper' });
+            showCrash();
+            return;
+          }
+          continue;
+        }
         const currentZ = obstacle.mesh.position.z + (obstacle.segment?.position.z ?? 0);
         const previousZ = obstacle.segment ? currentZ - dz : (obstacle.previousZ ?? currentZ);
         const obstacleBox = {

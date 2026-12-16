@@ -2,8 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRunnerGame } from '../src/modes/runner/logic/RunnerGame.js';
 
-function simulateImpact({ platformImpact = null, penguinHit = false, kangarooHit = false, debris = [], jump = false, crashTime = 0 }) {
+function simulateImpact({ platformImpact = null, penguinHit = false, kangarooHit = false, debris = [], jump = false,
+  crashTime = 0, updateTrack = () => {} }) {
   const impacts = [];
+  const defeats = [];
+  function point(x, y, z) {
+    return {
+      x, y, z,
+      clone() { return point(this.x, this.y, this.z); },
+      lerp(other, t) {
+        this.x += (other.x - this.x) * t;
+        this.y += (other.y - this.y) * t;
+        this.z += (other.z - this.z) * t;
+        return this;
+      }
+    };
+  }
   globalThis.document = {
     hidden: false,
     hasFocus: () => true,
@@ -23,13 +37,15 @@ function simulateImpact({ platformImpact = null, penguinHit = false, kangarooHit
     update: () => platformImpact,
     showPlatformStumble() {},
     showKangarooStumble() {},
+    reaperHeadPosition: () => point(0, 1.6, 0),
+    showReaperDefeat() {},
     showCrash: () => 0
   };
   const track = {
     updateWolf() {},
     blocksSpawnBetween: () => false,
     hasGradeOrBendBetween: () => false,
-    update() {},
+    update: updateTrack,
     reset() {},
     setVisible() {},
     changeRoute: () => false,
@@ -75,13 +91,47 @@ function simulateImpact({ platformImpact = null, penguinHit = false, kangarooHit
     hud,
     pauseScreen: { hide() {}, show() {} },
     onImpact: impact => impacts.push(impact),
+    onGameOver: result => defeats.push(result),
     onStart() {}
   });
   game.start();
   game.update(1 / 60);
   if (crashTime) game.update(crashTime);
-  return { impacts, playerZ: player.object.position.z };
+  return { impacts, defeats, playerZ: player.object.position.z };
 }
+
+test('A moving reaper stops the run on contact and ends it after the attack', () => {
+  const originalDocument = globalThis.document;
+  const position = { x: 0, y: 0, z: -1 };
+  const danger = {
+    type: 'reaper', hx: 0.39, hz: 0.32, minY: 0, maxY: 2.15,
+    segment: { visible: true, position: { z: 0 } },
+    reaper: {
+      isReady: () => true,
+      position: () => ({ ...position, lerp: target => target }),
+      grab: target => target
+    }
+  };
+  const crossing = {
+    debris: [danger],
+    updateTrack: () => { position.z = 1; }
+  };
+  try {
+    const contact = simulateImpact({ ...crossing, crashTime: 0.4 });
+    assert.deepEqual(contact.impacts, [{ type: 'reaper' }]);
+    assert.equal(contact.defeats.length, 0);
+
+    position.z = -1;
+    const defeated = simulateImpact({ ...crossing, crashTime: 0.9 });
+    assert.equal(defeated.defeats.length, 1);
+
+    position.x = 2;
+    position.z = -1;
+    assert.deepEqual(simulateImpact(crossing).impacts, []);
+  } finally {
+    globalThis.document = originalDocument;
+  }
+});
 
 test('Runner plays collision impacts for scenery, animals and pontoon stumbles', () => {
   const originalDocument = globalThis.document;

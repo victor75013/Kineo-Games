@@ -285,6 +285,7 @@ export function createPlayerMesh() {
       appearance: { value: 0 },
       haircut: { value: 0 },
       head: { value: new THREE.Vector4() },
+      headCut: { value: 0 },
       hairSheet: { value: null },
       puffSheet: { value: null },
       puffPlacement: { value: new THREE.Vector3() },
@@ -295,9 +296,19 @@ export function createPlayerMesh() {
     return uniforms;
   }
   const runUniforms = addOutfitUniforms(runSprite, true);
+  const detached = new THREE.Group();
+  const detachedSprite = createSprite(null, runSize, 0.5, 0.5);
+  detachedSprite.castShadow = false;
+  const detachedUniforms = { ...runUniforms, headCut: { value: 1 } };
+  applyOutfitShader(detachedSprite.material, detachedUniforms, true);
+  const detachedHead = head.clone();
+  const detachedHair = hair.clone();
+  detachedHead.position.sub(head.position);
+  detachedHair.position.sub(head.position);
+  detached.add(detachedSprite, detachedHead, detachedHair);
   const slideUniforms = addOutfitUniforms(slideSprite, false);
   const slideTransitionUniforms = addOutfitUniforms(slideTransition, true);
-  root.add(rig, runSprite, slideSprite, slideTransition, contactShadow);
+  root.add(rig, runSprite, slideSprite, slideTransition, contactShadow, detached);
 
   function showSprite(mesh, uniforms, source, cell) {
     const greetings = readySheets[presetIndex];
@@ -425,7 +436,7 @@ export function createPlayerMesh() {
     motion.visible = Boolean(sheet?.image && (pose === 'run' || pose === 'slide'));
     if (motion.visible) return showMotion(sheet);
     const sprites = spriteSets[character];
-    const desiredKey = pose === 'waterFall' ? 'jump' : pose === 'crash' ? impactType : pose === 'preview' || pose === 'greeting' ? 'appearance' : pose;
+    const desiredKey = pose === 'reaper' ? 'run' : pose === 'waterFall' ? 'jump' : pose === 'crash' ? impactType : pose === 'preview' || pose === 'greeting' ? 'appearance' : pose;
     const paintedHair = desiredKey === 'appearance' && haircut === 2 ? sprites.appearanceMedium : null;
     const source = [paintedHair, sprites[desiredKey], sprites.run, sprites.appearance].find(sprite => sprite?.ready);
     const isAppearance = source?.key === 'appearance' || source?.key === 'appearanceMedium';
@@ -471,6 +482,11 @@ export function createPlayerMesh() {
 
   function setFrame(nextFrame, nextPose = 'run', nextDirection = 1, nextImpactType = 'low', lean = 0) {
     if (pose === 'greeting' && nextPose === pose && nextFrame === frame && direction === nextDirection) return;
+    runUniforms.headCut.value = 0;
+    detached.visible = false;
+    head.visible = hair.visible = true;
+    runSprite.castShadow = true;
+    fallback.rotation.z = 0;
     lateralLean = lean;
     pose = nextPose;
     frame = nextFrame;
@@ -481,6 +497,34 @@ export function createPlayerMesh() {
     if (pose !== 'crash') return 0;
     const settings = crashPoses[impactType];
     return Math.max(0, -Math.sin(settings.tilts[frame])) * runSize * settings.heights[frame] * (settings.scales?.[frame] ?? 1);
+  }
+
+  function reaperHeadPosition() {
+    setFrame(0, 'reaper');
+    const { x, y } = runUniforms.head.value;
+    return runSprite.visible
+      ? runSprite.localToWorld(new THREE.Vector3((x - 0.5) * runSize, (y - 0.5) * runSize, 0))
+      : head.getWorldPosition(new THREE.Vector3());
+  }
+
+  function showReaperDefeat(handPosition, fall, direction) {
+    setFrame(0, 'reaper', 1, undefined, direction * fall * 1.48);
+    const { x, y } = runUniforms.head.value;
+    detached.position.copy(root.worldToLocal(handPosition.clone()));
+    detached.position.z += 0.1;
+    detached.rotation.z = direction * fall * 0.34;
+    detached.visible = true;
+    detachedSprite.visible = runSprite.visible;
+    detachedHead.visible = detachedHair.visible = !runSprite.visible;
+    if (runSprite.visible) {
+      runUniforms.headCut.value = -1;
+      runSprite.castShadow = false;
+      detachedSprite.material.map = runSprite.material.map;
+      detachedSprite.position.set((0.5 - x) * runSize, (0.5 - y) * runSize, 0);
+    } else {
+      head.visible = hair.visible = false;
+      fallback.rotation.z = direction * fall * 1.48;
+    }
   }
 
   function refreshOutfit() {
@@ -547,6 +591,6 @@ export function createPlayerMesh() {
   }
 
   setFrame(0);
-  return { root, rig, setFrame, refreshOutfit, updateContactShadow };
+  return { root, rig, setFrame, refreshOutfit, updateContactShadow, reaperHeadPosition, showReaperDefeat };
 }
 
