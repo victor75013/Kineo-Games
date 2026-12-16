@@ -15,7 +15,7 @@ import { createRehabSelection } from './ui/RehabSelection.js';
 import { createDojoCat } from './ui/DojoCat.js';
 import { registerCoachingInput } from './input/CoachingInput.js';
 
-export function createCoachingMode({ scene, camera, pauseScreen, getOrientation, onHome }) {
+export function createCoachingMode({ scene, camera, pauseScreen, getOrientation, emgConnection, onHome }) {
   const coachingLights = setupCoachingLights(scene);
   const coachingScreen = createCoachingScreen();
   const completeScreen = createCoachingCompleteScreen();
@@ -42,7 +42,7 @@ export function createCoachingMode({ scene, camera, pauseScreen, getOrientation,
   };
   const releaseInput = registerCoachingInput(coachingLogic, canInteract, syncPauseButton);
 
-  const rehabSelection = createRehabSelection(getOrientation);
+  const rehabSelection = createRehabSelection(getOrientation, emgConnection);
 
   document.getElementById('coaching-entry-home').addEventListener('click', onHome);
   workoutButton.addEventListener('click', () => rehabSelection.show(workoutButton));

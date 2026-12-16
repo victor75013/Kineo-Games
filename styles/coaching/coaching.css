@@ -1497,7 +1497,7 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
   box-shadow: 0 0 .4rem #000c;
 }
 
-#coaching-training-dialog.is-workout .coaching-effort-threshold {
+#coaching-training-dialog.is-workout .coaching-effort-threshold:not([hidden]) {
   display: block;
 }
 
@@ -2342,15 +2342,15 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
   color: var(--course-teal-dark);
 }
 
-.coaching-training-console :is(#coaching-training-calibrate, #coaching-training-contract),
-.coaching-training-console :is(#coaching-training-calibrate, #coaching-training-contract):is(:hover, :focus-visible) {
+.coaching-training-console :is(#coaching-training-calibrate, #coaching-training-contract, #coaching-training-emg),
+.coaching-training-console :is(#coaching-training-calibrate, #coaching-training-contract, #coaching-training-emg):is(:hover, :focus-visible) {
   border-color: transparent;
   background: var(--course-yellow);
   color: #173839;
   box-shadow: 0 4px var(--course-yellow-edge);
 }
 
-.coaching-training-console :is(#coaching-training-calibrate, #coaching-training-contract):is(:hover, :focus-visible) {
+.coaching-training-console :is(#coaching-training-calibrate, #coaching-training-contract, #coaching-training-emg):is(:hover, :focus-visible) {
   filter: brightness(1.05);
 }
 

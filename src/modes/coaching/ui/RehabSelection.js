@@ -2,7 +2,7 @@ import { REHAB_PHASES } from '../texts/rehabPhases.js';
 import { createExerciseIllustration } from './ExerciseIllustration.js';
 import { createExerciseTraining } from './ExerciseTraining.js';
 
-export function createRehabSelection(getOrientation) {
+export function createRehabSelection(getOrientation, emgConnection) {
   const muscleDialog = document.getElementById('coaching-muscle-dialog');
   const phaseDialog = document.getElementById('coaching-phase-dialog');
   const exercisesDialog = document.getElementById('coaching-exercises-dialog');
@@ -15,7 +15,7 @@ export function createRehabSelection(getOrientation) {
   const exerciseList = document.getElementById('coaching-exercises-list');
   const objective = document.getElementById('coaching-exercises-objective');
   const exerciseGoal = document.getElementById('coaching-exercises-goal');
-  const training = createExerciseTraining(getOrientation);
+  const training = createExerciseTraining(getOrientation, emgConnection);
   let trigger;
   let muscleButton;
   let phaseButton;
@@ -33,7 +33,7 @@ export function createRehabSelection(getOrientation) {
   }
 
   function exercisesFor(phase) {
-    return phase.both ?? phase[muscleButton.dataset.muscle];
+    return phase[muscleButton.dataset.muscle];
   }
 
   let stopPreview;
@@ -100,12 +100,15 @@ export function createRehabSelection(getOrientation) {
         return;
       }
       phaseMuscle.textContent = muscleName();
+      phaseButtons.forEach((phaseOption, index) => {
+        phaseOption.hidden = exercisesFor(REHAB_PHASES[index]).length === 0;
+      });
       muscleDialog.close();
       open(phaseDialog, phaseTitle);
     };
   }
 
-  REHAB_PHASES.forEach((phase, index) => {
+  const phaseButtons = REHAB_PHASES.map((phase, index) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'coaching-phase-option';
@@ -129,8 +132,9 @@ export function createRehabSelection(getOrientation) {
       phaseDialog.close();
       open(exercisesDialog, exercisesTitle);
     };
-    phaseOptions.append(button);
+    return button;
   });
+  phaseOptions.append(...phaseButtons);
 
   function bindBack(dialog, buttonId, onBack) {
     document.getElementById(buttonId).onclick = onBack;

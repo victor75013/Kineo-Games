@@ -1,18 +1,22 @@
 import { createExerciseIllustration } from './ExerciseIllustration.js';
 import { createDojoCat } from './DojoCat.js';
 import { EXERCISE_GUIDES } from '../texts/exerciseGuides.js';
+import { confirmEmgRelease, emgEffort, getEmgActivationAdc } from '../../../features/emg/EmgEffort.js';
 
 const staticExercises = new Set(['quadriceps', 'hamstringIso', 'heelPress']);
+const isStaticExercise = key => staticExercises.has(key);
 const dot = (a, b) => a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z;
 const clamp = value => Math.max(0, Math.min(1, value));
 const routeTolerance = Math.cos(12 * Math.PI / 360);
 
-// Full-screen workout: a repetition is a movement above 80 %, held for the
-// chosen time, then released below 20 %. Both settings are remembered.
+// Repetitions require an activation, a configurable hold and a release.
 const repsRange = [3, 15];
 const holdRange = [1, 5];
 const high = .8;
 const low = .2;
+const emgRecoveryMs = 2000;
+const emgPoseDurationMs = 300;
+const emgSquatPoseDurationMs = 900;
 
 function storedSetting(key, [min, max], fallback) {
   try {
@@ -101,12 +105,14 @@ function createWheel({ label, unit, range: [min, max], value, onChange }) {
   };
 }
 
-export function createExerciseTraining(getOrientation) {
+export function createExerciseTraining(getOrientation, emgConnection) {
   const dialog = document.getElementById('coaching-training-dialog');
   const title = document.getElementById('coaching-training-title');
   const stage = document.getElementById('coaching-training-stage');
   const setup = document.getElementById('coaching-training-setup');
   const calibrate = document.getElementById('coaching-training-calibrate');
+  const emgButton = document.getElementById('coaching-training-emg');
+  const emgStatus = document.getElementById('coaching-training-emg-status');
   const actions = calibrate.parentElement;
   const contract = document.getElementById('coaching-training-contract');
   const back = document.getElementById('coaching-training-back');
@@ -125,6 +131,7 @@ export function createExerciseTraining(getOrientation) {
   let onChooseAnother;
   let spaceHeld = false;
   let currentKey;
+  let emgState;
   let targetReps = storedSetting('kineo.coaching.reps', repsRange, 12);
   let holdSeconds = storedSetting('kineo.coaching.hold', holdRange, 3);
   const holdTime = () => holdSeconds * 1000;
@@ -206,8 +213,30 @@ export function createExerciseTraining(getOrientation) {
   actions.after(settings);
 
   function setText(element, text) {
-    if (element.textContent !== text) element.textContent = text;
+    if (element && element.textContent !== text) element.textContent = text;
   }
+
+  function renderEmgSetup() {
+    const connected = emgConnection.isConnected();
+    const busy = emgState === 'connecting' || emgState === 'disconnecting';
+    emgButton.disabled = !emgConnection.isSupported || busy;
+    setText(emgButton, connected ? 'Calibrer et démarrer avec l’EMG' : 'Connecter le capteur EMG');
+    let message = 'Branche l’Arduino en USB pour démarrer avec le capteur EMG.';
+    if (!emgConnection.isSupported) message = 'Connexion USB disponible dans Chrome ou Edge depuis localhost.';
+    else if (connected) {
+      const threshold = getEmgActivationAdc(currentKey).toLocaleString('fr-FR');
+      message = `EMG connecté. Seuil de cet exercice : ${threshold} ADC. Relâche le muscle pour la calibration.`;
+    }
+    else if (busy) message = 'Connexion USB en cours…';
+    else if (emgState === 'unavailable') message = 'Port série indisponible. Ferme le moniteur série Arduino puis réessaie.';
+    else if (emgState === 'cancelled') message = 'Aucun port sélectionné. Choisis le port de l’Arduino pour continuer.';
+    else if (emgState === 'interrupted') message = 'Connexion EMG interrompue. Rebranche l’Arduino puis réessaie.';
+    setText(emgStatus, message);
+  }
+  emgConnection.subscribe(state => {
+    emgState = state;
+    renderEmgSetup();
+  });
 
   function renderWorkout(now, problem) {
     const { stage: step, phase, reps: count, sensor, isStatic } = workout;
@@ -219,32 +248,41 @@ export function createExerciseTraining(getOrientation) {
     let hint;
     let action = '';
     if (step === 'start') {
-      title = 'Position de départ';
-      hint = problem || 'Installe-toi au départ du mouvement, puis valide (ou Espace).';
-      action = 'Valider le départ';
+      title = sensor === 'emg' ? 'Muscle au repos' : 'Position de départ';
+      hint = workout.calibrationHint || (sensor === 'emg'
+        ? 'Relâche le muscle une seconde, puis valide le repos (ou Espace).'
+        : 'Installe-toi au départ du mouvement, puis valide (ou Espace).');
+      action = sensor === 'emg' ? 'Valider le repos' : 'Valider le départ';
     } else if (step === 'end') {
       title = 'Position finale';
-      hint = problem || 'Va au bout du mouvement que tu peux faire, puis valide (ou Espace).';
+      hint = workout.calibrationHint || 'Va au bout du mouvement que tu peux faire, puis valide (ou Espace).';
       action = 'Valider la position finale';
     } else if (step === 'done') {
       title = 'Série terminée !';
       hint = `Bravo, ${targetReps} répétitions. Souffle un peu avant la suivante.`;
       action = 'Recommencer une série';
+    } else if (now < workout.nextRepAt) {
+      title = 'Pause entre les répétitions';
+      hint = problem || 'Relâche le muscle avant la prochaine contraction.';
+    } else if (phase === 'ready') {
+      title = 'Relâche le muscle';
+      hint = problem || 'Reviens au repos pour commencer.';
     } else if (phase === 'move') {
-      title = 'Fais le mouvement';
-      hint = problem || (workout.slipped ? `Trop tôt : remonte au-dessus de 80 % et tiens ${seconds(holdSeconds)}.`
-        : `Monte au-dessus de 80 %.${press}`);
+      title = isStatic || sensor === 'emg' ? 'Contracte' : 'Fais le mouvement';
+      hint = problem || (workout.slipped ? `Trop tôt. Recommence et tiens ${seconds(holdSeconds)}.` : press.trim());
     } else if (phase === 'hold') {
       title = 'Maintiens';
       const left = Math.max(0, holdTime() - (now - workout.holdStart)) / 1000;
-      hint = problem || `Garde au-dessus de 80 % encore ${left.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
+      hint = problem || `Tiens encore ${left.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
     } else {
       title = 'Relâche';
-      hint = problem || (sensor ? 'Reviens sous 20 % pour compter la répétition.'
+      hint = problem || (sensor === 'emg' ? 'Relâche brièvement pour compter la répétition.'
+        : sensor ? 'Reviens sous 20 % pour compter la répétition.'
         : 'Lâche Espace : reviens sous 20 % pour compter la répétition.');
     }
     setText(hudPhase, title);
     setText(hudHint, hint);
+    hudHint.hidden = !hint;
     hudHold.hidden = !(step === 'count' && phase === 'hold');
     if (!hudHold.hidden) hudHoldFill.style.width = `${Math.min(1, (now - workout.holdStart) / holdTime()) * 100}%`;
     hudAction.hidden = !action;
@@ -253,9 +291,18 @@ export function createExerciseTraining(getOrientation) {
   }
 
   function advance(now, amount) {
-    if (workout.phase === 'move' && amount >= high) {
-      workout.phase = 'hold';
-      workout.holdStart = now;
+    const emg = workout.sensor === 'emg';
+    if (now < workout.nextRepAt) return;
+    const released = amount < low;
+    const confirmRelease = () => emg ? confirmEmgRelease(workout, released, now) : released;
+    if (workout.phase === 'recovery') {
+      workout.phase = released ? 'move' : 'ready';
+    } else if (workout.phase === 'ready' && confirmRelease()) {
+      workout.phase = 'move';
+    } else if (workout.phase === 'move' && amount >= high) {
+      workout.phase = workout.isStatic ? 'hold' : 'release';
+      if (workout.isStatic) workout.holdStart = now;
+      else if (emg) workout.finishOutwardPose = true;
       workout.slipped = false;
     } else if (workout.phase === 'hold') {
       if (amount < high) {
@@ -264,24 +311,36 @@ export function createExerciseTraining(getOrientation) {
       } else if (now - workout.holdStart >= holdTime()) {
         workout.phase = 'release';
       }
-    } else if (workout.phase === 'release' && amount < low) {
+    } else if (workout.phase === 'release' && confirmRelease()) {
       workout.reps++;
       hud.classList.remove('is-counted');
       void hud.offsetWidth;
       hud.classList.add('is-counted');
       if (workout.reps >= targetReps) workout.stage = 'done';
-      else workout.phase = 'move';
+      else if (emg) {
+        workout.nextRepAt = now + emgRecoveryMs;
+        workout.phase = 'recovery';
+      } else workout.phase = 'move';
     }
   }
 
   function workoutFrame(now) {
     if (!workout || !dialog.open) return;
-    const elapsed = lastFrame === undefined ? 0 : Math.min(now - lastFrame, 250);
+    const frameGap = lastFrame === undefined ? 0 : now - lastFrame;
+    const elapsed = Math.min(frameGap, 250);
     lastFrame = now;
     let amount = workout.amount;
     let problem = '';
     if (workout.stage === 'count' || workout.stage === 'done') {
-      if (workout.sensor) {
+      if (workout.sensor === 'emg') {
+        const signal = emgConnection.getSignal(now);
+        if (!signal) {
+          amount = 0;
+          problem = 'Signal EMG interrompu. Vérifie la connexion de l’Arduino.';
+        } else {
+          amount = emgEffort(signal.emg, workout.activationAdc);
+        }
+      } else if (workout.sensor === 'imu') {
         const sample = getOrientation();
         if (!sample) problem = 'Signal du capteur interrompu.';
         else {
@@ -300,23 +359,58 @@ export function createExerciseTraining(getOrientation) {
       }
     }
     workout.amount = amount;
-    if (workout.stage === 'count') advance(now, amount);
-    if (previousAmount === undefined || Math.abs(amount - previousAmount) >= .003) {
-      illustration.draw(amount, workout.phase === 'release');
-      previousAmount = amount;
+    if (workout.stage === 'count') {
+      if (workout.sensor === 'emg' && (problem || frameGap > 250)) {
+        workout.phase = 'ready';
+        workout.thresholdSince = undefined;
+        workout.finishOutwardPose = false;
+      } else advance(now, amount);
+    }
+    let poseAmount = amount;
+    let returning = workout.phase === 'release';
+    if (workout.sensor === 'emg') {
+      // Only a confirmed contraction moves the character. The gauge stays live.
+      const active = workout.phase === 'hold' || (!workout.isStatic && workout.phase === 'release' && amount === 1);
+      const target = Number(workout.finishOutwardPose || (workout.stage === 'count' && active));
+      const pose = workout.poseAmount;
+      const duration = currentKey === 'squat' ? emgSquatPoseDurationMs : emgPoseDurationMs;
+      const step = reducedMotion.matches ? 1 : elapsed / duration;
+      poseAmount = target > pose ? Math.min(target, pose + step) : Math.max(target, pose - step);
+      if (poseAmount === 1) workout.finishOutwardPose = false;
+      workout.poseAmount = poseAmount;
+      returning = target === 0;
+    }
+    if (previousAmount === undefined || Math.abs(poseAmount - previousAmount) >= .003
+      || (poseAmount === 0 && previousAmount !== 0)) {
+      illustration.draw(poseAmount, returning, amount);
+      previousAmount = poseAmount;
+    } else if (workout.sensor === 'emg') {
+      illustration.setMeterLevel(amount);
     }
     renderWorkout(now, problem);
     request = requestAnimationFrame(workoutFrame);
   }
 
-  function startWorkout() {
+  function startWorkout(sensor) {
     illustration.stop();
     cancelAnimationFrame(request);
-    const isStatic = staticExercises.has(currentKey);
-    const sensor = !isStatic && Boolean(getOrientation());
+    const isStatic = isStaticExercise(currentKey);
     from = to = undefined;
     hudTotal.textContent = `/ ${targetReps}`;
-    workout = { stage: sensor ? 'start' : 'count', sensor, isStatic, amount: 0, phase: 'move', reps: 0, slipped: false };
+    workout = {
+      stage: sensor ? 'start' : 'count',
+      sensor,
+      isStatic,
+      activationAdc: getEmgActivationAdc(currentKey),
+      amount: 0,
+      poseAmount: 0,
+      phase: 'move',
+      reps: 0,
+      slipped: false
+    };
+    const meterLabel = illustration.figure.querySelector('.coaching-effort-meter > span');
+    setText(meterLabel, sensor === 'emg' || isStatic ? 'Contraction' : 'Amplitude');
+    for (const mark of illustration.figure.querySelectorAll('.coaching-effort-threshold')) mark.hidden = sensor === 'emg';
     spaceHeld = pointerHeld = false;
     dialog.classList.add('is-workout');
     stage.append(hud);
@@ -329,26 +423,41 @@ export function createExerciseTraining(getOrientation) {
 
   function exitWorkout() {
     if (!workout) return;
+    const startButton = workout.sensor === 'emg' ? emgButton : calibrate;
     workout = null;
     spaceHeld = pointerHeld = false;
     cancelAnimationFrame(request);
     from = to = undefined;
     dialog.classList.remove('is-workout');
     hud.remove();
+    setText(illustration.figure.querySelector('.coaching-effort-meter > span'), isStaticExercise(currentKey) ? 'Contraction' : 'Amplitude');
+    for (const mark of illustration.figure.querySelectorAll('.coaching-effort-threshold')) mark.hidden = false;
     illustration.draw(0);
     previousAmount = 0;
-    calibrate.focus({ preventScroll: true });
+    startButton.focus({ preventScroll: true });
   }
 
   function validateStep() {
     if (!workout) return;
     if (workout.stage === 'done') {
-      Object.assign(workout, { stage: 'count', phase: 'move', reps: 0, amount: 0, slipped: false });
+      Object.assign(workout, { stage: 'count', phase: workout.sensor === 'emg' ? 'ready' : 'move', reps: 0, amount: 0, slipped: false });
+      return;
+    }
+    workout.calibrationHint = '';
+    if (workout.sensor === 'emg') {
+      const signal = emgConnection.getSignal(performance.now(), { calibration: true });
+      if (!signal) {
+        workout.calibrationHint = 'Mesure EMG incomplète. Garde la position une seconde et vérifie que le signal arrive.';
+      } else if (emgEffort(signal.peak, workout.activationAdc)) {
+        workout.calibrationHint = `Le signal dépasse ${workout.activationAdc.toLocaleString('fr-FR')} ADC au repos. Relâche le muscle et réessaie.`;
+      } else {
+        workout.stage = 'count';
+      }
       return;
     }
     const sample = getOrientation();
     if (!sample) {
-      renderWorkout(performance.now(), 'Aucune mesure reçue : vérifie que le capteur transmet.');
+      workout.calibrationHint = 'Aucune mesure reçue : vérifie que le capteur transmet.';
       return;
     }
     if (workout.stage === 'start') {
@@ -356,7 +465,7 @@ export function createExerciseTraining(getOrientation) {
       workout.stage = 'end';
     } else if (workout.stage === 'end') {
       if (calibrateEnd(sample)) workout.stage = 'count';
-      else renderWorkout(performance.now(), 'Les deux positions sont trop proches : va plus loin dans le mouvement.');
+      else workout.calibrationHint = 'Les deux positions sont trop proches : va plus loin dans le mouvement.';
     }
   }
 
@@ -376,7 +485,11 @@ export function createExerciseTraining(getOrientation) {
   window.addEventListener('pointerup', () => { pointerHeld = false; });
   window.addEventListener('pointercancel', () => { pointerHeld = false; });
 
-  calibrate.onclick = startWorkout;
+  calibrate.onclick = () => startWorkout(!isStaticExercise(currentKey) && getOrientation() ? 'imu' : null);
+  emgButton.onclick = () => {
+    if (emgConnection.isConnected()) startWorkout('emg');
+    else void emgConnection.connect();
+  };
 
   function simulate(pressed) {
     contract.setAttribute('aria-pressed', String(pressed));
@@ -442,24 +555,27 @@ export function createExerciseTraining(getOrientation) {
 
   return {
     show(exercise, returnToExercises, chooseAnother = returnToExercises) {
-      const isStatic = staticExercises.has(exercise.illustration);
+      const isStatic = isStaticExercise(exercise.illustration);
+      wheels[1].element.hidden = !isStatic;
       from = to = previousAmount = undefined;
       currentKey = exercise.illustration;
       onBack = returnToExercises;
       onChooseAnother = chooseAnother;
       title.textContent = exercise.name;
       calibrate.hidden = false;
-      calibrate.textContent = 'Démarrer l’exercice';
+      calibrate.textContent = isStatic ? 'Démarrer en simulation' : 'Démarrer sans EMG';
       contract.hidden = false;
       contract.disabled = false;
       contract.textContent = isStatic ? 'Simuler la contraction' : 'Simuler le mouvement';
       contract.setAttribute('aria-pressed', 'false');
       setup.textContent = EXERCISE_GUIDES[currentKey].setup;
+      emgButton.hidden = emgStatus.hidden = false;
+      renderEmgSetup();
       illustration?.play.remove();
       illustration = createExerciseIllustration(exercise.illustration, () => {
         spaceHeld = false;
         contract.setAttribute('aria-pressed', 'false');
-      }, { training: true, meter: isStatic ? 'Contraction' : 'Amplitude' });
+      }, { training: true, meter: exercise.showEffortMeter ? (isStatic ? 'Contraction' : 'Amplitude') : null });
       // Thresholds of a repetition on the gauge: 80 % to hold, 20 % to release.
       const track = illustration.figure.querySelector('.coaching-effort-track');
       for (const level of [high, low]) {

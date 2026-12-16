@@ -300,7 +300,7 @@ export function createExerciseIllustration(key, onPlay, { training = false, mete
       button.onclick = () => {
         equipmentChoice[kind] = equipped;
         syncEquipment();
-        draw(lastAmount, lastReturning);
+        draw(lastAmount, lastReturning, lastMeterLevel);
         // Space must keep driving the exercise, not this button.
         if (training) figure.closest('[tabindex]')?.focus({ preventScroll: true });
       };
@@ -344,8 +344,18 @@ export function createExerciseIllustration(key, onPlay, { training = false, mete
   let previewEnd = false;
   let lastAmount = 0;
   let lastReturning = false;
+  let lastMeterLevel = 0;
 
-  function draw(amount, returning = false) {
+  function setMeterLevel(amount) {
+    lastMeterLevel = amount;
+    if (!meterFill) return;
+    const level = clampUnit(amount);
+    meterFill.style.setProperty('--level', level.toFixed(3));
+    meterValue.textContent = `${Math.round(level * 100)} %`;
+    meterGauge.classList.toggle('is-full', level > .97);
+  }
+
+  function draw(amount, returning = false, meterLevel = amount) {
     if (!context) return;
     lastAmount = amount;
     lastReturning = returning;
@@ -353,12 +363,7 @@ export function createExerciseIllustration(key, onPlay, { training = false, mete
       avatar = getRunnerCharacter();
       character = characterColors(avatar);
     }
-    if (meterFill) {
-      const level = clampUnit(amount);
-      meterFill.style.setProperty('--level', level.toFixed(3));
-      meterValue.textContent = `${Math.round(level * 100)} %`;
-      meterGauge.classList.toggle('is-full', level > .97);
-    }
+    setMeterLevel(meterLevel);
     if (kind) syncEquipment();
     context.clearRect(0, -offset, 152, frameHeight);
     if (!training) drawDojo(context, -offset, frameHeight);
@@ -478,6 +483,6 @@ export function createExerciseIllustration(key, onPlay, { training = false, mete
     };
   } else play.hidden = timeline.hidden = true;
 
-  const refresh = () => draw(lastAmount, lastReturning);
-  return { figure, draw, refresh, showEffort, stop, play, timeline };
+  const refresh = () => draw(lastAmount, lastReturning, lastMeterLevel);
+  return { figure, draw, refresh, setMeterLevel, showEffort, stop, play, timeline };
 }

@@ -300,11 +300,11 @@
   margin:0 .25rem 0 .65rem;
 }
 #device-more:disabled { opacity:.65; cursor:default }
-#device-tools::backdrop {
+:is(#device-tools, #emg-tools)::backdrop {
   background:#052832a6;
   backdrop-filter:blur(7px);
 }
-#device-tools {
+:is(#device-tools, #emg-tools) {
   box-sizing:border-box;
   width:min(52rem,96vw);
   max-width:none;
@@ -395,13 +395,13 @@
 }
 .imu-time { color:#526764; font-size:.8rem; margin:.4rem 1rem 0 3.25rem }
 @media(max-width:480px) {
-  #device-tools { padding:.85rem }
+  :is(#device-tools, #emg-tools) { padding:.85rem }
   .imu-modes button { font-size:clamp(.64rem,3.1vw,.84rem) }
   .imu-monitor-values dd { font-size:3.55vw }
   .imu-monitor-values dt { font-size:.78rem }
 
 }
-#device-close {
+:is(#device-close, #emg-close) {
   order:2;
   margin:0;
   padding:0;
@@ -412,16 +412,58 @@
   min-height:44px;
   min-width:44px;
 }
-#device-close:hover svg { background:#ffc34f }
+:is(#device-close, #emg-close):hover svg { background:#ffc34f }
+#emg-close svg {
+  width:1.75rem;
+  height:1.75rem;
+  border-radius:50%;
+  fill:none;
+  stroke:#123e43;
+  stroke-width:2;
+  stroke-linecap:round;
+}
+.emg-serial {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.35rem 1rem;
+  margin:.6rem 0;
+}
+.emg-serial p { margin:0; font-size:.9rem; color:#385956 }
+:is(#emg-serial-toggle, #emg-pause, #emg-smoothing) {
+  min-height:44px;
+  padding:.55rem 1rem;
+  margin:0;
+  border-radius:2rem;
+  background:#007469;
+  color:white;
+  font:750 .95rem system-ui;
+}
+#emg-pause, #emg-smoothing { background:#d9f3e7; color:#123e43 }
+#emg-smoothing[aria-pressed=false] { background:#f1f7f2; box-shadow:inset 0 0 0 1px #b8d5ca }
+:is(#emg-serial-toggle, #emg-pause):disabled { opacity:.65; cursor:default }
+#emg-tools .imu-monitor-values { grid-template-columns:1fr }
+#emg-tools [hidden] { display:none }
+.emg-muscles { grid-template-columns:repeat(2,minmax(0,1fr)); margin:.8rem 0 }
+#emg-history {
+  margin-top:.85rem;
+  padding:.7rem .85rem;
+  border-radius:1rem;
+  background:#e4efe8;
+}
+#emg-history label { font-weight:700 }
+#emg-history output { float:right; color:#385956; font-variant-numeric:tabular-nums }
+#emg-history input { display:block; width:100%; min-height:32px; margin:.2rem 0 0; accent-color:#007469 }
+.emg-history-limits { display:flex; justify-content:space-between; color:#526764; font-size:.8rem }
 .imu-monitor-header h3 { margin-right:auto }
 @media(prefers-reduced-motion:no-preference) {
-  #device-tools[open] { animation:measure-open .2s ease-out }
+  :is(#device-tools, #emg-tools)[open] { animation:measure-open .2s ease-out }
 }
 @keyframes measure-open {
   from { opacity:0; transform:translateY(12px) scale(.98) }
 }
 @media(max-height:560px) {
-  #device-tools { padding:.65rem 1rem; border-radius:1.25rem }
+  :is(#device-tools, #emg-tools) { padding:.65rem 1rem; border-radius:1.25rem }
   .imu-modes,.imu-monitor-values { margin:.4rem 0 }
   .imu-plot canvas { height:clamp(4rem,24svh,8rem) }
   .imu-plot { padding:.35rem }

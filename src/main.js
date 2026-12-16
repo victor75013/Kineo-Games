@@ -17,6 +17,7 @@ import { createRunnerMode } from './modes/runner/bootstrap.js';
 import { createRunnerWardrobe } from './modes/runner/ui/RunnerWardrobe.js';
 import { createCoachingMode } from './modes/coaching/bootstrap.js';
 import { createImuConnectionModel, createImuDebugWindow } from './features/imu/index.js';
+import { createEmgConnection } from './features/emg/EmgConnection.js';
 
 // Initialisation du rendu Three.js
 const { scene, camera, renderer, adjustRenderScale, updateShadowCadence } = createRenderer();
@@ -25,8 +26,9 @@ const { scene, camera, renderer, adjustRenderScale, updateShadowCadence } = crea
 setupFullscreenButton();
 setupMenuNavigation();
 const imuConnection = createImuConnectionModel();
+const emgConnection = createEmgConnection();
 let imuDebug;
-const homeScreen = createHomeScreen(imuConnection, () => {
+const homeScreen = createHomeScreen(imuConnection, emgConnection, () => {
   if (!imuDebug) {
     imuDebug = createImuDebugWindow({ onCalibrate: imuConnection.calibrate });
     imuConnection.subscribe(imuDebug.update);
@@ -115,6 +117,7 @@ const coaching = createCoachingMode({
   camera,
   pauseScreen,
   getOrientation: imuConnection.getOrientation,
+  emgConnection,
   onHome: returnHome
 });
 

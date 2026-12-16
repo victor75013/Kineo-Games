@@ -18,18 +18,21 @@ function youtube(name, illustration, id, source, settings = {}) {
   };
 }
 
+const landing = youtube('Réceptions de sauts', 'landing', 'DUPtaxTfHbw', bath);
+const lunge = { name: 'Fentes avant', illustration: 'lunge' };
+
 export const REHAB_PHASES = [
   {
     title: 'Activation musculaire',
     duration: '0 à 2 semaines',
     objective: 'Réveil musculaire, limitation de l’atrophie et récupération de la mobilité articulaire.',
     quadriceps: [
-      vimeo('Contraction isométrique du quadriceps', 'quadriceps', '116348089', { isometric: true }),
-      vimeo('Élévation de la jambe tendue, sans déficit d’extension active', 'straightLeg', '116348535')
+      vimeo('Contraction isométrique du quadriceps', 'quadriceps', '116348089', { isometric: true, showEffortMeter: true }),
+      vimeo('Élévation de la jambe tendue, sans déficit d’extension active', 'straightLeg', '116348535', { showEffortMeter: true })
     ],
     'ischio-jambiers': [
-      youtube('Contraction isométrique légère, si autorisée', 'hamstringIso', '845Ijqk0gjA', 'South Tees Hospitals NHS', { isometric: true }),
-      youtube('Pression légère du talon contre le sol', 'heelPress', 'sEnNHyp9qNI', 'Roar Physiotherapy')
+      youtube('Contraction isométrique légère, si autorisée', 'hamstringIso', '845Ijqk0gjA', 'South Tees Hospitals NHS', { isometric: true, showEffortMeter: true }),
+      youtube('Pression légère du talon contre le sol', 'heelPress', 'sEnNHyp9qNI', 'Roar Physiotherapy', { showEffortMeter: true })
     ]
   },
   {
@@ -63,7 +66,7 @@ export const REHAB_PHASES = [
     duration: '3 à 6 mois',
     objective: 'Développement de la force, du contrôle excentrique et de la symétrie musculaire.',
     quadriceps: [
-      vimeo('Squat unilatéral', 'singleSquat', '116355137'),
+      lunge,
       youtube('Step-down avec contrôle excentrique', 'stepDown', 'gDE83dy8mNA', 'BSR Physical Therapy')
     ],
     'ischio-jambiers': [
@@ -75,9 +78,7 @@ export const REHAB_PHASES = [
     title: 'Réathlétisation et retour au sport',
     duration: '6 à 12 mois ou plus',
     objective: 'Récupération de l’explosivité, de la proprioception, de la coordination et de la stabilité dynamique.',
-    both: [
-      youtube('Réceptions de sauts', 'landing', 'DUPtaxTfHbw', bath),
-      { name: 'Fentes avant', illustration: 'lunge' }
-    ]
+    quadriceps: [landing, vimeo('Squat unilatéral', 'singleSquat', '116355137')],
+    'ischio-jambiers': []
   }
 ];

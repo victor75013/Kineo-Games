@@ -17,17 +17,23 @@ const windowMs = 5000;
 const staleAfterMs = 1500;
 const number = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 
-export function createImuMonitor(element, readSample) {
+function windowEndingAt(samples, end, now) {
+  let start = end;
+  while (start > 0 && samples[start - 1].receivedAt >= now - windowMs) start--;
+  return samples.slice(start, end);
+}
+
+export function createImuMonitor(element, readSample, initialGroup = groups.orientation) {
   const modes = [...element.querySelectorAll('[data-mode]')];
-  let group = groups.orientation;
+  let group = initialGroup;
   const canvas = element.querySelector('canvas');
   const status = element.querySelector('.imu-monitor-status');
   const context = canvas.getContext('2d');
-  const axes = colors.map(color => {
+  const axes = initialGroup.keys.map((_, index) => {
     const item = document.createElement('div');
     const label = document.createElement('dt');
     const value = document.createElement('dd');
-    item.style.setProperty('--axis-color', color);
+    item.style.setProperty('--axis-color', colors[index]);
     item.append(label, value);
     element.querySelector('dl').append(item);
     return { label, value };
@@ -38,7 +44,7 @@ export function createImuMonitor(element, readSample) {
   let request;
   let lastRefresh = -Infinity;
 
-  function drawChart(group, now) {
+  function drawChart(group, now, samples) {
     if (!context) return;
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
@@ -56,14 +62,18 @@ export function createImuMonitor(element, readSample) {
     const plotWidth = width - axisStart - 4;
     if (plotWidth < 1 || height < 16) return;
 
-    let max = group.scale;
-    for (const { sample } of history) {
-      if (group.isAvailable?.(sample) === false) continue;
-      for (const key of group.keys) {
-        if (Number.isFinite(sample[key])) max = Math.max(max, Math.abs(sample[key]));
+    let max = group.range?.[1] ?? group.scale;
+    const plotKeys = group.plotKeys ?? group.keys;
+    if (!group.range) {
+      for (const sample of samples) {
+        if (group.isAvailable?.(sample) === false) continue;
+        for (const key of plotKeys) {
+          if (Number.isFinite(sample[key])) max = Math.max(max, Math.abs(sample[key]));
+        }
       }
+      max = Math.ceil(max / group.scale) * group.scale;
     }
-    max = Math.ceil(max / group.scale) * group.scale;
+    const min = group.range?.[0] ?? -max;
     context.strokeStyle = '#d7e5df';
     context.setLineDash([3, 5]);
     context.beginPath();
@@ -76,7 +86,7 @@ export function createImuMonitor(element, readSample) {
     context.setLineDash([]);
     context.fillStyle = '#54706f';
     context.font = '12px system-ui, sans-serif';
-    for (const [label, y] of [[max, 8], [0, height / 2], [-max, height - 8]]) {
+    for (const [label, y] of [[max, 8], [Math.round((max + min) / 2), height / 2], [min, height - 8]]) {
       context.fillText(String(label), 1, y + 4);
       context.strokeStyle = label === 0 ? '#99b9b1' : '#d7e5df';
       context.lineWidth = 1;
@@ -86,7 +96,7 @@ export function createImuMonitor(element, readSample) {
       context.stroke();
     }
 
-    group.keys.forEach((key, index) => {
+    plotKeys.forEach((key, index) => {
       context.strokeStyle = colors[index];
       context.lineWidth = 2.4;
       context.lineJoin = 'round';
@@ -94,14 +104,15 @@ export function createImuMonitor(element, readSample) {
       context.beginPath();
       let previous;
       let end;
-      for (const { sample, time } of history) {
+      for (const sample of samples) {
+        const time = sample.receivedAt;
         const value = sample[key];
         if (!Number.isFinite(value) || group.isAvailable?.(sample) === false) {
           previous = undefined;
           continue;
         }
         const x = axisStart + (1 - (now - time) / windowMs) * plotWidth;
-        const y = height / 2 - (value / max) * (height / 2 - 8);
+        const y = 8 + (max - value) / (max - min) * (height - 16);
         const wraps = group === groups.orientation && Math.abs(value - previous?.value) > 180;
         if (!previous || wraps || time - previous.time > staleAfterMs) context.moveTo(x, y);
         else context.lineTo(x, y);
@@ -118,17 +129,32 @@ export function createImuMonitor(element, readSample) {
     });
   }
 
-  function refresh(now) {
-    const sample = readSample();
+  function trimHistory(now) {
+    let expired = 0;
+    while (expired < history.length && history[expired].receivedAt < now - windowMs) expired++;
+    if (expired) history.splice(0, expired);
+  }
 
-    if (sample && sample !== latest) history.push({ sample, time: sample.receivedAt });
+  function addSample(sample) {
+    if (sample && sample !== latest) {
+      history.push(sample);
+      // Serial samples can arrive while a background tab suspends animation frames.
+      if (sample.receivedAt - history[0].receivedAt > windowMs + 500) trimHistory(sample.receivedAt);
+    }
     latest = sample;
+  }
 
-    while (history.length && history[0].time < now - windowMs) history.shift();
+  function refresh(now) {
+    if (readSample) addSample(readSample());
+    trimHistory(now);
+    paint(latest, now, history);
+  }
+
+  function paint(sample, now, samples) {
     const fresh = sample && now - sample.receivedAt <= staleAfterMs;
     const available = fresh && group.isAvailable?.(sample) !== false;
     const message = available ? '' : fresh ? 'Le capteur ne transmet pas cette mesure.'
-      : history.length ? 'Signal interrompu' : 'En attente du capteur';
+      : samples.length ? 'Signal interrompu' : 'En attente du capteur';
     if (status.textContent !== message) status.textContent = message;
     status.hidden = !message;
     axes.forEach(({ label, value }, i) => {
@@ -137,7 +163,7 @@ export function createImuMonitor(element, readSample) {
       if (label.textContent !== group.labels[i]) label.textContent = group.labels[i];
       if (value.textContent !== formatted) value.textContent = formatted;
     });
-    drawChart(group, now);
+    drawChart(group, now, samples);
   }
 
   function tick(now) {
@@ -156,16 +182,27 @@ export function createImuMonitor(element, readSample) {
       refresh(performance.now());
     };
   }
+  function resume() {
+    cancelAnimationFrame(request);
+    lastRefresh = -Infinity;
+    request = requestAnimationFrame(tick);
+  }
+
   return {
+    addSample,
+    showHistory(samples, index) {
+      cancelAnimationFrame(request);
+      const sample = samples[index];
+      paint(sample, sample.receivedAt, windowEndingAt(samples, index + 1, sample.receivedAt));
+    },
     stop() {
       cancelAnimationFrame(request);
     },
-    start() {
-      cancelAnimationFrame(request);
+    start(samples = []) {
       history.length = 0;
-      latest = null;
-      lastRefresh = -Infinity;
-      request = requestAnimationFrame(tick);
+      latest = samples.at(-1);
+      history.push(...windowEndingAt(samples, samples.length, performance.now()));
+      resume();
     }
   };
 }

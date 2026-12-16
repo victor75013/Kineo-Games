@@ -9,6 +9,7 @@ import { setupCreditsScreen } from './CreditsScreen.js';
 import { setupDeviceGuide } from './DeviceGuide.js';
 import { enterRunner as playRunnerTransition } from './RunnerTransition.js';
 import { createImuMonitor } from './ImuMonitor.js';
+import { setupEmgMonitor } from './EmgMonitor.js';
 
 async function changeScene(update) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -34,7 +35,7 @@ async function changeScene(update) {
   }
 }
 
-export function createHomeScreen(imuConnection, openImuDebug) {
+export function createHomeScreen(imuConnection, emgConnection, openImuDebug) {
   const homeScreen = document.getElementById('home-screen');
   const menu = homeScreen.querySelector('.home-mode-picker');
   const creditsDialog = document.getElementById('home-credits-dialog');
@@ -65,6 +66,7 @@ export function createHomeScreen(imuConnection, openImuDebug) {
   runnerButton.querySelector('.home-action-label').textContent = COMMON_TEXTS.home.runnerButton;
   coachingButton.querySelector('.home-action-label').textContent = COMMON_TEXTS.home.coachingButton;
   setupCreditsScreen(creditsDialog, document.getElementById('home-credits-btn'));
+  const emgDialog = setupEmgMonitor(document.getElementById('emg-tools'), document.getElementById('home-emg-btn'), emgConnection);
 
   const guide = setupDeviceGuide(deviceScreen, imuConnection, imuMonitor);
   imuVisualizer.onclick = openImuDebug;
@@ -153,6 +155,7 @@ export function createHomeScreen(imuConnection, openImuDebug) {
     },
     hide() {
       if (creditsDialog.open) creditsDialog.close();
+      if (emgDialog.open) emgDialog.close();
       homeScreen.hidden = true;
     }
   };
