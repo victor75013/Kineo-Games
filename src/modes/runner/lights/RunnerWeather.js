@@ -174,14 +174,6 @@ export function createRunnerWeather(scene, lights, track, onMissileImpact) {
       applyWeather(RUNNER_THEME.tunnel, false);
     },
     restartImpact() { valley.restartImpact(); },
-    // Look of the obstacles on the surface for the chosen weather.
-    surfaceTheme() {
-      const option = surfaceWeather?.option;
-      if (option === weatherOptions.snow) return 'snow';
-      if (option === weatherOptions.night) return 'night';
-      if (option === weatherOptions.overcast) return 'storm';
-      return null;
-    },
     restoreSurface() {
       if (surfaceWeather) applyWeather(surfaceWeather.option, surfaceWeather.raining);
     },

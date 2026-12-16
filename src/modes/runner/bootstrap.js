@@ -79,7 +79,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     if (runnerGame.isPlaying()) playSfx('missileImpact');
   });
   const player = createPlayerLogic(scene);
-  const obstacles = createObstacleLogic(scene, () => weather.surfaceTheme());
+  const obstacles = createObstacleLogic(scene);
   const coins = createCoinLogic(scene);
   const platforms = createPlatformLogic(scene);
   const eagle = createEagleFlight(scene, camera, track.heightAt);
