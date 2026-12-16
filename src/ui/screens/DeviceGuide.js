@@ -1,3 +1,5 @@
+import { getLegSide, LEG_NAMES, onLegSideChange, setLegSide } from '../../features/imu/model/legSide.js';
+
 // Ax points down when the thigh is vertical in the runner mounting.
 export function createHold(imu, render) {
   const restore = imu.saveCalibration();
@@ -54,6 +56,8 @@ export function setupDeviceGuide(screen, imu, monitor) {
   const get = id => screen.querySelector('#' + id);
   const primary = get('home-imu-calibrate');
   const toggle = get('home-imu-toggle');
+  const legButton = get('home-imu-leg');
+  const sensorLeg = screen.querySelector('#pose-sensor-leg');
   const more = get('device-more');
   const tools = get('device-tools');
   const count = get('device-count');
@@ -103,7 +107,9 @@ export function setupDeviceGuide(screen, imu, monitor) {
   }
   const cues = ['Encore une seconde…', 'Très bien, garde la pose.', 'Garde la position pendant 3 secondes.'];
   const copy = {
-    off: ['Fixe Bibou !', 'Sur le devant de la cuisse, au-dessus du genou.'],
+    get off() {
+      return ['Fixe Bibou !', `Sur le devant de la cuisse ${LEG_NAMES[getLegSide()]}, au-dessus du genou.`];
+    },
     cancelled: ['Aucun capteur sélectionné', 'Si la liste était vide, vérifie que le capteur est allumé et à proximité, puis relance la recherche.'],
     connecting: ['Choisis ton capteur !', 'Sélectionne-le dans la liste Bluetooth.'],
     unsupported: ['Bluetooth indisponible', 'Ouvre le jeu dans Chrome sur localhost ou en HTTPS.'],
@@ -126,7 +132,7 @@ export function setupDeviceGuide(screen, imu, monitor) {
   }
   function render(next, elapsed = 0, error = '') {
     if (next === 'done' && hold) stop();
-    more.disabled = Boolean(hold);
+    more.disabled = legButton.disabled = Boolean(hold);
     if (next === phase && next !== 'hold' && error === lastError) return;
     if (next !== phase || error !== lastError) {
       phase = screen.dataset.phase = next;
@@ -162,6 +168,17 @@ export function setupDeviceGuide(screen, imu, monitor) {
     render('ready');
   }
   toggle.onclick = imu.toggleConnection;
+  // The figure faces the player: the right thigh is on the left of the
+  // picture, so the left leg mirrors the sensor around the body's axis.
+  function showLeg(side) {
+    if (side === 'left') sensorLeg.setAttribute('transform', 'translate(360) scale(-1 1)');
+    else sensorLeg.removeAttribute('transform');
+    legButton.textContent = `Passer à ${LEG_NAMES[side === 'left' ? 'right' : 'left']}`;
+    if (phase === 'off') showInstructions(...copy.off);
+  }
+  legButton.onclick = () => setLegSide(getLegSide() === 'left' ? 'right' : 'left');
+  onLegSideChange(showLeg);
+  showLeg(getLegSide());
   primary.onclick = () => {
     if (phase === 'done') return get('home-device-back').click();
     if (hold) return cancel();

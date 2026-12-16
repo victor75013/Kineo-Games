@@ -1,6 +1,7 @@
 import { getRunnerCharacter, RUNNER_CHARACTERS } from '../../runner/theme/wardrobe.js';
 import { drawArrow, drawEquipmentBehind, drawEquipmentFront, drawExerciseFigure, drawPress, exerciseSurfaces, groundPose } from './ExerciseFigure.js';
 import { drawExerciseModel } from './ExerciseModel.js';
+import { getLegSide, LEG_NAMES } from '../../../features/imu/model/legSide.js';
 import { demoDuration, exerciseMotion, sampleDemo, sampleExercisePose } from './ExerciseMotion.js';
 
 // Side-view joint positions inside a 152 × 120 drawing. Each pair shows
@@ -234,6 +235,8 @@ function characterColors(index) {
   };
 }
 
+// The coach wears the sensor on the leg chosen on the sensor screen. Facing +x,
+// the leg seen in front is the left one; for the right leg the coach is mirrored.
 export function createExerciseIllustration(key, onPlay, { training = false, meter = null } = {}) {
   const figure = document.createElement('figure');
   figure.className = 'coaching-exercise-illustration';
@@ -264,7 +267,7 @@ export function createExerciseIllustration(key, onPlay, { training = false, mete
   const [stance, restText, actionText, cueJoint, overrideDirection] = movementCues[key];
   const stanceLabel = document.createElement('strong');
   stanceLabel.className = 'coaching-exercise-stance';
-  stanceLabel.textContent = `${stance} · ${focusLabels[focus]}`;
+  const stanceText = side => `${stance} · ${focusLabels[focus]} · ${stance === oneLeg ? 'Jambe' : 'Capteur à'} ${LEG_NAMES[side]}`;
   const [startX, startY] = from.joints[cueJoint];
   const [endX, endY] = to.joints[cueJoint];
   const direction = overrideDirection ?? [endX - startX, endY - startY];
@@ -374,6 +377,14 @@ export function createExerciseIllustration(key, onPlay, { training = false, mete
       footLift: (to.footLift ?? 0) * amount
     });
     const { joints } = pose;
+    const side = getLegSide();
+    const label = stanceText(side);
+    if (stanceLabel.textContent !== label) stanceLabel.textContent = label;
+    context.save();
+    if (side === 'right') {
+      context.translate(152, 0);
+      context.scale(-1, 1);
+    }
     drawPose(context, pose, character, avatar, -offset, frameHeight, view);
     if (!training && !presses[key] && amount > .28 && !(returning && overrideDirection)) {
       const arrow = returning ? [-direction[0], -direction[1]] : direction;
@@ -381,6 +392,7 @@ export function createExerciseIllustration(key, onPlay, { training = false, mete
       const point = onFloor ? [joints[2][0], exerciseSurfaces(pose).floor + 4] : joints[cueJoint];
       drawCue(context, point, arrow, -offset, frameHeight - offset, onFloor);
     }
+    context.restore();
     const instruction = amount <= .28 ? restText : returning
       ? 'Retour à la position de départ'
       : actionText;

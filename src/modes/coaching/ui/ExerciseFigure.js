@@ -16,6 +16,10 @@ const colors = {
   sole: '#f7f2e8',
   lace: '#fff6ea',
   weight: '#2f363c',
+  strap: '#22303a',
+  strapTrim: '#3fd08f',
+  pod: '#f2f6f4',
+  podFace: '#d3dedb',
   outline: 'rgba(44, 26, 20, .62)'
 };
 
@@ -224,6 +228,8 @@ function build(pose, surfaces) {
       shorts: limb(hipPoint, kneePoint, thigh, { to: .4, grow: .7, flare: .9, endCap: .32 }),
       hem: limb(hipPoint, kneePoint, thigh, { from: .33, to: .4, grow: 1.6, startCap: false, endCap: .32 }),
       sock: limb(kneePoint, anklePoint, shin, { from: .8, to: 1, grow: .25, startCap: false }),
+      // Elastic sleeve of the sensor, tight around the bottom of the thigh.
+      strap: limb(hipPoint, kneePoint, active ? working : thigh, { from: .56, to: .74, grow: .35, startCap: false, endCap: false }),
       foot,
       ankle: anklePoint,
       shoe: footPoints.map(p => toWorld(anklePoint, foot, p))
@@ -461,6 +467,47 @@ function drawLeg(context, leg, focus, effort) {
   context.restore();
 }
 
+// The IMU sensor: a sleeve like a knee brace pulled up onto the thigh, with
+// its case on the visible side. The LED brightens with the contraction.
+const strapEdges = [.565, .735];
+const podSpot = .65;
+
+function drawSensor(context, leg, effort) {
+  const { strap, thigh: { from, to, front, table } } = leg;
+  const axis = sub(to, from);
+  const across = (t, extra) => {
+    const [f, b] = sample(table, t);
+    const center = plus(from, times(axis, t));
+    return [plus(center, times(front, f + extra)), plus(center, times(front, -b - extra))];
+  };
+  chain(context, [strap], colors.strap);
+  context.save();
+  trace(context, strap.points);
+  context.clip();
+  for (const t of strapEdges) line(context, across(t, 1), .6, colors.strapTrim);
+  context.restore();
+
+  const [f, b] = sample(table, podSpot);
+  const center = plus(plus(from, times(axis, podSpot)), times(front, (f - b) / 2));
+  context.save();
+  context.translate(...center);
+  context.rotate(Math.atan2(axis[1], axis[0]));
+  context.beginPath();
+  context.roundRect(-2.4, -1.75, 4.8, 3.5, 1);
+  context.fillStyle = colors.pod;
+  context.fill();
+  context.lineWidth = .45;
+  context.strokeStyle = colors.outline;
+  context.stroke();
+  context.beginPath();
+  context.roundRect(-1.7, -1.15, 3.4, 2.3, .6);
+  context.fillStyle = colors.podFace;
+  context.fill();
+  ellipse(context, 1.1, -.5, .75, .75, `rgba(63, 208, 143, ${.12 + .3 * effort})`);
+  ellipse(context, 1.1, -.5, .38, .38, `rgba(63, 208, 143, ${.6 + .4 * effort})`);
+  context.restore();
+}
+
 function drawArm(context, arm) {
   chain(context, [arm.upper, arm.lower, arm.fist], colors.skin);
   chain(context, [arm.sleeve], colors.shirt);
@@ -497,6 +544,7 @@ export function drawExerciseFigure(context, pose) {
 
   drawLeg(context, near.leg, thighFocus, pose.focus === 'hips' ? effort * .8 : effort);
   drawShoe(context, near);
+  drawSensor(context, near.leg, effort);
 
   chain(context, [model.neck], colors.skin);
   chain(context, [model.shortsTop], colors.shorts);
@@ -580,6 +628,19 @@ export function drawPress(context, pose, press) {
   }
 }
 
+// The scene is mirrored for the right leg: text is flipped back to stay readable.
+function readableText(context, text, x, y) {
+  if (context.getTransform().a >= 0) {
+    context.fillText(text, x, y);
+    return;
+  }
+  context.save();
+  context.translate(x, y);
+  context.scale(-1, 1);
+  context.fillText(text, 0, 0);
+  context.restore();
+}
+
 function tag(context, text, [x, y], align = 'left') {
   context.save();
   context.font = '600 2.7px sans-serif';
@@ -594,7 +655,8 @@ function tag(context, text, [x, y], align = 'left') {
   context.stroke();
   context.fillStyle = '#f4fff8';
   context.textBaseline = 'middle';
-  context.fillText(text, left + 1.7, y - .25);
+  context.textAlign = 'center';
+  readableText(context, text, left + width / 2, y - .25);
   context.restore();
 }
 
@@ -610,7 +672,7 @@ function badge(context, number, [x, y]) {
   context.font = '700 2.8px sans-serif';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.fillText(number, x, y + .2);
+  readableText(context, number, x, y + .2);
   context.textAlign = 'left';
 }
 

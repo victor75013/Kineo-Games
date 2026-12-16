@@ -1999,3 +1999,603 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
     background: linear-gradient(180deg, #161d2600, #161d26 1.1rem);
   }
 }
+
+
+/* ==================================================
+   Harmonisation avec la DA du mode course
+   Panneaux crème à ombre menthe, texte bleu-vert, actions
+   principales jaunes en pilule, puces menthe. Style seul :
+   aucune règle ici ne change la mise en page fonctionnelle.
+================================================== */
+
+#coaching-entry,
+#coaching-ui,
+.coaching-rehab-dialog,
+#coaching-training-dialog {
+  --course-paper: #fffdf5;
+  --course-mint: #e9f2ec;
+  --course-mint-strong: #d6f5e8;
+  --course-line: #b4d7cd;
+  --course-teal: #00766d;
+  --course-teal-dark: #005e54;
+  --course-ink: #123e43;
+  --course-muted: #426063;
+  --course-yellow: #ffc34f;
+  --course-yellow-edge: #d68a27;
+  --course-shadow: 0 5px var(--course-line), 0 16px 42px #092e3840;
+}
+
+/* ---------- Accueil du coaching ---------- */
+#coaching-entry {
+  background: #0b3139;
+  color: var(--course-ink);
+}
+
+.coaching-entry-art::after {
+  background: linear-gradient(90deg, #062f39d9, #062f3973 32%, #062f3900 60%);
+}
+
+.coaching-entry-content {
+  border: 0;
+  border-radius: 2rem;
+  background: var(--course-paper);
+  box-shadow: var(--course-shadow);
+  backdrop-filter: none;
+}
+
+.coaching-entry-content::before {
+  display: none;
+}
+
+.coaching-entry-eyebrow {
+  color: var(--course-teal);
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+#coaching-entry-title {
+  color: var(--course-ink);
+  font-style: normal;
+  font-weight: 900;
+  text-shadow: none;
+}
+
+.coaching-entry-lead {
+  color: var(--course-muted);
+}
+
+.coaching-entry-actions .coaching-entry-choice {
+  border: 2px solid transparent;
+  border-radius: 1.2rem;
+  background: var(--course-mint);
+  color: #24464a;
+  font-family: "Eastman", var(--font-main);
+}
+
+.coaching-entry-icon,
+#coaching-entry-workout .coaching-entry-icon {
+  border-radius: 50%;
+  background: #c9e2e4;
+  color: #16494e;
+}
+
+.coaching-entry-actions .coaching-entry-choice:is(:hover, :focus-visible, :active) {
+  border-color: #008573;
+  background: var(--course-mint-strong);
+  color: var(--course-teal-dark);
+}
+
+#coaching-entry-workout {
+  background: var(--course-yellow);
+  color: #173839;
+  box-shadow: 0 4px var(--course-yellow-edge);
+}
+
+#coaching-entry-workout .coaching-entry-icon {
+  background: #ffe2a0;
+  color: #78420a;
+}
+
+#coaching-entry-workout:is(:hover, :focus-visible, :active) {
+  border-color: transparent;
+  background: var(--course-yellow);
+  color: #173839;
+  filter: brightness(1.05);
+}
+
+#coaching-entry button:focus-visible {
+  outline-color: var(--course-teal);
+}
+
+#coaching-entry h2 {
+  color: var(--course-ink);
+  font-weight: 900;
+}
+
+@media (max-width: 48rem) and (max-aspect-ratio: 1/1) {
+  .coaching-entry-art::after {
+    background: linear-gradient(to bottom, transparent 48svh, #0b3139 56svh);
+  }
+}
+
+/* ---------- Boutons retour façon course ---------- */
+.coaching-rehab-dialog .menu-back,
+#coaching-training-back {
+  gap: .6rem;
+  padding: .45rem 1.05rem .45rem .5rem;
+  border: 0;
+  border-radius: 2rem;
+  background: var(--course-paper);
+  color: var(--course-ink);
+  box-shadow: 0 3px var(--course-line);
+}
+
+.coaching-rehab-dialog .menu-back::before,
+#coaching-training-back::before {
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 50%;
+  transform: none;
+  background: #d9f3e7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300766d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5 8 12l7 7'/%3E%3C/svg%3E") center / 1.1rem no-repeat;
+}
+
+.coaching-rehab-dialog .menu-back:is(:hover, :focus-visible),
+#coaching-training-back:is(:hover, :focus-visible) {
+  background: #e4faee;
+  color: var(--course-ink);
+}
+
+/* ---------- Fenêtres muscle, phase et exercices ---------- */
+.coaching-rehab-dialog {
+  border: 0;
+  border-radius: 1.75rem;
+  background: var(--course-paper);
+  color: var(--course-ink);
+  box-shadow: var(--course-shadow);
+}
+
+.coaching-rehab-dialog::backdrop {
+  background: #062f3973;
+  backdrop-filter: blur(4px);
+}
+
+.coaching-rehab-header {
+  border-bottom: 1px solid var(--course-line);
+  background: var(--course-mint);
+  color: var(--course-teal-dark);
+  font-weight: 800;
+}
+
+.coaching-rehab-dialog h2 {
+  color: var(--course-ink);
+  font-style: normal;
+  font-weight: 900;
+}
+
+.coaching-phase-note {
+  color: var(--course-muted);
+}
+
+.coaching-rehab-dialog button:focus-visible {
+  outline-color: var(--course-teal);
+}
+
+.coaching-phase-option {
+  border: 2px solid transparent;
+  border-radius: 1.1rem;
+  background: var(--course-mint);
+  color: #24464a;
+}
+
+.coaching-phase-option:is(:hover, :focus-visible) {
+  border-color: #008573;
+  background: var(--course-mint-strong);
+  color: var(--course-teal-dark);
+}
+
+.coaching-phase-number {
+  border-radius: 50%;
+  background: var(--course-teal);
+  color: #fff;
+}
+
+.coaching-muscle-card {
+  border-radius: 1.3rem;
+  box-shadow: 0 4px var(--course-line);
+}
+
+.coaching-muscle-card:is(:hover, :focus-visible) {
+  box-shadow: 0 6px var(--course-line);
+}
+
+.coaching-muscle-card:active {
+  box-shadow: 0 2px var(--course-line);
+}
+
+.coaching-muscle-art {
+  border-radius: 1rem;
+}
+
+#coaching-exercises-context {
+  color: var(--course-teal-dark);
+}
+
+.coaching-exercises-goal {
+  border-inline-start-color: var(--course-teal);
+  border-radius: .3rem 1rem 1rem .3rem;
+  background: #d9f3e7;
+  color: var(--course-ink);
+}
+
+#coaching-exercises-list > li,
+#coaching-exercises-list > li:has(:focus-visible),
+#coaching-exercises-list > li:hover {
+  border: 1px solid var(--course-line);
+  border-radius: 1.3rem;
+  background: var(--course-mint);
+}
+
+#coaching-exercises-list > li {
+  box-shadow: 0 4px var(--course-line);
+}
+
+#coaching-exercises-list > li:has(:focus-visible),
+#coaching-exercises-list > li:hover {
+  border-color: #008573;
+  box-shadow: 0 6px var(--course-line);
+}
+
+#coaching-exercises-list h3 {
+  color: var(--course-ink);
+  font: 800 1.02rem/1.25 "Eastman", var(--font-main);
+}
+
+#coaching-exercises-list .coaching-exercise-illustration {
+  border-radius: 1rem;
+}
+
+.coaching-exercise-stance {
+  border-radius: 999px;
+  background: var(--course-paper);
+  color: var(--course-teal-dark);
+  font-weight: 800;
+}
+
+.coaching-demo-play {
+  border: 0;
+  border-radius: 2rem;
+  background: #d9f3e7;
+  color: #006a61;
+  font-weight: 800;
+}
+
+.coaching-demo-play:is(:hover, :focus-visible),
+#coaching-exercises-list .coaching-exercise-views [aria-pressed="true"],
+.coaching-exercise-views [aria-pressed="true"] {
+  background: var(--course-paper);
+  color: var(--course-teal-dark);
+  box-shadow: inset 0 0 0 2px #008573;
+}
+
+.coaching-exercise-timeline {
+  accent-color: var(--course-yellow);
+}
+
+.coaching-exercise-preview {
+  border: 0;
+  border-radius: 2rem;
+  background: var(--course-yellow);
+  color: #173839;
+  box-shadow: 0 4px var(--course-yellow-edge);
+  text-align: center;
+  font: 800 1rem/1.2 "Eastman", var(--font-main);
+  transition: filter .18s, transform .18s;
+}
+
+.coaching-exercise-preview:is(:hover, :focus-visible) {
+  background: var(--course-yellow);
+  color: #173839;
+  filter: brightness(1.05);
+  transform: translateY(-2px);
+}
+
+/* ---------- Écran d'entraînement ---------- */
+#coaching-training-dialog {
+  background: radial-gradient(ellipse at 30% 0%, var(--course-paper), #e4efe8 70%);
+  color: var(--course-ink);
+}
+
+#coaching-training-title {
+  color: var(--course-ink);
+  font-weight: 900;
+  letter-spacing: -.02em;
+}
+
+#coaching-training-stage {
+  border-radius: 1.75rem;
+  box-shadow: var(--course-shadow);
+}
+
+#coaching-training-status {
+  border-left-color: var(--course-teal);
+  background: var(--course-mint);
+  color: var(--course-muted);
+}
+
+#coaching-training-status li::marker {
+  color: var(--course-teal);
+}
+
+.coaching-training-console button {
+  border: 2px solid transparent;
+  border-radius: 2rem;
+  background: var(--course-mint);
+  color: #24464a;
+  font: 800 .95rem/1.2 "Eastman", var(--font-main);
+  box-shadow: none;
+}
+
+.coaching-training-console button:is(:hover, :focus-visible) {
+  border-color: #008573;
+  background: var(--course-mint-strong);
+  color: var(--course-teal-dark);
+}
+
+.coaching-training-console :is(#coaching-training-calibrate, #coaching-training-contract),
+.coaching-training-console :is(#coaching-training-calibrate, #coaching-training-contract):is(:hover, :focus-visible) {
+  border-color: transparent;
+  background: var(--course-yellow);
+  color: #173839;
+  box-shadow: 0 4px var(--course-yellow-edge);
+}
+
+.coaching-training-console :is(#coaching-training-calibrate, #coaching-training-contract):is(:hover, :focus-visible) {
+  filter: brightness(1.05);
+}
+
+.coaching-training-console #coaching-training-contract[aria-pressed="true"] {
+  border-color: #008573;
+  background: var(--course-mint-strong);
+  color: var(--course-teal-dark);
+  box-shadow: 0 2px var(--course-line);
+}
+
+#coaching-training-dialog button:focus-visible {
+  outline-color: var(--course-teal);
+}
+
+.coaching-training-settings {
+  border: 0;
+  border-radius: 1.3rem;
+  background: var(--course-paper);
+  box-shadow: 0 4px var(--course-line);
+}
+
+.coaching-wheel-label {
+  color: var(--course-teal);
+  font-weight: 800;
+}
+
+.coaching-wheel-window {
+  background: var(--course-mint);
+  box-shadow: inset 0 0 0 1px var(--course-line);
+}
+
+.coaching-wheel-window::before {
+  background: var(--course-mint-strong);
+  box-shadow: inset 0 0 0 2px #008573;
+}
+
+.coaching-wheel-window:has(.coaching-wheel-list:focus-visible) {
+  box-shadow: 0 0 0 2px var(--course-teal);
+}
+
+.coaching-wheel-item {
+  color: #7d9a98;
+}
+
+.coaching-wheel-item.is-selected,
+.coaching-wheel-unit {
+  color: var(--course-teal-dark);
+}
+
+/* Pastilles posées sur le dojo : crème et menthe, comme le HUD de course. */
+#coaching-training-stage .coaching-exercise-stance,
+#coaching-training-stage .coaching-exercise-views,
+#coaching-training-stage .coaching-equipment-note,
+#coaching-training-stage figcaption,
+.coaching-effort-meter,
+.coaching-workout-exit,
+.coaching-workout-count,
+.coaching-workout-cue {
+  border-color: transparent;
+  background: #fffdf5f0;
+  color: var(--course-ink, #123e43);
+  box-shadow: 0 4px #b4d7cdcc, 0 10px 24px #092e3833;
+  backdrop-filter: none;
+}
+
+#coaching-training-stage .coaching-exercise-stance::before {
+  background: #00a88f;
+  box-shadow: 0 0 .5rem #3fd08f;
+}
+
+#coaching-training-stage .coaching-exercise-views button {
+  color: var(--course-muted);
+}
+
+#coaching-training-stage .coaching-exercise-views button:is(:hover, :focus-visible) {
+  background: var(--course-mint);
+  color: var(--course-teal-dark);
+}
+
+#coaching-training-stage .coaching-exercise-views [aria-pressed="true"] {
+  background: var(--course-teal);
+  color: #fff;
+  box-shadow: none;
+}
+
+#coaching-training-stage figcaption {
+  border-left: 4px solid var(--course-teal);
+}
+
+.coaching-effort-meter {
+  color: var(--course-muted, #426063);
+}
+
+.coaching-effort-track {
+  border-color: #b4d7cd;
+  background: #e9f2ec;
+  box-shadow: inset 0 .2rem .5rem #092e381f;
+}
+
+.coaching-effort-track::after {
+  background: repeating-linear-gradient(0deg, transparent 0 calc(25% - 1px), #00766d33 calc(25% - 1px) 25%);
+}
+
+.coaching-effort-track > span {
+  background: linear-gradient(0deg, #ff9f3d, #ffc34f 60%, #ffe39a);
+  box-shadow: 0 0 .8rem #ffc34f99, inset 0 .25rem .3rem #fff8;
+}
+
+.coaching-effort-value {
+  color: #123e43;
+}
+
+.coaching-effort-meter.is-full {
+  border-color: transparent;
+  box-shadow: 0 4px #d68a27, 0 0 1.4rem #ffc34f99;
+}
+
+.coaching-effort-meter.is-full .coaching-effort-value {
+  color: #b8640f;
+}
+
+@media (max-width: 46rem) {
+  #coaching-training-stage .coaching-effort-track::after {
+    background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), #00766d33 calc(25% - 1px) 25%);
+  }
+}
+
+#coaching-training-dialog.is-workout .coaching-effort-threshold {
+  background: #00766d;
+  box-shadow: 0 0 0 1px #fffdf5;
+}
+
+/* ---------- Série en plein écran ---------- */
+.coaching-workout-exit {
+  color: #00766d;
+  font-family: "Eastman", var(--font-main);
+  font-weight: 800;
+}
+
+.coaching-workout-exit:is(:hover, :focus-visible) {
+  background: #e4faee;
+}
+
+.coaching-workout-count strong {
+  color: #00766d;
+}
+
+.coaching-workout-count span,
+.coaching-workout-count small {
+  color: #426063;
+}
+
+@keyframes coaching-rep-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.35); color: #00a88f; }
+  100% { transform: scale(1); }
+}
+
+.coaching-workout-phase {
+  color: #123e43;
+  font-style: normal;
+  font-weight: 900;
+}
+
+.coaching-workout-hint {
+  color: #426063;
+}
+
+.coaching-workout-hold {
+  background: #d9f3e7;
+}
+
+.coaching-workout-hold span {
+  background: linear-gradient(90deg, #ffc34f, #ff9f3d);
+  box-shadow: 0 0 .6rem #ffc34f;
+}
+
+.coaching-workout-action {
+  border-radius: 2rem;
+  background: #ffc34f;
+  color: #173839;
+  box-shadow: 0 4px #d68a27;
+  font-family: "Eastman", var(--font-main);
+}
+
+.coaching-workout-new {
+  border: 2px solid #9ccfc2;
+  border-radius: 2rem;
+  background: transparent;
+  color: #173839;
+  font-family: "Eastman", var(--font-main);
+}
+
+.coaching-workout-new:is(:hover, :focus-visible) {
+  background: #e4faee;
+}
+
+.coaching-workout-hud[data-phase="hold"] .coaching-workout-cue {
+  box-shadow: 0 4px #d68a27, 0 0 2rem #ffc34f66;
+}
+
+.coaching-workout-hud[data-phase="hold"] .coaching-workout-phase {
+  color: #b8640f;
+}
+
+.coaching-workout-hud[data-phase="release"] .coaching-workout-cue {
+  box-shadow: 0 4px #3fd08f, 0 10px 24px #092e3833;
+}
+
+.coaching-workout-hud[data-phase="release"] .coaching-workout-phase,
+.coaching-workout-hud[data-phase="done"] .coaching-workout-phase {
+  color: #00766d;
+}
+
+.coaching-workout-hud[data-phase="done"] .coaching-workout-cue {
+  box-shadow: 0 4px #00766d, 0 0 2.4rem #3fd08f55;
+}
+
+/* ---------- Séance simple : consignes dorées du HUD de course ---------- */
+#coaching-ui h1,
+#coaching-ui h1.is-holding::before {
+  color: #ffd36a;
+  font-style: normal;
+  font-weight: 900;
+  text-shadow: 0 3px 8px #183038, 0 0 2px #183038;
+}
+
+#coaching-ui h1.is-holding {
+  color: #ffd36a38;
+  text-shadow: none;
+}
+
+#coaching-reps,
+#coaching-feedback {
+  color: #f8ecd7;
+  font-style: normal;
+  text-shadow: 0 2px 5px #183038, 0 0 2px #183038;
+}
+
+.coaching-gauge-slot {
+  border-radius: 999px;
+  background: #183038a6;
+}
+
+.coaching-gauge-slot.is-filled {
+  background: #ffd36a;
+  box-shadow: 0 0 6px #ffd36a99, 0 1px 3px #18303866;
+}

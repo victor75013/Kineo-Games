@@ -184,6 +184,8 @@
           <path stroke="#26364a" fill="none" stroke-width="2.4" stroke-linecap="round" d="M166 48Q170 46 174 48M186 48Q190 46 194 48"/>
           <g fill="#162d42"><ellipse cx="171" cy="54" rx="2" ry="2.8"/><ellipse cx="189" cy="54" rx="2" ry="2.8"/></g>
           <path fill="none" stroke="#a74930" stroke-width="1.8" stroke-linecap="round" d="M179 58L178 61H181M174 66Q180 71 186 66"/>
+          <!-- The sensor group is mirrored onto the other thigh when the leg changes. -->
+          <g id="pose-sensor-leg">
           <clipPath id="pose-strap-fit"><use href="#pose-shorts-shape"/></clipPath>
           <g clip-path="url(#pose-strap-fit)">
             <g class="strap-band">
@@ -203,6 +205,7 @@
           <use class="strap-static" href="#pose-sensor"/>
           <use class="strap" href="#pose-sensor"/>
           <circle class="target" vector-effect="non-scaling-stroke" cx="154" cy="222" r="27" fill="none" stroke="var(--sensor-green)" stroke-width="3"/>
+          </g>
         </svg>
         <div class="device-copy">
           <span id="device-step"></span>
@@ -223,6 +226,7 @@
           </div>
           <button id="home-imu-calibrate" type="button" hidden>Je suis prêt</button>
           <button id="home-imu-toggle" type="button">Connecter en Bluetooth</button>
+          <button id="home-imu-leg" type="button" aria-describedby="home-imu-details">Passer à gauche</button>
         </div>
       </div>
       <button id="device-more" type="button" aria-haspopup="dialog" aria-controls="device-tools">

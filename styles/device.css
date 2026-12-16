@@ -143,6 +143,14 @@
   color:#526764;
   font-size:.9rem;
 }
+#home-device-screen .device-copy #home-imu-leg {
+  margin-top:.75rem;
+  background:transparent;
+  border:2px solid #9ccfc2;
+  box-shadow:none;
+  color:#173839;
+  font-size:.95rem;
+}
 #home-device-screen[data-phase=done] #home-imu-calibrate { background:#007469; color:white; box-shadow:0 4px #004d49 }
 #home-device-screen button:not(:disabled):hover { filter:brightness(1.08); transform:translateY(-2px) }
 #home-device-screen button:focus-visible { outline:3px solid #009de4; outline-offset:3px }
