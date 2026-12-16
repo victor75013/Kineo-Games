@@ -6,6 +6,7 @@
 -------------------------------------------------- */
 
 import { COACHING_TEXTS, COACHING_PHASE } from '../texts/texts.js';
+import { createExerciseIllustration } from './ExerciseIllustration.js';
 
 // ─── Helpers d'animation ─────────────────────────────────────────────────────
 
@@ -129,6 +130,7 @@ export function createCoachingScreen() {
   const repsEl     = document.getElementById('coaching-reps');
   const gaugeEl    = document.getElementById('coaching-gauge');
   const homeBtn    = document.getElementById('coaching-home-btn');
+  const stageEl    = document.getElementById('coaching-session-stage');
 
   if (!coachingUi || !phaseEl || !repsEl || !gaugeEl || !homeBtn) {
     console.error('[CoachingScreen] Éléments DOM introuvables. Vérifier index.html.');
@@ -139,6 +141,41 @@ export function createCoachingScreen() {
 
   homeBtn.textContent = COACHING_TEXTS.homeButton;
 
+  // ── Démonstration 3D de l'exercice guidé ───────────────────────────────────
+  let session = null;
+  let sessionPhase = null;
+
+  function mountExercise(key) {
+    unmountExercise();
+    coachingUi.classList.toggle('has-exercise', Boolean(key));
+    if (!key) return;
+    session = createExerciseIllustration(key, () => {}, { training: true, meter: 'Contraction' });
+    stageEl.append(session.figure);
+  }
+
+  function unmountExercise() {
+    session?.stop();
+    session = null;
+    sessionPhase = null;
+    stageEl.replaceChildren();
+    stageEl.classList.remove('is-shaking');
+    stageEl.style.removeProperty('--shake-intensity');
+    coachingUi.classList.remove('has-exercise');
+  }
+
+  function syncExercise(phase, progress) {
+    if (!session) return;
+    if (phase !== sessionPhase) {
+      // La contraction est maintenue jusqu'au relâchement, puis le corps se détend.
+      if (phase === COACHING_PHASE.HOLD) session.showEffort(1);
+      else if (phase === COACHING_PHASE.CONTRACT) session.showEffort(0);
+      sessionPhase = phase;
+    }
+    const shaking = phase === COACHING_PHASE.HOLD && progress >= .7;
+    stageEl.classList.toggle('is-shaking', shaking);
+    if (shaking) stageEl.style.setProperty('--shake-intensity', ((progress - .7) / .3).toFixed(2));
+  }
+
   // ── API publique ────────────────────────────────────────────────────────────
 
   /**
@@ -146,11 +183,13 @@ export function createCoachingScreen() {
    * buildSlots est appelé ici (et uniquement ici) pour construire la jauge.
    * @param {{ muscle: string, phase: string, progress?: number, repetition: number, totalRepetitions: number, onHome: Function }} params
    */
-  function show({ muscle, phase, progress = 0, repetition, totalRepetitions, onHome }) {
+  function show({ muscle, exercise, phase, progress = 0, repetition, totalRepetitions, onHome }) {
     muscleEl.textContent = muscle;
+    mountExercise(exercise);
     gaugeDisplay.build(totalRepetitions);
     gaugeDisplay.update(repetition - 1);
     phaseDisplay.setPhase(phase, progress);
+    syncExercise(phase, progress);
     repsEl.textContent = COACHING_TEXTS.repetition(repetition, totalRepetitions);
     homeBtn.onclick = onHome;
     coachingUi.style.display = 'flex';
@@ -165,6 +204,7 @@ export function createCoachingScreen() {
     gaugeDisplay.build(totalRepetitions);     // no-op si déjà construit pour ce total
     gaugeDisplay.update(repetition - 1);
     phaseDisplay.setPhase(phase, progress);
+    syncExercise(phase, progress);
     repsEl.textContent = COACHING_TEXTS.repetition(repetition, totalRepetitions);
   }
 
@@ -175,6 +215,7 @@ export function createCoachingScreen() {
    */
   function hide() {
     coachingUi.style.display = 'none';
+    unmountExercise();
     phaseDisplay.reset();
     gaugeDisplay.reset();
     homeBtn.onclick = null;

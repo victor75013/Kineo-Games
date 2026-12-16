@@ -17,7 +17,7 @@ export const exerciseMotion = {
   singleDeadlift: { focus: 'hamstrings', timing: [1550, 520, 1450] },
   eccentricCurl: { focus: 'hamstrings', timing: [1950, 500, 900] },
   landing:      { focus: 'quads', timing: [950, 850, 0] },
-  direction:    { focus: 'quads', timing: [1240, 780, 0] }
+  lunge:        { focus: 'quads', timing: [1500, 500, 1300] }
 };
 
 const clamp = value => Math.max(0, Math.min(1, value));
@@ -92,22 +92,27 @@ export function sampleExercisePose(key, from, to, p) {
     if (key === 'stepUp') freeFoot[1] -= Math.sin(swing * Math.PI) * 20;
     farLeg = [plantedKnee(joints[2], freeFoot, 23, 22), freeFoot];
   } else if (key === 'landing') {
-    const contact = 0.43;
-    const descent = local(p, 0, contact);
+    // Starts on the ground, jumps, then absorbs the landing.
+    const contact = 0.45;
+    const flight = Math.min(1, p / contact);
+    const hop = Math.sin(flight * Math.PI) * 10;
     const cushion = local(p, contact, 1);
-    start.forEach(([x, y], i) => { joints[i] = mix([x, y + 10 * descent], end[i], cushion); });
+    start.forEach(([x, y], i) => { joints[i] = mix([x, y - hop], end[i], cushion); });
     joints[3] = plantedKnee(joints[2], joints[4], 23, 21);
     farLeg = [[joints[3][0] - 5, joints[3][1] + 1], [joints[4][0] - 5, joints[4][1]]];
-  } else if (key === 'direction') {
-    const leading = local(p, 0, .48);
-    const trailing = local(p, .50, 1);
-    const leadFoot = mix(fromBack[1], end[4], leading);
-    leadFoot[1] -= Math.sin(leading * Math.PI) * 6;
-    const trailFoot = mix(start[4], toBack[1], trailing);
-    trailFoot[1] -= Math.sin(trailing * Math.PI) * 7;
-    joints[4] = trailFoot;
-    joints[3] = plantedKnee(joints[2], trailFoot, 23, 22);
-    farLeg = [plantedKnee(joints[2], leadFoot, 23, 22), leadFoot];
+  } else if (key === 'lunge') {
+    // Big step forward with the working leg, then both knees bend while the
+    // back foot stays in place and its heel lifts.
+    const step = local(p, 0, .45);
+    const travel = local(p, 0, .7);
+    const sink = local(p, .3, 1);
+    for (const i of [0, 1, 2]) joints[i] = [mix(start[i], end[i], travel)[0], mix(start[i], end[i], sink)[1]];
+    const front = mix(start[4], end[4], step);
+    front[1] -= Math.sin(step * Math.PI) * 7;
+    joints[4] = front;
+    joints[3] = plantedKnee(joints[2], front, 23, 21);
+    const backFoot = mix(fromBack[1], toBack[1], sink);
+    farLeg = [plantedKnee(joints[2], backFoot, 23, 21), backFoot];
   }
 
   if (key !== 'landing') {
@@ -118,9 +123,15 @@ export function sampleExercisePose(key, from, to, p) {
   return { joints, farLeg };
 }
 
+const demoLeadIn = 360;
+
+export function demoDuration(timing) {
+  return timing.reduce((total, duration) => total + duration, demoLeadIn);
+}
+
 export function sampleDemo(timing, elapsed) {
   const [approach, hold, release] = timing;
-  const wait = 360;
+  const wait = demoLeadIn;
   const finishHold = wait + approach + hold;
   const returning = release > 0 && elapsed >= finishHold;
   const done = elapsed >= finishHold + release;

@@ -1,4 +1,4 @@
-﻿const profiles = new Image();
+const profiles = new Image();
 const torsos = new Image();
 profiles.src = new URL('../../../../assets/coaching/art/athlete-profiles.png', import.meta.url);
 torsos.src = new URL('../../../../assets/coaching/art/athlete-torsos.png', import.meta.url);
@@ -138,6 +138,8 @@ export function lightWorkingLeg(context, hip, knee, focus, effort) {
 export function onExerciseAvatarReady(redraw) {
   if (!profiles.complete || !torsos.complete) assetsReady.then(ready => { if (ready) redraw(); });
 }
+
+export const paintedAvatarReady = () => Boolean(profiles.naturalWidth && torsos.naturalWidth);
 
 export function drawExerciseAvatar(context, pose, avatar) {
   if (!profiles.naturalWidth || !torsos.naturalWidth) return false;

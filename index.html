@@ -413,22 +413,21 @@
   <section id="coaching-entry" aria-labelledby="coaching-entry-title" hidden>
     <button id="coaching-entry-home" class="menu-back home-button menu-back--screen" type="button">Accueil</button>
     <div class="coaching-entry-art">
-      <div class="coaching-entry-stage">
-        <div id="coaching-entry-avatar" aria-hidden="true"></div>
-        <div id="coaching-avatar-picker" role="group" aria-label="Choix du personnage">
-          <div class="coaching-avatar-arrows">
-            <button id="coaching-avatar-prev" class="home-action" type="button" aria-label="Personnage précédent"><span aria-hidden="true"></span></button>
-            <button id="coaching-avatar-next" class="home-action" type="button" aria-label="Personnage suivant"><span aria-hidden="true"></span></button>
-          </div>
-          <p id="coaching-avatar-name" aria-live="polite"></p>
-        </div>
-      </div>
+      <div class="coaching-entry-stage"></div>
     </div>
     <div class="coaching-entry-content">
+      <p class="coaching-entry-eyebrow">Dojo de rééducation</p>
       <h1 id="coaching-entry-title">Camp d’entraînement</h1>
+      <p class="coaching-entry-lead">Renforce ta jambe à ton rythme, guidé pas à pas par ton capteur.</p>
       <div id="coaching-entry-choices" class="coaching-entry-actions">
-        <button id="coaching-entry-workout" class="home-action" type="button">Rééducation musculaire</button>
-        <button id="coaching-entry-free" class="home-action" type="button">Choix libre</button>
+        <button id="coaching-entry-workout" class="home-action coaching-entry-choice" type="button">
+          <span class="coaching-entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 18h4l3-9 3 6 2-3h4"/></svg></span>
+          <span class="coaching-entry-text"><strong>Rééducation musculaire</strong><small>Un programme par phases, adapté à ta progression</small></span>
+        </button>
+        <button id="coaching-entry-free" class="home-action coaching-entry-choice" type="button">
+          <span class="coaching-entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></span>
+          <span class="coaching-entry-text"><strong>Choix libre</strong><small>Choisis un muscle et l’exercice qui te convient</small></span>
+        </button>
       </div>
     </div>
   </section>
@@ -480,17 +479,17 @@
       <button id="coaching-training-back" class="menu-back" type="button" aria-label="Retour aux exercices">Retour</button>
       <h2 id="coaching-training-title"></h2>
     </header>
-    <div id="coaching-training-stage"></div>
+    <div id="coaching-training-stage" tabindex="-1"></div>
     <footer class="coaching-training-console">
-      <p id="coaching-training-status" role="status"></p>
+      <ul id="coaching-training-status"><li id="coaching-training-setup"></li></ul>
       <div class="coaching-training-actions">
-        <button id="coaching-training-calibrate" class="coaching-demo-play" type="button">Enregistrer le départ</button>
+        <button id="coaching-training-calibrate" class="coaching-demo-play" type="button">Démarrer l’exercice</button>
         <button id="coaching-training-contract" class="coaching-demo-play" type="button" aria-pressed="false" hidden>Simuler la contraction</button>
-        <button id="coaching-isometric-start" class="coaching-demo-play" type="button" hidden>Démarrer la séance guidée</button>
       </div>
     </footer>
   </dialog>
   <div id="coaching-ui" aria-live="polite">
+    <div id="coaching-session-stage" aria-hidden="true"></div>
     <p id="coaching-muscle"></p>
     <h1 id="coaching-phase"></h1>
     <p id="coaching-reps"></p>

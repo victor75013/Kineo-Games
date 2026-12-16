@@ -77,7 +77,7 @@ export const REHAB_PHASES = [
     objective: 'Récupération de l’explosivité, de la proprioception, de la coordination et de la stabilité dynamique.',
     both: [
       youtube('Réceptions de sauts', 'landing', 'DUPtaxTfHbw', bath),
-      youtube('Changements de direction', 'direction', '-U3pL1UPnZQ', 'Massachusetts General Hospital')
+      { name: 'Fentes avant', illustration: 'lunge' }
     ]
   }
 ];

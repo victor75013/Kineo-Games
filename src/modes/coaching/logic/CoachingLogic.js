@@ -26,15 +26,17 @@ export function createCoachingLogic({ scene, coachingScreen, completeScreen, onH
     });
   }
 
-  function start(muscle) {
+  function start(muscle, exercise) {
     state = 'contract';
     repetition = 1;
     holdTime = 0;
     tension = 0;
     refreshOutfit();
-    character.visible = true;
+    // A guided exercise is shown by its 3D demonstration instead of the flat sprite.
+    character.visible = !exercise;
     coachingScreen.show({
       muscle,
+      exercise,
       repetition,
       totalRepetitions: COACHING_CONFIG.totalRepetitions,
       phase: COACHING_PHASE.CONTRACT,

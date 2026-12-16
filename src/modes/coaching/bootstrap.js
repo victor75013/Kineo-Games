@@ -12,17 +12,15 @@ import { createCoachingLogic } from './logic/CoachingLogic.js';
 import { createCoachingScreen } from './ui/CoachingScreen.js';
 import { createCoachingCompleteScreen } from './ui/CoachingCompleteScreen.js';
 import { createRehabSelection } from './ui/RehabSelection.js';
+import { createDojoCat } from './ui/DojoCat.js';
 import { registerCoachingInput } from './input/CoachingInput.js';
-import { getRunnerCharacter, RUNNER_CHARACTERS, saveRunnerCharacter } from '../runner/theme/wardrobe.js';
 
 export function createCoachingMode({ scene, camera, pauseScreen, getOrientation, onHome }) {
   const coachingLights = setupCoachingLights(scene);
   const coachingScreen = createCoachingScreen();
   const completeScreen = createCoachingCompleteScreen();
   const entry = document.getElementById('coaching-entry');
-  const avatar = document.getElementById('coaching-entry-avatar');
-  const avatarPicker = document.getElementById('coaching-avatar-picker');
-  const avatarName = document.getElementById('coaching-avatar-name');
+  createDojoCat(entry.querySelector('.coaching-entry-stage'));
   const workoutButton = document.getElementById('coaching-entry-workout');
   const freeButton = document.getElementById('coaching-entry-free');
   const pauseButton = document.getElementById('pause-btn');
@@ -44,33 +42,8 @@ export function createCoachingMode({ scene, camera, pauseScreen, getOrientation,
   };
   const releaseInput = registerCoachingInput(coachingLogic, canInteract, syncPauseButton);
 
-  const rehabSelection = createRehabSelection(getOrientation, muscle => {
-    entry.hidden = true;
-    activate();
-    coachingLogic.start(muscle);
-    syncPauseButton();
-    if (document.hidden || !document.hasFocus()) pause();
-  });
+  const rehabSelection = createRehabSelection(getOrientation);
 
-  function updateAvatar() {
-    const index = getRunnerCharacter();
-    avatar.style.backgroundPosition = `${(index % 2) * 100}% ${Math.floor(index / 2) * 100}%`;
-    avatarName.textContent = RUNNER_CHARACTERS[index].name;
-  }
-
-  function cycleAvatar(step) {
-    const count = RUNNER_CHARACTERS.length;
-    saveRunnerCharacter((getRunnerCharacter() + step + count) % count);
-    updateAvatar();
-  }
-
-  document.getElementById('coaching-avatar-prev').addEventListener('click', () => cycleAvatar(-1));
-  document.getElementById('coaching-avatar-next').addEventListener('click', () => cycleAvatar(1));
-  avatarPicker.addEventListener('keydown', event => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    event.preventDefault();
-    cycleAvatar(event.key === 'ArrowLeft' ? -1 : 1);
-  });
   document.getElementById('coaching-entry-home').addEventListener('click', onHome);
   workoutButton.addEventListener('click', () => rehabSelection.show(workoutButton));
   freeButton.addEventListener('click', () => rehabSelection.show(freeButton, { freeChoice: true }));
@@ -88,7 +61,6 @@ export function createCoachingMode({ scene, camera, pauseScreen, getOrientation,
   }
 
   function start() {
-    updateAvatar();
     entry.hidden = false;
     workoutButton.focus();
   }

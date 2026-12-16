@@ -2,7 +2,7 @@ import { REHAB_PHASES } from '../texts/rehabPhases.js';
 import { createExerciseIllustration } from './ExerciseIllustration.js';
 import { createExerciseTraining } from './ExerciseTraining.js';
 
-export function createRehabSelection(getOrientation, onStart) {
+export function createRehabSelection(getOrientation) {
   const muscleDialog = document.getElementById('coaching-muscle-dialog');
   const phaseDialog = document.getElementById('coaching-phase-dialog');
   const exercisesDialog = document.getElementById('coaching-exercises-dialog');
@@ -37,19 +37,23 @@ export function createRehabSelection(getOrientation, onStart) {
   }
 
   let stopPreview;
+  let previews = [];
 
   function renderExercises(exerciseOptions) {
     stopPreview?.();
     stopPreview = null;
 
+    previews = [];
     const cards = exerciseOptions.map(exercise => {
       const item = document.createElement('li');
       const heading = document.createElement('h3');
       heading.textContent = exercise.name;
-      const { figure } = createExerciseIllustration(exercise.illustration, stop => {
+      const preview = createExerciseIllustration(exercise.illustration, stop => {
         stopPreview?.();
         stopPreview = stop;
       });
+      previews.push(preview);
+      const { figure } = preview;
       figure.setAttribute('aria-label', `Animation du mouvement : ${exercise.name}`);
       const button = document.createElement('button');
       button.type = 'button';
@@ -63,12 +67,14 @@ export function createRehabSelection(getOrientation, onStart) {
         const offset = scroll.scrollTop;
         exercisesDialog.close();
         training.show(exercise, () => {
+          // The character may have changed during training.
+          previews.forEach(item => item.refresh());
           exercisesDialog.showModal();
           scroll.scrollTop = offset;
           button.focus({ preventScroll: true });
         }, () => {
-          training.hide();
-          onStart(muscleName());
+          // Back to the coaching menu: programme or free choice.
+          trigger?.focus({ preventScroll: true });
         });
       };
       item.append(heading, figure, button);

@@ -1,12 +1,14 @@
 import { getRunnerCharacter, RUNNER_CHARACTERS } from '../../runner/theme/wardrobe.js';
-import { drawExerciseAvatar, lightWorkingLeg, onExerciseAvatarReady } from './ExerciseAvatar.js';
+import { drawArrow, drawEquipmentBehind, drawEquipmentFront, drawExerciseFigure, drawPress, exerciseSurfaces, groundPose } from './ExerciseFigure.js';
 import { drawExerciseModel } from './ExerciseModel.js';
-import { exerciseMotion, sampleDemo, sampleExercisePose } from './ExerciseMotion.js';
+import { demoDuration, exerciseMotion, sampleDemo, sampleExercisePose } from './ExerciseMotion.js';
 
 // Side-view joint positions inside a 152 × 120 drawing. Each pair shows
 // the start and end of the movement using the same viewpoint.
 const standing = [[74, 15], [72, 32], [72, 63], [72, 86], [72, 107], [75, 49], [76, 64]];
 const squat = [[86, 39], [80, 55], [63, 76], [93, 82], [72, 107], [99, 65], [105, 50]];
+// Full squat: thighs close to parallel, arms forward for balance.
+const deepSquat = [[91, 52], [80, 65], [60, 89], [90, 90], [72, 107], [96, 66], [111, 64]];
 const shallowSquat = [[81, 26], [77, 42], [67, 68], [86, 86], [72, 107], [89, 49], [105, 47]];
 const seated = [[59, 27], [59, 43], [60, 72], [85, 73], [85, 106], [67, 57], [75, 71]];
 const flat = [[27, 96], [42, 102], [73, 103], [99, 104], [124, 106], [58, 104], [72, 106]];
@@ -44,7 +46,7 @@ const poses = {
     { joints: [[66, 15], [63, 32], [60, 64], [81, 73], [99, 83.5], [72, 47], [84, 48]], prop: 'step', farLeg: [[55, 85], [54, 107]] },
     { joints: [[104, -5], [102, 12], [101, 39], [99, 62], [99, 83.5], [105, 27], [106, 41]], prop: 'step', farLeg: [[108, 62], [108, 83.5]] }
   ],
-  squat: [{ joints: standing }, { joints: squat }],
+  squat: [{ joints: standing }, { joints: deepSquat }],
   bandCurl: [
     { joints: prone, prop: 'band' },
     { joints: [...prone.slice(0, 4), [42, 75], ...prone.slice(5)], prop: 'band', farLeg: [[47, 104], [20, 106]] }
@@ -70,12 +72,13 @@ const poses = {
     { joints: prone, prop: 'band' }
   ],
   landing: [
-    { joints: standing.map(([x, y]) => [x, y - 10]) },
+    { joints: standing },
     { joints: shallowSquat }
   ],
-  direction: [
-    { joints: [[74, 17], [71, 34], [65, 64], [85, 80], [95, 102], [66, 50], [83, 47]], farLeg: [[52, 82], [41, 104]] },
-    { joints: [[58, 27], [62, 44], [72, 68], [57, 87], [51, 107], [82, 57], [94, 54]], farLeg: [[91, 82], [110, 102]] }
+  // Forward lunge: the back foot stays, the front leg steps and both knees bend.
+  lunge: [
+    { joints: [[52, 15], [50, 32], [50, 63], [50, 86], [50, 107], [53, 49], [54, 64]], farLeg: [[48, 86], [47, 107]] },
+    { joints: [[73, 34], [71, 51], [70, 82], [86, 88], [96, 107], [74, 68], [78, 82]], farLeg: [[56, 101], [45, 106]] }
   ]
 };
 
@@ -99,11 +102,52 @@ const movementCues = {
   stepDown: [oneLeg, 'Un pied reste sur la marche', 'Le corps descend sous contrôle', 2],
   singleDeadlift: [oneLeg, 'Debout sur un pied', 'Le buste s’incline et l’autre jambe part en arrière', 1],
   eccentricCurl: [oneLeg, 'Genou plié au départ', 'La jambe se déplie lentement', 4],
-  landing: [bothLegs, 'Les pieds quittent le sol', 'Les deux jambes amortissent la réception', 2],
-  direction: ['Appuis alternés', 'Un appui prépare le changement de direction', 'Le poids passe sur l’autre appui', 2, [-1, 0]]
+  landing: [bothLegs, 'Debout, prêt à sauter', 'Saut, puis les deux jambes amortissent la réception', 2],
+  lunge: [oneLeg, 'Debout, pieds sous les hanches', 'Grand pas en avant, les deux genoux fléchissent', 2]
 };
 
-const ink = '#354351';
+// Static exercises: where the pressure goes. 'push' presses into the
+// support, 'pull' draws the heel back against it.
+const presses = {
+  quadriceps: { joint: 3, direction: [0, 1], mode: 'push', reach: 4.6 },
+  heelPress: { joint: 4, direction: [0, 1], mode: 'push', reach: 3.4, contactShift: -1.5 },
+  hamstringIso: { joint: 4, direction: [-1, 0], mode: 'pull', reach: 3.6 }
+};
+
+// Everyday alternatives when the equipment is missing. The choice is shared
+// by every demonstration of the same kind of equipment.
+const equipmentKinds = {
+  chair: { label: 'chaise', with: 'Équipement : une chaise stable, sans roulettes.',
+    without: 'Sans chaise : assieds-toi au bord du lit, les pieds bien à plat.' },
+  step: { label: 'step', with: 'Équipement : un step stable.',
+    without: 'Sans step : utilise la première marche d’un escalier, une main sur la rampe.' },
+  band: { label: 'élastique', with: 'Équipement : un élastique attaché à un point solide, au ras du sol (1), avec une boucle autour de la cheville (2).',
+    without: 'Sans élastique : fais le mouvement au poids du corps, très lentement.' },
+  weight: { label: 'haltères', with: 'Équipement : deux haltères légers.',
+    without: 'Sans haltères : tiens deux bouteilles d’eau ou un sac à dos léger.' }
+};
+const equipmentChoice = {};
+
+// The small demonstrations paint the dojo inside the drawing, so its floor
+// always lines up with the mat and the feet, whatever the card size.
+const dojo = new Image();
+dojo.src = new URL('../../../../assets/coaching/art/training-dojo.webp', import.meta.url);
+const dojoReady = dojo.decode().then(() => true, () => false);
+const dojoScale = 160 / 941;
+const wallBase = 652;
+const floorLine = 99;
+
+function drawDojo(context, top, height) {
+  if (!dojo.naturalWidth) return;
+  const width = dojo.naturalWidth * dojoScale;
+  context.drawImage(dojo, 76 - width * .6, floorLine - wallBase * dojoScale, width, dojo.naturalHeight * dojoScale);
+  const shade = context.createLinearGradient(0, top, 0, top + height);
+  shade.addColorStop(0, '#0f151d55');
+  shade.addColorStop(1, '#0f151d33');
+  context.fillStyle = shade;
+  context.fillRect(0, top, 152, height);
+}
+const clampUnit = value => Math.max(0, Math.min(1, value));
 function outfitColor(value) {
   return `#${value.toString(16).padStart(6, '0')}`;
 }
@@ -117,17 +161,22 @@ function stroke(context, points, width, color) {
   context.stroke();
 }
 
-function limb(context, points, width, color) {
-  stroke(context, points, width + 1.8, ink);
-  stroke(context, points, width, color);
-}
-
 function drawPose(context, pose, character, avatar, top, height, view) {
-  const { joints, prop, farLeg, weight, focus, effort, footLift } = pose;
-  const [head, shoulder, hip, knee, ankle, elbow, hand] = joints;
-  const { skin, hair, shirt, pants, shorts, longSleeves } = character;
-  const legColor = shorts ? skin : pants;
-  if (drawExerciseModel(context, pose, avatar, top, height, view)) return;
+  const { joints, prop } = pose;
+  const ankle = joints[4];
+  const resolution = pose.training ? 6 : 3;
+  // The 3D set (mat, chair, step) sits behind the illustrated coach. The
+  // elastic and the everyday alternatives are drawn by hand.
+  const missing = pose.equipment === false && (prop === 'chair' || prop === 'step');
+  const setPose = { ...pose, prop: prop === 'band' ? 'mat' : missing ? undefined : prop };
+  const props = drawExerciseModel(context, setPose, avatar, top, height, view, resolution, 'props');
+  if (props) {
+    drawEquipmentBehind(context, pose);
+    drawExerciseFigure(context, pose);
+    drawPress(context, pose, presses[pose.key]);
+    drawEquipmentFront(context, pose);
+    return;
+  }
   context.lineJoin = context.lineCap = 'round';
   if (pose.training) {
     context.fillStyle = '#0a14209c';
@@ -140,8 +189,8 @@ function drawPose(context, pose, character, avatar, top, height, view) {
     stroke(context, [[15, 113], [137, 113]], 4.5, '#263841');
     stroke(context, [[15, 111], [137, 111]], 1.5, '#78919b');
   }
-  if (prop === 'chair') stroke(context, [[47, 111], [47, 59], [47, 78], [76, 78], [76, 111]], 3, '#748493');
-  if (prop === 'step') {
+  if (prop === 'chair' && pose.equipment !== false) stroke(context, [[47, 111], [47, 59], [47, 78], [76, 78], [76, 111]], 3, '#748493');
+  if (prop === 'step' && pose.equipment !== false) {
     const face = context.createLinearGradient(0, 88, 0, 112);
     face.addColorStop(0, '#927a62');
     face.addColorStop(1, '#5b4940');
@@ -154,98 +203,28 @@ function drawPose(context, pose, character, avatar, top, height, view) {
     stroke(context, [[89, 104], [126, 104]], .6, '#675042');
     stroke(context, [[91, 108], [123, 108]], .5, '#ab8d73');
   }
-  if (prop === 'band') stroke(context, [[16, 110], [ankle[0], ankle[1]]], 1.8, '#5d8a70');
-
-  if (drawExerciseAvatar(context, pose, avatar)) {
-    if (weight) stroke(context, [[hand[0] - 4, hand[1] + 1], [hand[0] + 4, hand[1] + 1]], 4, '#323d44');
-    return;
-  }
-
-  const [backKnee, backAnkle] = farLeg;
-  limb(context, [hip, backKnee], 8, pants);
-  limb(context, [backKnee, backAnkle], 6, legColor);
-  limb(context, [backAnkle, [backAnkle[0] + 6, backAnkle[1] + 3]], 4, '#f2eee3');
-  limb(context, [hip, knee], 11, pants);
-  limb(context, [knee, ankle], 7, legColor);
-  limb(context, [ankle, [ankle[0] + 8 - 3 * footLift, ankle[1] + 3 - 13 * footLift]], 4.5, '#f2eee3');
-  limb(context, [shoulder, hip], 15, shirt);
-  limb(context, [[head[0], head[1] + 11], shoulder], 5, skin);
-  limb(context, [shoulder, elbow, hand], 6, skin);
-  if (longSleeves) limb(context, [shoulder, elbow], 7, shirt);
-  if (weight) stroke(context, [[hand[0] - 5, hand[1]], [hand[0] + 5, hand[1]]], 5, ink);
-  context.beginPath();
-  context.ellipse(head[0], head[1] + 6, 6, 8, 0, 0, Math.PI * 2);
-  context.fillStyle = skin;
-  context.fill();
-  context.strokeStyle = ink;
-  context.lineWidth = 1.2;
-  context.stroke();
-  stroke(context, [[head[0] - 5, head[1] + 4], [head[0] - 3, head[1]], [head[0] + 4, head[1] + 1]], 3, hair);
-  stroke(context, [[head[0] + 3, head[1] + 5], [head[0] + 4, head[1] + 5]], 1, ink);
-  stroke(context, [[head[0] + 4, head[1] + 10], [head[0] + 5, head[1] + 10]], 1, ink);
-  lightWorkingLeg(context, hip, knee, focus, effort);
+  drawEquipmentBehind(context, pose);
+  drawExerciseFigure(context, pose);
+  drawPress(context, pose, presses[pose.key]);
+  drawEquipmentFront(context, pose);
 }
 
-function drawCue(context, [x, y], [dx, dy], top, bottom, staticPress) {
+// Movement arrow, kept beside the body. A weight shift is shown on the floor.
+function drawCue(context, [x, y], [dx, dy], top, bottom, onFloor) {
   const length = Math.hypot(dx, dy);
   if (!length) return;
   const ux = dx / length;
   const uy = dy / length;
-  const offset = staticPress ? 0 : uy > 0 ? 21 : -21;
-  const tipX = Math.max(12, Math.min(140, x + uy * offset + ux * 7));
-  const tipY = Math.max(top + 12, Math.min(bottom - 10, y - ux * offset + (staticPress ? -9 : uy * 7)));
-  stroke(context, [[tipX - ux * 15, tipY - uy * 15], [tipX, tipY]], 2, '#99512c');
-  stroke(context, [[tipX - ux * 5 + uy * 4, tipY - uy * 5 - ux * 4], [tipX, tipY],
-    [tipX - ux * 5 - uy * 4, tipY - uy * 5 + ux * 4]], 2, '#99512c');
+  const offset = onFloor ? 0 : uy > 0 ? 21 : -21;
+  const tipX = Math.max(14, Math.min(138, x + uy * offset + ux * 7));
+  const tipY = onFloor ? Math.min(bottom - 3, y)
+    : Math.max(top + 10, Math.min(bottom - 8, y - ux * offset + uy * 7));
+  drawArrow(context, [tipX - ux * 13, tipY - uy * 13], [tipX, tipY], .95);
 }
 
-export function createExerciseIllustration(key, onPlay, { training = false } = {}) {
-  const figure = document.createElement('figure');
-  figure.className = 'coaching-exercise-illustration';
-  const canvas = document.createElement('canvas');
-  canvas.width = 456;
-  canvas.setAttribute('aria-hidden', 'true');
-  const play = document.createElement('button');
-  play.type = 'button';
-  play.className = 'coaching-demo-play';
-  play.textContent = 'Lire le mouvement';
-  const views = document.createElement('div');
-  views.className = 'coaching-exercise-views';
-  views.setAttribute('role', 'group');
-  views.setAttribute('aria-label', 'Angle de vue du personnage');
-  let view = 'profile';
-  for (const [angle, label] of [['front', 'Face'], ['profile', 'Profil'], ['back', 'Dos']]) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'coaching-demo-play';
-    button.textContent = label;
-    button.setAttribute('aria-pressed', String(angle === view));
-    button.onclick = () => {
-      view = angle;
-      for (const choice of views.children) choice.setAttribute('aria-pressed', String(choice === button));
-      draw(lastAmount, lastReturning);
-    };
-    views.append(button);
-  }
-  const [from, to] = poses[key];
-  const { focus, timing } = exerciseMotion[key];
-  const floorExercise = from.prop === 'mat' || from.prop === 'band';
-  const frameHeight = floorExercise ? (key === 'straightLeg' ? 86 : 76) : key === 'stepUp' ? 132 : 120;
-  const offset = frameHeight - 120;
-  canvas.height = frameHeight * 3;
-  const caption = document.createElement('figcaption');
-  const [stance, restText, actionText, cueJoint, overrideDirection] = movementCues[key];
-  const stanceLabel = document.createElement('strong');
-  stanceLabel.className = 'coaching-exercise-stance';
-  stanceLabel.textContent = `${stance} · ${focusLabels[focus]}`;
-  const [startX, startY] = from.joints[cueJoint];
-  const [endX, endY] = to.joints[cueJoint];
-  const direction = overrideDirection ?? [endX - startX, endY - startY];
-  figure.append(stanceLabel, views, canvas, caption, play);
-
-  const avatar = getRunnerCharacter();
-  const preset = RUNNER_CHARACTERS[avatar];
-  const character = {
+function characterColors(index) {
+  const preset = RUNNER_CHARACTERS[index];
+  return {
     skin: outfitColor(preset.skin ?? 0xe5aa75),
     hair: outfitColor(preset.hair),
     shirt: outfitColor(preset.shirt),
@@ -253,6 +232,106 @@ export function createExerciseIllustration(key, onPlay, { training = false } = {
     shorts: preset.shorts,
     longSleeves: preset.longSleeves
   };
+}
+
+export function createExerciseIllustration(key, onPlay, { training = false, meter = null } = {}) {
+  const figure = document.createElement('figure');
+  figure.className = 'coaching-exercise-illustration';
+  const canvas = document.createElement('canvas');
+  const resolution = training ? 6 : 3;
+  canvas.width = 152 * resolution;
+  canvas.setAttribute('aria-hidden', 'true');
+  const play = document.createElement('button');
+  play.type = 'button';
+  play.className = 'coaching-demo-play';
+  play.textContent = 'Lire le mouvement';
+  // The painted athletes only exist in profile.
+  const view = 'profile';
+  const [from, to] = poses[key];
+  const { focus, timing } = exerciseMotion[key];
+  const floorExercise = from.prop === 'mat' || from.prop === 'band';
+  const frameHeight = floorExercise ? (key === 'straightLeg' ? 86 : 76) : key === 'stepUp' ? 132 : 120;
+  const offset = frameHeight - 120;
+  canvas.height = frameHeight * resolution;
+  const caption = document.createElement('figcaption');
+  const timeline = document.createElement('input');
+  timeline.className = 'coaching-exercise-timeline';
+  timeline.type = 'range';
+  timeline.min = '0';
+  timeline.max = String(demoDuration(timing));
+  timeline.value = '0';
+  timeline.setAttribute('aria-label', 'Position dans la démonstration');
+  const [stance, restText, actionText, cueJoint, overrideDirection] = movementCues[key];
+  const stanceLabel = document.createElement('strong');
+  stanceLabel.className = 'coaching-exercise-stance';
+  stanceLabel.textContent = `${stance} · ${focusLabels[focus]}`;
+  const [startX, startY] = from.joints[cueJoint];
+  const [endX, endY] = to.joints[cueJoint];
+  const direction = overrideDirection ?? [endX - startX, endY - startY];
+  figure.append(stanceLabel, canvas, caption, timeline, play);
+
+  // With or without the equipment, and what to use instead.
+  const kind = from.weight ? 'weight' : equipmentKinds[from.prop] ? from.prop : null;
+  let equipmentNote;
+  const equipmentButtons = [];
+  // Always present so the cards keep their rows aligned.
+  const equipmentBox = document.createElement('div');
+  equipmentBox.className = 'coaching-equipment';
+  figure.insertBefore(equipmentBox, canvas);
+  const syncEquipment = () => {
+    const equipped = equipmentChoice[kind] !== false;
+    equipmentButtons.forEach(button => button.setAttribute('aria-pressed', String((button.dataset.with === 'true') === equipped)));
+    equipmentNote.textContent = equipped ? equipmentKinds[kind].with : equipmentKinds[kind].without;
+  };
+  if (kind) {
+    const toggle = document.createElement('div');
+    toggle.className = 'coaching-exercise-views coaching-equipment-toggle';
+    toggle.setAttribute('role', 'group');
+    toggle.setAttribute('aria-label', 'Équipement');
+    for (const equipped of [true, false]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'coaching-demo-play';
+      button.dataset.with = String(equipped);
+      button.textContent = `${equipped ? 'Avec' : 'Sans'} ${equipmentKinds[kind].label}`;
+      button.onclick = () => {
+        equipmentChoice[kind] = equipped;
+        syncEquipment();
+        draw(lastAmount, lastReturning);
+        // Space must keep driving the exercise, not this button.
+        if (training) figure.closest('[tabindex]')?.focus({ preventScroll: true });
+      };
+      equipmentButtons.push(button);
+      toggle.append(button);
+    }
+    equipmentNote = document.createElement('p');
+    equipmentNote.className = 'coaching-equipment-note';
+    equipmentBox.append(toggle, equipmentNote);
+  }
+
+  // A live gauge of how far the movement or contraction has gone.
+  let meterFill;
+  let meterGauge;
+  let meterValue;
+  if (meter) {
+    const gauge = document.createElement('div');
+    gauge.className = 'coaching-effort-meter';
+    gauge.setAttribute('aria-hidden', 'true');
+    const label = document.createElement('span');
+    label.textContent = meter;
+    const track = document.createElement('span');
+    track.className = 'coaching-effort-track';
+    meterFill = document.createElement('span');
+    track.append(meterFill);
+    meterValue = document.createElement('strong');
+    meterValue.className = 'coaching-effort-value';
+    gauge.append(label, track, meterValue);
+    meterGauge = gauge;
+    figure.append(gauge);
+  }
+
+  let avatar = getRunnerCharacter();
+  let character = characterColors(avatar);
   const context = canvas.getContext('2d');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let request;
@@ -267,21 +346,40 @@ export function createExerciseIllustration(key, onPlay, { training = false } = {
     if (!context) return;
     lastAmount = amount;
     lastReturning = returning;
+    if (avatar !== getRunnerCharacter()) {
+      avatar = getRunnerCharacter();
+      character = characterColors(avatar);
+    }
+    if (meterFill) {
+      const level = clampUnit(amount);
+      meterFill.style.setProperty('--level', level.toFixed(3));
+      meterValue.textContent = `${Math.round(level * 100)} %`;
+      meterGauge.classList.toggle('is-full', level > .97);
+    }
+    if (kind) syncEquipment();
     context.clearRect(0, -offset, 152, frameHeight);
-    const { joints, farLeg } = sampleExercisePose(key, from, to, amount);
-    drawPose(context, {
+    if (!training) drawDojo(context, -offset, frameHeight);
+    const sampled = sampleExercisePose(key, from, to, amount);
+    const pose = groundPose({
       ...from,
       training,
-      joints,
-      farLeg,
+      joints: sampled.joints,
+      farLeg: sampled.farLeg ?? from.farLeg ?? [sampled.joints[3], sampled.joints[4]],
+      key,
+      equipment: !kind || equipmentChoice[kind] !== false,
+      weight: from.weight && (equipmentChoice.weight !== false || 'bottle'),
       focus,
       bilateral: stance === bothLegs,
       effort: key === 'eccentricCurl' ? .85 - .3 * amount : amount,
       footLift: (to.footLift ?? 0) * amount
-    }, character, avatar, -offset, frameHeight, view);
-    if (view === 'profile' && !training && amount > .28 && !(returning && overrideDirection)) {
+    });
+    const { joints } = pose;
+    drawPose(context, pose, character, avatar, -offset, frameHeight, view);
+    if (!training && !presses[key] && amount > .28 && !(returning && overrideDirection)) {
       const arrow = returning ? [-direction[0], -direction[1]] : direction;
-      drawCue(context, joints[cueJoint], arrow, -offset, frameHeight - offset, Boolean(overrideDirection));
+      const onFloor = Boolean(overrideDirection);
+      const point = onFloor ? [joints[2][0], exerciseSurfaces(pose).floor + 4] : joints[cueJoint];
+      drawCue(context, point, arrow, -offset, frameHeight - offset, onFloor);
     }
     const instruction = amount <= .28 ? restText : returning
       ? 'Retour à la position de départ'
@@ -301,6 +399,7 @@ export function createExerciseIllustration(key, onPlay, { training = false } = {
   function tick(now) {
     elapsed += previousTime === undefined ? 0 : Math.min(now - previousTime, 80);
     previousTime = now;
+    timeline.value = String(Math.round(elapsed));
     const { progress, returning, done } = sampleDemo(timing, elapsed);
     draw(progress, returning);
     if (done) {
@@ -315,6 +414,7 @@ export function createExerciseIllustration(key, onPlay, { training = false } = {
   function showEffort(target) {
     stop();
     elapsed = 0;
+    timeline.value = '0';
     play.textContent = 'Lire le mouvement';
     if (reducedMotion.matches) {
       previewEnd = Boolean(target);
@@ -333,10 +433,19 @@ export function createExerciseIllustration(key, onPlay, { training = false } = {
   }
 
   if (context) {
-    context.scale(3, 3);
+    context.scale(resolution, resolution);
     context.translate(0, offset);
     draw(0);
-    onExerciseAvatarReady(() => draw(lastAmount, lastReturning));
+    if (!training) dojoReady.then(ready => { if (ready) draw(lastAmount, lastReturning); });
+    timeline.oninput = () => {
+      stop();
+      onPlay(stop);
+      elapsed = Number(timeline.value);
+      const { progress, returning, done } = sampleDemo(timing, elapsed);
+      draw(progress, returning);
+      if (done) elapsed = 0;
+      play.textContent = done ? 'Revoir le mouvement' : 'Reprendre le mouvement';
+    };
     play.onclick = () => {
       cancelAnimationFrame(effortRequest);
       if (request !== undefined) {
@@ -346,6 +455,7 @@ export function createExerciseIllustration(key, onPlay, { training = false } = {
       if (reducedMotion.matches) {
         onPlay(stop);
         previewEnd = !previewEnd;
+        timeline.value = previewEnd ? String(demoDuration(timing) - timing[1] - timing[2]) : '0';
         draw(Number(previewEnd));
         play.textContent = previewEnd ? 'Voir le départ' : 'Voir la position finale';
         return;
@@ -354,7 +464,8 @@ export function createExerciseIllustration(key, onPlay, { training = false } = {
       play.textContent = 'Mettre en pause';
       request = requestAnimationFrame(tick);
     };
-  } else play.hidden = true;
+  } else play.hidden = timeline.hidden = true;
 
-  return { figure, draw, showEffort, stop, play };
+  const refresh = () => draw(lastAmount, lastReturning);
+  return { figure, draw, refresh, showEffort, stop, play, timeline };
 }
