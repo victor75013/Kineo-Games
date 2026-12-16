@@ -9,6 +9,8 @@ import { SceneryGroup } from './SceneryGroup.js';
 import { createTunnelScenery, createTunnelSurface, tunnelWaterWidth } from './TunnelScenery.js';
 import { createTunnelWildlife } from './TunnelWildlife.js';
 import { createTunnelCracks } from './TunnelDamage.js';
+import { createIglooPortal, IGLOO_SIGN_POSITION } from './IglooPortal.js';
+import { CAVE_SIGN_POSITION, createCavePortal, SEA_CAVE_SIGN_POSITION } from './CavePortal.js';
 
 const palette = RUNNER_THEME.tunnel;
 const damagedPalette = RUNNER_THEME.ruins.tunnel;
@@ -193,23 +195,31 @@ function createCrossingGate(ascending) {
   passage.rotation.x = pitch;
   group.add(passage);
 
-  addGateMesh(group, steel, gateHousing, 0, 0, -0.24);
-  addGateMesh(group, accent, gateRim, 0, 0, 0.12);
+  // The metal frame is dressed as a cave (an igloo in the snow).
+  const frame = [
+    addGateMesh(group, steel, gateHousing, 0, 0, -0.24),
+    addGateMesh(group, accent, gateRim, 0, 0, 0.12)
+  ];
   for (const fraction of [0.47, 0.96]) {
     const rib = addGateMesh(group, trim, rearRim, 0, rise * fraction, -length * fraction);
     rib.scale.set(0.84, 0.95, 1);
   }
-  beam(group, steel, 0, 2.77, 0.12, 2.32, 0.54, 0.38);
-  beam(group, trim, 0, 2.77, 0.32, 2.17, 0.48, 0.06);
-  addGateMesh(group, gateSign(ascending), new THREE.PlaneGeometry(2.07, 0.445), 0, 2.77, 0.354);
+  frame.push(
+    beam(group, steel, 0, 2.77, 0.12, 2.32, 0.54, 0.38),
+    beam(group, trim, 0, 2.77, 0.32, 2.17, 0.48, 0.06)
+  );
+  const sign = addGateMesh(group, gateSign(ascending), new THREE.PlaneGeometry(2.07, 0.445), 0, 2.77, 0.354);
 
   for (const side of sides) {
     const x = side * (gateRadius + 0.16);
-    beam(group, trim, x, 0.14, 0.105, 0.31, 0.34, 0.58);
-    beam(group, steel, x, 1.22, 0.172, 0.235, 0.56, 0.15);
-    addGateMesh(group, accent, gateLamp, x, 1.22, 0.264);
+    frame.push(
+      beam(group, trim, x, 0.14, 0.105, 0.31, 0.34, 0.58),
+      beam(group, steel, x, 1.22, 0.172, 0.235, 0.56, 0.15),
+      addGateMesh(group, accent, gateLamp, x, 1.22, 0.264)
+    );
     for (const y of [0.48, 0.81, 1.65, 1.91]) {
       const rivet = addGateMesh(group, trim, bolt, x, y, 0.177);
+      frame.push(rivet);
       rivet.rotation.x = Math.PI / 2;
       rivet.scale.set(0.092, 0.055, 0.092);
     }
@@ -233,10 +243,45 @@ function createCrossingGate(ascending) {
   }
   const end = addGateMesh(group, passageWindow(ascending), windowGeometry, 0, rise, -length - 0.06);
   end.scale.set(0.85, 0.96, 1);
-  group.userData.setRuined = ruined => {
-    passage.material.color.setHex(ruined ? damagedPalette.glass : palette.glass);
-    end.material = passageWindow(ascending, ruined);
-  };
+  const signHome = sign.position.clone();
+  const showFrame = visible => frame.forEach(part => { part.visible = visible; });
+  if (ascending) {
+    // The way back up leaves through a seashell arch; the ruined tunnel keeps its damaged gate.
+    const cave = createCavePortal(true);
+    group.add(cave);
+    const dress = ruined => {
+      cave.visible = !ruined;
+      showFrame(ruined);
+      if (ruined) sign.position.copy(signHome);
+      else sign.position.set(...SEA_CAVE_SIGN_POSITION);
+    };
+    dress(false);
+    group.userData.setRuined = ruined => {
+      passage.material.color.setHex(ruined ? damagedPalette.glass : palette.glass);
+      end.material = passageWindow(ascending, ruined);
+      dress(ruined);
+    };
+  } else {
+    // At the riverbank: a mossy cave, or an igloo when it snows.
+    const cave = createCavePortal(false);
+    group.add(cave);
+    let igloo;
+    group.userData.setSnow = snowy => {
+      if (snowy && !igloo) {
+        igloo = createIglooPortal();
+        group.add(igloo);
+      }
+      if (igloo) igloo.visible = snowy;
+      cave.visible = !snowy;
+      sign.position.set(...(snowy ? IGLOO_SIGN_POSITION : CAVE_SIGN_POSITION));
+    };
+    showFrame(false);
+    group.userData.setSnow(false);
+    group.userData.setRuined = ruined => {
+      passage.material.color.setHex(ruined ? damagedPalette.glass : palette.glass);
+      end.material = passageWindow(ascending, ruined);
+    };
+  }
 
   return group;
 }

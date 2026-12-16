@@ -79,9 +79,9 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     if (runnerGame.isPlaying()) playSfx('missileImpact');
   });
   const player = createPlayerLogic(scene);
-  const obstacles = createObstacleLogic(scene);
+  const obstacles = createObstacleLogic(scene, () => weather.surfaceTheme());
   const coins = createCoinLogic(scene);
-  const platforms = createPlatformLogic(scene);
+  const platforms = createPlatformLogic(scene, () => weather.surfaceTheme());
   const eagle = createEagleFlight(scene, camera, track.heightAt);
   const hud = createHudRunner();
   subscribeImu?.(({ status }) => hud.setSensorConnected(status === 'connected'));

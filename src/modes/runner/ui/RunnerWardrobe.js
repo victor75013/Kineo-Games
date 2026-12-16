@@ -1,6 +1,7 @@
 import { showRunnerResult } from './GameOverScreen.js';
 import { createCharacterPicker } from '../../../ui/screens/CharacterPicker.js';
 import { RUNNER_TEXTS } from '../texts/texts.js';
+import { getRunnerSpeed, loadRunnerSpeed, setRunnerSpeed } from '../config/runnerSpeed.js';
 
 export function createRunnerWardrobe({ onChange, onWeatherChange, onStart, onPlayTransition, onBack }) {
   const dialog = document.getElementById('runner-wardrobe');
@@ -16,6 +17,16 @@ export function createRunnerWardrobe({ onChange, onWeatherChange, onStart, onPla
   const { syncSelection } = createCharacterPicker(picker, onChange);
 
   weather.addEventListener('change', event => onWeatherChange(event.target.value));
+
+  // Running speed, remembered between visits.
+  const speed = dialog.querySelector('.runner-speed-control');
+  loadRunnerSpeed();
+  const syncSpeed = () => {
+    const chosen = speed.querySelector(`input[value="${getRunnerSpeed()}"]`);
+    if (chosen) chosen.checked = true;
+  };
+  syncSpeed();
+  speed.addEventListener('change', event => setRunnerSpeed(event.target.value));
   window.addEventListener('runner-landscape-change', ({ detail: { ruined } }) => {
     weather.disabled = ruined;
     weatherOptions.hidden = ruined;

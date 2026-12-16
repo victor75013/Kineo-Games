@@ -45,6 +45,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
   const wolf = createNightWolf();
   scene.add(wolf.group);
   let night = false;
+  let snowy = false;
   let wolfTime = 0;
   const splashes = createPuddleSplashes(scene, elevation.heightAt, curvature.heightAt);
   const toads = createRainToads(segments, RUNNER_CONFIG.trackWidth / 2);
@@ -103,6 +104,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
         gap.userData.tunnelEntrance = entrance;
         gap.add(entrance);
       }
+      entrance.userData.setSnow(snowy);
       entrance.position.x = Math.random() < 0.5 ? lanes[0] : lanes[lanes.length - 1];
       entrance.visible = true;
       bridge.position.x = lanes[1];
@@ -141,7 +143,12 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
   }
 
   return {
-    setSnow,
+    // In the snow the tunnel entrance becomes an igloo.
+    setSnow(enabled) {
+      snowy = enabled;
+      setSnow(enabled);
+      waterGaps.forEach(gap => gap.userData.tunnelEntrance?.userData.setSnow(enabled));
+    },
     setRuined(enabled) {
       ruined = enabled;
       setRuinedScenery(enabled);

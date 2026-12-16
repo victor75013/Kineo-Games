@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 
-start "Serveur Kineo Games" cmd /k "python -m http.server 8000"
+start "Serveur Kineo Games" cmd /k "python serveur-local.py 8000"
 timeout /t 2 /nobreak >nul
 set "KINEO_URL=http://localhost:8000/index.html"
 set "KINEO_PROFILE=%LOCALAPPDATA%\Kineo Games\Navigateur"

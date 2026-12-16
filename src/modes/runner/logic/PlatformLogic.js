@@ -3,6 +3,7 @@ import { RUNNER_CONFIG } from '../config/config.js';
 import { getRunnerTexture } from '../theme/materials.js';
 import { RUNNER_THEME } from '../theme/theme.js';
 import { applyTrackOffset } from '../entities/TrackOffset.js';
+import { facets } from '../entities/SceneryGeometry.js';
 
 const entryPositions = [-72, RUNNER_CONFIG.spawnZ - 9];
 const obstacleClearance = 6;
@@ -10,6 +11,12 @@ const rampLength = 3.4;
 const deckWidth = RUNNER_CONFIG.lanes[1] - RUNNER_CONFIG.lanes[0] - 0.14;
 const plankThickness = 0.11;
 const board = new THREE.BoxGeometry(1, 1, 1);
+const lump = new THREE.DodecahedronGeometry(0.5, 0);
+const icicle = new THREE.ConeGeometry(0.5, 1, 6);
+const disc = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
+// Same snow and ice as the snow obstacles and the igloo.
+const drift = [0xf2f8ff, 0xe2eef6, 0xcfe0ec, 0xb3cbdc];
+const frost = [0xe2f6f7, 0xc2e8ec];
 const deckStyles = [
   { length: 18, rise: 0.76, colors: [0xa3734d, 0xb58354, 0x936745] },
   { length: 23, rise: 1.02, colors: [0x93633e, 0xad7950, 0x815838] }
@@ -20,13 +27,59 @@ function surfaceHeight(style, distanceOnDeck) {
     (style.length - distanceOnDeck) / rampLength));
 }
 
-function buildDeck(style, plankMaterial, beamMaterial) {
-  const mesh = new THREE.Group();
-  const sections = [
+function deckSections(style) {
+  return [
     { start: 0, length: rampLength, slope: Math.atan2(style.rise, rampLength) },
     { start: rampLength, length: style.length - 2 * rampLength, slope: 0 },
     { start: style.length - rampLength, length: rampLength, slope: -Math.atan2(style.rise, rampLength) }
   ];
+}
+
+// Snow on the planks, drifts along the edges, icicles under the stringers.
+function buildSnowCover(style) {
+  const sections = deckSections(style);
+  const flatEnd = style.length - rampLength;
+  return facets(add => {
+    sections.forEach(({ start, length, slope }) => {
+      const distance = start + length / 2;
+      add(board, drift[0], 0, surfaceHeight(style, distance) + 0.018, -distance,
+        deckWidth + 0.04, 0.04, length / Math.cos(slope) + 0.02, slope);
+    });
+    let step = 0;
+    for (let distance = 0.6; distance < style.length - 0.4; distance += 0.85, step++) {
+      const height = surfaceHeight(style, distance);
+      const wobble = Math.sin(step * 2.3) * 0.5 + 0.5;
+      for (const side of [-1, 1]) {
+        add(lump, drift[(step + (side > 0 ? 1 : 0)) % 4], side * (deckWidth / 2 - 0.08), height + 0.06, -distance,
+          0.3 + wobble * 0.12, 0.1 + wobble * 0.06, 0.62, 0.1, step, side * 0.2);
+      }
+      if (distance > rampLength && distance < flatEnd && step % 2 === 0) {
+        for (const side of [-1, 1]) {
+          const length = 0.12 + ((step * 7 + (side > 0 ? 3 : 0)) % 5) * 0.04;
+          add(icicle, frost[step % 2], side * (deckWidth / 2 - 0.05), style.rise - 0.28 - length / 2,
+            -distance - side * 0.2, 0.05, length, 0.05, Math.PI, 0, 0);
+        }
+      }
+    }
+  });
+}
+
+// Rain puddles in the hollows of the flat part of the deck.
+function buildPuddles(style) {
+  return facets(add => {
+    const spots = [[-0.42, 0.18, 0.7], [0.36, 0.42, 0.55], [-0.1, 0.7, 0.85], [0.5, 0.88, 0.45]];
+    const flat = style.length - 2 * rampLength;
+    spots.forEach(([x, at, size]) => {
+      add(disc, 0x6f8288, x, style.rise + 0.004, -(rampLength + flat * at), size, 0.006, size * 0.6);
+      add(disc, 0xa9bcc0, x - size * 0.15, style.rise + 0.008, -(rampLength + flat * at) + size * 0.06,
+        size * 0.22, 0.004, size * 0.14);
+    });
+  });
+}
+
+function buildDeck(style, plankMaterial, beamMaterial) {
+  const mesh = new THREE.Group();
+  const sections = deckSections(style);
   const rows = sections.map(section => Math.ceil(section.length / 0.65));
   const planks = new THREE.InstancedMesh(board, plankMaterial, rows.reduce((total, count) => total + count, 0));
   const transform = new THREE.Object3D();
@@ -75,10 +128,17 @@ function buildDeck(style, plankMaterial, beamMaterial) {
   return { mesh, planks };
 }
 
-export function createPlatformLogic(scene) {
+// getTheme gives the surface weather: 'snow' covers the decks, 'storm'
+// soaks them, anything else leaves them dry.
+export function createPlatformLogic(scene, getTheme = () => null) {
   const wood = getRunnerTexture('wood');
   const plankMaterial = new THREE.MeshLambertMaterial({ map: wood });
   const beamMaterial = new THREE.MeshLambertMaterial({ map: wood, color: 0x6e4a31 });
+  // Rain darkens the wood and gives it a damp sheen.
+  const wetPlank = new THREE.MeshPhongMaterial({ map: wood, color: 0x8a847e, specular: 0x3d4a52, shininess: 38 });
+  const wetBeam = new THREE.MeshPhongMaterial({ map: wood, color: 0x4c3524, specular: 0x2c363c, shininess: 30 });
+  const snowMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const puddleMaterial = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x8fa3ad, shininess: 90 });
   const metal = RUNNER_THEME.tunnel.platform;
   const tunnelPlank = new THREE.MeshPhongMaterial({
     color: metal.plate, specular: metal.shine, shininess: 72, map: getRunnerTexture('treadPlate')
@@ -88,9 +148,28 @@ export function createPlatformLogic(scene) {
   });
   const decks = deckStyles.map(style => {
     const { mesh, planks } = buildDeck(style, plankMaterial, beamMaterial);
+    const supports = [...mesh.children].filter(part => part !== planks);
+    const snow = new THREE.Mesh(buildSnowCover(style), snowMaterial);
+    snow.castShadow = snow.receiveShadow = true;
+    const puddles = new THREE.Mesh(buildPuddles(style), puddleMaterial);
+    snow.visible = puddles.visible = false;
+    mesh.add(snow, puddles);
     scene.add(mesh);
-    return { style, mesh, planks, woodColors: planks.instanceColor };
+    return { style, mesh, planks, supports, snow, puddles, woodColors: planks.instanceColor };
   });
+  let underwaterDecks = false;
+
+  function dress() {
+    const theme = underwaterDecks ? null : getTheme();
+    const wet = theme === 'storm';
+    for (const { planks, supports, snow, puddles, woodColors } of decks) {
+      planks.instanceColor = underwaterDecks ? null : woodColors;
+      planks.material = underwaterDecks ? tunnelPlank : wet ? wetPlank : plankMaterial;
+      for (const part of supports) part.material = underwaterDecks ? tunnelBeam : wet ? wetBeam : beamMaterial;
+      snow.visible = theme === 'snow';
+      puddles.visible = wet;
+    }
+  }
   let remaining = 0;
   let disabled = false;
 
@@ -118,17 +197,13 @@ export function createPlatformLogic(scene) {
   return {
     setUnderwater(underwater, ruined = false) {
       disabled = ruined;
-      for (const { mesh, planks, woodColors } of decks) {
-        if (disabled) mesh.visible = false;
-        planks.instanceColor = underwater ? null : woodColors;
-        for (const part of mesh.children) {
-          if (part === planks) part.material = underwater ? tunnelPlank : plankMaterial;
-          else part.material = underwater ? tunnelBeam : beamMaterial;
-        }
-      }
+      underwaterDecks = underwater;
+      if (disabled) decks.forEach(({ mesh }) => { mesh.visible = false; });
+      dress();
     },
     reset() {
       decks.forEach(({ mesh }) => { mesh.visible = false; });
+      dress();
       remaining = 8 + Math.random() * 18;
     },
 

@@ -164,7 +164,7 @@
   text-transform:uppercase;
   letter-spacing:.12em;
 }
-.wardrobe-portraits,.runner-weather-options {
+.wardrobe-portraits,.runner-weather-options,.runner-speed-options {
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
   gap:clamp(.25rem,.55vw,.5rem);
@@ -193,7 +193,7 @@
   aspect-ratio:68/84;
   background:url('../../assets/art/runner-portraits.png') no-repeat 0 0 / 400% 100%;
 }
-.runner-weather-options input {
+.runner-weather-options input,.runner-speed-options input {
   position:absolute;
   opacity:0;
   inset:0;
@@ -208,9 +208,16 @@
   color:#16494e;
   background:#c9e2e4;
 }
-#runner-wardrobe label:first-child .home-action-icon {background:#ffda79;color:#78420a}
-#runner-wardrobe label:nth-child(3) .home-action-icon {background:#2c4369;color:#fff4bb}
-#runner-wardrobe label:last-child .home-action-icon {background:#d1eaff;color:#316497}
+#runner-wardrobe .runner-weather-options label:first-child .home-action-icon {background:#ffda79;color:#78420a}
+#runner-wardrobe .runner-weather-options label:nth-child(3) .home-action-icon {background:#2c4369;color:#fff4bb}
+#runner-wardrobe .runner-weather-options label:last-child .home-action-icon {background:#d1eaff;color:#316497}
+#runner-wardrobe .runner-speed-options .home-action { gap:.12rem; padding:.45rem 0 }
+.runner-speed-phase {
+  padding:0 .3rem;
+  color:#4f6f70;
+  font:600 clamp(.62rem,.9vw,.74rem)/1.15 var(--font-main);
+}
+#runner-wardrobe .runner-speed-options .home-action:has(:checked) .runner-speed-phase { color:#00665c }
 #runner-wardrobe .home-action:hover { background:#d9eee6; transform:translateY(-2px) }
 #runner-wardrobe .home-action:is([aria-pressed=true],:has(:checked)) {
   background:#d6f5e8;

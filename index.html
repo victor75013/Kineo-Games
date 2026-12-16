@@ -430,6 +430,31 @@
           </label>
         </div>
       </fieldset>
+      <fieldset class="runner-speed-control">
+        <legend>Vitesse</legend>
+        <div class="runner-speed-options">
+          <label class="home-action" title="11 m/s">
+            <input type="radio" name="runner-speed" value="slow">
+            <span class="home-action-label">Lent</span>
+            <span class="runner-speed-phase">Début de rééducation</span>
+          </label>
+          <label class="home-action" title="13 m/s">
+            <input type="radio" name="runner-speed" value="normal" checked>
+            <span class="home-action-label">Normal</span>
+            <span class="runner-speed-phase">Reprise progressive</span>
+          </label>
+          <label class="home-action" title="15 m/s">
+            <input type="radio" name="runner-speed" value="fast">
+            <span class="home-action-label">Rapide</span>
+            <span class="runner-speed-phase">Renforcement</span>
+          </label>
+          <label class="home-action" title="17 m/s">
+            <input type="radio" name="runner-speed" value="extreme">
+            <span class="home-action-label">Extrême</span>
+            <span class="runner-speed-phase">Retour au sport</span>
+          </label>
+        </div>
+      </fieldset>
       <button id="runner-play" class="course-primary" type="button">Jouer</button>
     </div>
     <button id="runner-tutorial-open" type="button" aria-haspopup="dialog" aria-controls="runner-tutorial">Comment jouer</button>
