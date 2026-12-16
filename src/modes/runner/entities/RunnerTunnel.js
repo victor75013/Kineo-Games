@@ -66,7 +66,7 @@ function vault(radius, height, length, opacity) {
 const gateRadius = RUNNER_CONFIG.tunnelEntranceWidth / 2;
 const gateProfile = {
   shell: [gateRadius + 0.26, -0.28, 1.94, 2.78],
-  opening: [gateRadius + 0.018, -0.03, 1.84, 2.48],
+  opening: [gateRadius + 0.018, -0.03, 1.84, RUNNER_CONFIG.tunnelEntranceHeight],
   rim: [gateRadius + 0.092, -0.104, 1.868, 2.557]
 };
 

@@ -41,6 +41,7 @@ export const RUNNER_CONFIG = {
   trackHeight: 0.4,
   tunnelChance: 0.15,
   tunnelEntranceWidth: 2.15,
+  tunnelEntranceHeight: 2.48,
   tunnelExitSpacing: 64,
   ruinedLandscapeChance: 0.2,
   ruinedForest: { firstSection: 6, lastSection: 8, fogNear: 12, fogFar: 59 },

@@ -21,7 +21,8 @@ function crossesDoor(z, laneX, distance, previousBox, playerBox) {
   const crossing = 1 - z / distance;
   const x = previousBox.x + (playerBox.x - previousBox.x) * crossing;
   const y = previousBox.minY + (playerBox.minY - previousBox.minY) * crossing;
-  return y <= 0.15 && Math.abs(x - laneX) <= RUNNER_CONFIG.tunnelEntranceWidth / 2 - playerBox.halfW;
+  return y <= RUNNER_CONFIG.tunnelEntranceHeight &&
+    Math.abs(x - laneX) <= RUNNER_CONFIG.tunnelEntranceWidth / 2 - playerBox.halfW;
 }
 
 export function createTrackLogic(scene, onBeforeRouteChange) {
