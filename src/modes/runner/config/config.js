@@ -38,6 +38,9 @@ export const RUNNER_CONFIG = {
       windowMs: 1000,
       maxRangeDeg: 2,
       maxGyroNormDps: 1.5,
+      maxGyroAxisDps: 2,
+      maxAccelDeltaG: 0.10,
+      maxAccelNormErrorG: 0.06,
       timeConstantMs: 2000,
       maxRateDegPerSec: 2,
       maxOffsetDeg: 10

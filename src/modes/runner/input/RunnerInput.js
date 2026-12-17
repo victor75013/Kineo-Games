@@ -53,6 +53,9 @@ export function registerRunnerInput({
   let minDeltaYaw = Infinity;
   let refRoll = 0;
   let refPitch = 0;
+  let refAx = null;
+  let refAy = null;
+  let refAz = null;
   let neutralWindow = [];
   let lastAdaptAt = null;
   let lastTareKey = null;
@@ -96,6 +99,9 @@ export function registerRunnerInput({
   function resetAdaptiveNeutral() {
     refRoll = 0;
     refPitch = 0;
+    refAx = null;
+    refAy = null;
+    refAz = null;
     neutralWindow = [];
     lastAdaptAt = null;
     lastTareKey = null;
@@ -118,17 +124,26 @@ export function registerRunnerInput({
       return;
     }
 
-    const { ax, gy, gx, gz, roll, pitch } = sample;
+    const { ax, ay, az, gy, gx, gz, roll, pitch } = sample;
+    const hasAyAz = Number.isFinite(ay) && Number.isFinite(az);
     const hasAllGyro = Number.isFinite(gx) && Number.isFinite(gy) && Number.isFinite(gz);
-    const gyroNorm = hasAllGyro ? Math.hypot(gx, gy, gz) : Math.abs(gy);
-    const gestureActive = phase === 'tracking' || lateralIssued;
+    const maxAxisDps = adaptive.maxGyroAxisDps ?? adaptive.maxGyroNormDps;
+    const gyroCalm = hasAllGyro
+      ? Math.abs(gx) <= maxAxisDps && Math.abs(gy) <= maxAxisDps && Math.abs(gz) <= maxAxisDps
+      : Math.abs(gy) <= maxAxisDps;
+    const accelNormOk = !hasAyAz || Math.abs(Math.hypot(ax, ay, az) - 1) <= (adaptive.maxAccelNormErrorG ?? 0.06);
+    const hasRefAccel = refAx !== null && refAy !== null && refAz !== null;
+    const maxDeltaG = adaptive.maxAccelDeltaG ?? 0.10;
+    const accelMatchesRef = !hasRefAccel
+      || (Math.abs(ax - refAx) <= maxDeltaG
+        && (!hasAyAz || (Math.abs(ay - refAy) <= maxDeltaG && Math.abs(az - refAz) <= maxDeltaG)));
 
-    if (gestureActive || ax > gestures.neutralAxG || gyroNorm > adaptive.maxGyroNormDps) {
+    if (phase === 'tracking' || !gyroCalm || !accelNormOk || !accelMatchesRef) {
       clearNeutralWindow();
       return;
     }
 
-    neutralWindow.push({ t: now, roll, pitch });
+    neutralWindow.push({ t: now, ax, ay: hasAyAz ? ay : 0, az: hasAyAz ? az : 0, roll, pitch });
     const cutoff = now - adaptive.windowMs;
     while (neutralWindow.length > 0 && neutralWindow[0].t < cutoff) {
       neutralWindow.shift();
@@ -145,6 +160,14 @@ export function registerRunnerInput({
 
     if (rollRange > adaptive.maxRangeDeg || pitchRange > adaptive.maxRangeDeg) {
       clearNeutralWindow();
+      return;
+    }
+
+    if (!hasRefAccel) {
+      refAx = median(neutralWindow.map((entry) => entry.ax));
+      refAy = median(neutralWindow.map((entry) => entry.ay));
+      refAz = median(neutralWindow.map((entry) => entry.az));
+      lastAdaptAt = now;
       return;
     }
 
@@ -260,7 +283,7 @@ export function registerRunnerInput({
     if (lateralIssued) {
       if (!validRoll) return resetImuInput();
       if (!lateralNeutral) {
-        clearNeutralWindow();
+        updateAdaptiveNeutral(sample, now);
         return;
       }
       lateralIssued = false;

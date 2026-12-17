@@ -229,3 +229,51 @@ test('Jump requires peakAx >= jumpMinAxG (0.30g) and does not misclassify as squ
     h.cleanup();
   }
 });
+
+test('Personalized accel reference (-0.96, +0.18, -0.18) adapts neutral and rejects >0.10g deviation', () => {
+  const h = createHarness();
+  try {
+    // 1. Capture personalized refAx=-0.96, refAy=+0.18, refAz=-0.18 over 1000ms
+    for (let i = 0; i < 60; i += 1) {
+      h.step({ ax: -0.96, ay: 0.18, az: -0.18, gx: 0.5, gy: 0.2, gz: -0.3, roll: 0, pitch: 0 }, 20);
+    }
+    // 2. Sit at +8 deg roll with matching accel -> refRoll adapts toward +8
+    for (let i = 0; i < 300; i += 1) {
+      h.step({ ax: -0.96, ay: 0.18, az: -0.18, gx: 0, gy: 0, gz: 0, roll: 8, pitch: 0 }, 20);
+    }
+    // 3. Deviation > 0.10g on ay (+0.30 vs +0.18) must not adapt
+    for (let i = 0; i < 200; i += 1) {
+      h.step({ ax: -0.95, ay: 0.30, az: -0.08, gx: 0, gy: 0, gz: 0, roll: -8, pitch: 0 }, 20);
+    }
+    // If refRoll stayed near +8, roll=20 (relRoll=12 < 20) does not trigger right
+    h.step({ ax: -0.96, ay: 0.18, az: -0.18, roll: 20 }, 20);
+    assert.deepEqual(h.events, []);
+    // roll=28 (relRoll=20) triggers right
+    h.step({ ax: -0.96, ay: 0.18, az: -0.18, roll: 28 }, 20);
+    assert.deepEqual(h.events, ['right']);
+  } finally {
+    h.cleanup();
+  }
+});
+
+test('LateralIssued unblocks when physically back at neutral even if roll drifted > lateralNeutralDeg', () => {
+  const h = createHarness();
+  try {
+    // Capture refAccel at neutral
+    for (let i = 0; i < 60; i += 1) {
+      h.step({ ax: -0.96, ay: 0.18, az: -0.18, gx: 0, gy: 0, gz: 0, roll: 0 }, 20);
+    }
+    // Trigger right move -> lateralIssued = true
+    h.step({ ax: -0.96, ay: 0.18, az: -0.18, roll: 22 }, 20);
+    assert.deepEqual(h.events, ['right']);
+    // Player physically returns to neutral accel, but roll has drifted to +9 deg (> lateralNeutralDeg=8)
+    for (let i = 0; i < 300; i += 1) {
+      h.step({ ax: -0.96, ay: 0.18, az: -0.18, gx: 0, gy: 0, gz: 0, roll: 9 }, 20);
+    }
+    // Should now be unblocked and able to trigger another right move at +29 deg (relRoll=20)
+    h.step({ ax: -0.96, ay: 0.18, az: -0.18, roll: 29 }, 20);
+    assert.deepEqual(h.events, ['right', 'right']);
+  } finally {
+    h.cleanup();
+  }
+});
