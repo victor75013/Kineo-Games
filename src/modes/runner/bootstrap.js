@@ -277,6 +277,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
 
   function update(dt, frameTime) {
     updateImuInput();
+    if (runnerGame.isPaused()) return;
     if (isModeActive) {
       hud.updateFps(frameTime);
       if (turnElapsed !== null) {
@@ -395,6 +396,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     stop,
     pause: runnerGame.pause,
     update,
+    isPaused: runnerGame.isPaused,
     isPlaying: () => runnerGame.isPlaying(),
     isActive: () => isModeActive,
     // Expose audio for external control if needed

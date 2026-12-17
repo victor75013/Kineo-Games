@@ -4,19 +4,20 @@ import * as THREE from '../../../core/three.js';
 export function facets(build) {
   const positions = [], normals = [], colors = [];
   const point = new THREE.Vector3();
-  const rotation = new THREE.Euler();
+  const angles = new THREE.Euler();
+  const rotation = new THREE.Quaternion();
   const tint = new THREE.Color();
   function part(shape, color, x,y,z, w,h,d, pitch=0,yaw=0,roll=0) {
     const { position, normal, color: vertexColor } = shape.attributes;
-    rotation.set(pitch,yaw,roll);
+    rotation.setFromEuler(angles.set(pitch,yaw,roll));
     tint.setHex(color);
     for (let i=0; i<(shape.index?.count ?? position.count); i++) {
       const k = shape.index ? shape.index.getX(i) : i;
       point.fromBufferAttribute(position,k);
-      point.set(point.x*w,point.y*h,point.z*d).applyEuler(rotation);
+      point.set(point.x*w,point.y*h,point.z*d).applyQuaternion(rotation);
       positions.push(point.x+x,point.y+y,point.z+z);
       point.fromBufferAttribute(normal,k);
-      point.set(point.x/w,point.y/h,point.z/d).normalize().applyEuler(rotation);
+      point.set(point.x/w,point.y/h,point.z/d).normalize().applyQuaternion(rotation);
       normals.push(point.x,point.y,point.z);
       colors.push(
         tint.r * (vertexColor?.getX(k) ?? 1),

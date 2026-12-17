@@ -11,6 +11,17 @@ export function startEngineLoop({ renderer, scene, camera, getActiveMode, adjust
   let needsRender = true;
   let previousMode = null;
 
+  let contextLost = false;
+  renderer.domElement.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    contextLost = true;
+    getActiveMode()?.pause?.();
+  });
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    contextLost = false;
+    needsRender = true;
+  });
+
   function loop() {
     requestAnimationFrame(loop);
     const frameTime = clock.getDelta();
@@ -20,14 +31,15 @@ export function startEngineLoop({ renderer, scene, camera, getActiveMode, adjust
       activeMode.update(Math.min(frameTime, 0.05), frameTime);
     }
 
-    if (activeMode || needsRender) {
+    if (contextLost) return;
+    const paused = activeMode?.isPaused?.();
+    const sample = activeMode && activeMode === previousMode && !paused && !document.hidden;
+    const resized = adjustRenderScale(sample ? Math.min(frameTime, 0.25) : 0);
+    if ((activeMode && !paused) || needsRender || resized || activeMode !== previousMode) {
       updateShadowCadence(activeMode?.isPlaying?.());
       renderer.render(scene, camera);
     }
-    if (activeMode && activeMode === previousMode && !document.hidden) {
-      adjustRenderScale(Math.min(frameTime, 0.25));
-    }
-    needsRender = Boolean(activeMode);
+    needsRender = false;
     previousMode = activeMode;
   }
 

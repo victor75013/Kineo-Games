@@ -37,20 +37,20 @@ const TRACK_VOLUMES = {
 };
 const FADE_DURATION = 1000; // ms
 
-function createAudioElement(url) {
+function createAudioElement(url, preload = 'auto') {
   const audio = new Audio(url);
   audio.loop = true;
   audio.volume = 0;
-  audio.preload = 'auto';
+  audio.preload = preload;
   return audio;
 }
 
 export function createAudioManager() {
   const tracks = {
     menu: createAudioElement(TRACK_URLS.menu),
-    run: createAudioElement(TRACK_URLS.run),
-    ruins: createAudioElement(TRACK_URLS.ruins),
-    defeat: createAudioElement(TRACK_URLS.defeat)
+    run: createAudioElement(TRACK_URLS.run, 'metadata'),
+    ruins: createAudioElement(TRACK_URLS.ruins, 'metadata'),
+    defeat: createAudioElement(TRACK_URLS.defeat, 'metadata')
   };
   const soundEffects = Object.fromEntries(
     Object.entries(SFX_URLS).map(([name, url]) => [name, createAudioElement(url)])
@@ -116,7 +116,7 @@ export function createAudioManager() {
       const startTime = performance.now();
 
       function step(now) {
-        const elapsed = now - startTime;
+        const elapsed = Math.max(0, now - startTime);
         const progress = Math.min(elapsed / duration, 1);
         const eased = 1 - Math.pow(1 - progress, 3);
         audio.volume = startVolume + (clampedTarget - startVolume) * eased;

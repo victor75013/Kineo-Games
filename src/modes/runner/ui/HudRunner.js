@@ -19,6 +19,8 @@ export function createHudRunner() {
   let startedWithSensor = false;
   let fpsElapsed = null;
   let fpsFrames = 0;
+  let displayedMeters;
+  let displayedGold;
 
   function showSensorStatus() {
     sensorStatus.toggleAttribute('data-connected', sensorConnected);
@@ -27,10 +29,12 @@ export function createHudRunner() {
 
   return {
     showScore(distance, gold) {
-      const score = RUNNER_TEXTS.score(calculateRunnerScore(distance, gold), distance);
-      if (hudElement.textContent !== score) hudElement.textContent = score;
-      const count = String(gold);
-      if (goldCount.textContent !== count) goldCount.textContent = count;
+      const meters = Math.floor(distance);
+      if (meters === displayedMeters && gold === displayedGold) return;
+      hudElement.textContent = RUNNER_TEXTS.score(calculateRunnerScore(distance, gold), distance);
+      if (gold !== displayedGold) goldCount.textContent = String(gold);
+      displayedMeters = meters;
+      displayedGold = gold;
     },
     setVisible(visible) {
       hudElement.style.display = visible ? 'block' : 'none';

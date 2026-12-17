@@ -51,6 +51,7 @@ export function createRunnerGame({
   let character;
   let crash = null;
   let kangarooStumble = null;
+  const previousReapers = new Map();
 
   const pauseButton = document.getElementById('pause-btn');
   const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -335,6 +336,8 @@ export function createRunnerGame({
 
     flightTime: () => reducedMotion?.matches ? Infinity : launchTime,
 
+    isPaused: () => state === 'paused',
+
     isPlaying() {
       return state === 'playing';
     },
@@ -363,7 +366,7 @@ export function createRunnerGame({
       const dz = launchDistance(launchTime) - launchDistance(previousTime);
       distance += dz;
       const previousBox = player.getCollisionBox();
-      const previousReapers = new Map();
+      previousReapers.clear();
       for (const { reaper, segment } of track.getSceneryObstacles()) {
         if (reaper?.isReady() && segment.visible) {
           previousReapers.set(reaper, { position: reaper.position(), segmentZ: segment.position.z });
@@ -424,7 +427,9 @@ export function createRunnerGame({
         track.splashThroughPuddle(playerBox, previousBox, dz);
       }
       const activeObstacles = obstacles.getActive();
-      for (const obstacle of activeObstacles.concat(track.getSceneryObstacles())) {
+      const scenery = track.getSceneryObstacles();
+      for (let i = 0; i < activeObstacles.length + scenery.length; i++) {
+        const obstacle = i < activeObstacles.length ? activeObstacles[i] : scenery[i - activeObstacles.length];
         const { reaper, segment } = obstacle;
         if (reaper) {
           const previous = previousReapers.get(reaper);

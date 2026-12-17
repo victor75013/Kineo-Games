@@ -33,6 +33,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
     waterGaps, waterGapHalfLength, bridgeHalfWidth, updateRiver, updateRuinedScenery
   } = createTrackSegments();
   const { segmentLength, segmentCount, lanes } = RUNNER_CONFIG;
+  const noObstacles = Object.freeze([]);
   const gapSegments = new Set(waterGaps);
   const crossings = segments.filter(segment => segment.userData.kangaroo);
   const loopLength = segmentLength * segmentCount;
@@ -187,7 +188,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
       return ruinedSector((section % segmentCount + segmentCount) % segmentCount);
     },
     isUnderwater: () => underwater,
-    getSceneryObstacles: () => ruined && !underwater ? sceneryObstacles : [],
+    getSceneryObstacles: () => ruined && !underwater ? sceneryObstacles : noObstacles,
     heightAt: z => passage && passage.s<LEVEL ? rampY(passage.s-z,passage.entering) :
       underwater ? 0 : elevation.heightAt(z),
     passage: () => passage,

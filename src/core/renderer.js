@@ -13,29 +13,43 @@ export function createRenderer() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  renderer.setSize(window.innerWidth, window.innerHeight);
   let renderScale = 1;
+  let resizePending = false;
+  const size = new THREE.Vector2();
   function applyRenderScale() {
-    const viewportPixels = window.innerWidth * window.innerHeight;
-    const pixelRatio = Math.min(window.devicePixelRatio, 2, Math.sqrt(3_000_000 / viewportPixels));
-    renderer.setPixelRatio(pixelRatio * renderScale);
+    const width = Math.max(1, window.innerWidth);
+    const height = Math.max(1, window.innerHeight);
+    const pixelRatio = Math.min(window.devicePixelRatio, 2, Math.sqrt(3_000_000 / (width * height)));
+    const ratio = pixelRatio * renderScale;
+    const canvas = renderer.domElement;
+    renderer.getSize(size);
+    if (size.x === width && size.y === height && renderer.getPixelRatio() === ratio
+        && canvas.style.width) return false;
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setDrawingBufferSize(width, height, ratio);
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
+    return true;
   }
   applyRenderScale();
   document.body.appendChild(renderer.domElement);
 
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    applyRenderScale();
-  });
+  // Resize only before drawing. Changing either canvas dimension clears its pixels.
+  window.addEventListener('resize', () => { resizePending = true; });
 
   let sampleTime = 0;
   let sampleFrames = 0;
   function adjustRenderScale(frameTime) {
+    if (resizePending) {
+      resizePending = false;
+      sampleTime = sampleFrames = 0;
+      return applyRenderScale();
+    }
+    if (!frameTime) return false;
     sampleTime += frameTime;
     sampleFrames++;
-    if (sampleTime < 2) return;
+    if (sampleTime < 2) return false;
 
     const average = sampleTime / sampleFrames;
     sampleTime = 0;
@@ -43,9 +57,9 @@ export function createRenderer() {
     const nextScale = average > 1 / 47 ? Math.max(0.65, renderScale - 0.1)
       : average < 1 / 58 ? Math.min(1, renderScale + 0.05)
       : renderScale;
-    if (nextScale === renderScale) return;
+    if (nextScale === renderScale) return false;
     renderScale = nextScale;
-    applyRenderScale();
+    return applyRenderScale();
   }
 
   let refreshShadows = true;

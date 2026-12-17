@@ -1,4 +1,5 @@
 import * as THREE from '../../../core/three.js';
+import { SceneryGroup } from './SceneryGroup.js';
 
 const stoneGeometry = new THREE.IcosahedronGeometry(1, 0);
 const logGeometry = new THREE.CylinderGeometry(0.075, 0.09, 0.68, 7);
@@ -10,28 +11,34 @@ const flame = new THREE.MeshBasicMaterial({ color: 0xffc65d });
 
 export function createRunnerFires(scene, segments, halfTrack, waterGaps) {
   const fires = [];
+  const transform = new THREE.Object3D();
   segments.forEach((segment, index) => {
     if (index % 3 === 2) return;
     const side = index % 2 ? 1 : -1;
-    const fire = new THREE.Group();
+    const fire = new SceneryGroup();
     const z = index % 3 === 0 ? -1.7 : 1.6;
     fire.position.set(side * (halfTrack + 0.75), -0.09, waterGaps.includes(segment) ? Math.sign(z) * 3.5 : z);
     fire.visible = false;
     segment.add(fire);
-    for (let stone = 0; stone < 6; stone++) {
+    const stones = new THREE.InstancedMesh(stoneGeometry, darkStone, 6);
+    stones.receiveShadow = true;
+    transform.rotation.set(0, 0, 0);
+    transform.scale.set(0.13, 0.095, 0.12);
+    for (let stone = 0; stone < stones.count; stone++) {
       const angle = stone * Math.PI / 3;
-      const mesh = new THREE.Mesh(stoneGeometry, darkStone);
-      mesh.scale.set(0.13, 0.095, 0.12);
-      mesh.position.set(Math.cos(angle) * 0.37, 0.07, Math.sin(angle) * 0.37);
-      mesh.receiveShadow = true;
-      fire.add(mesh);
+      transform.position.set(Math.cos(angle) * 0.37, 0.07, Math.sin(angle) * 0.37);
+      transform.updateMatrix();
+      stones.setMatrixAt(stone, transform.matrix);
     }
-    for (const angle of [-0.6, 0.65]) {
-      const log = new THREE.Mesh(logGeometry, charredWood);
-      log.position.y = 0.11;
-      log.rotation.set(Math.PI / 2, 0, angle, 'YXZ');
-      fire.add(log);
+    const logs = new THREE.InstancedMesh(logGeometry, charredWood, 2);
+    transform.position.set(0, 0.11, 0);
+    transform.scale.setScalar(1);
+    for (const [i, angle] of [-0.6, 0.65].entries()) {
+      transform.rotation.set(Math.PI / 2, 0, angle, 'YXZ');
+      transform.updateMatrix();
+      logs.setMatrixAt(i, transform.matrix);
     }
+    fire.add(stones, logs);
     const flames = new THREE.Group();
     flames.position.y = 0.15;
     const orange = new THREE.Mesh(flameGeometry, ember);

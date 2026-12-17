@@ -16,19 +16,11 @@ const highlight = new THREE.MeshPhongMaterial({ color: 0xffdd76, shininess: 55 }
 
 export function createCoinLogic(scene) {
   const coins = [];
+  const spareCoins = [];
   let remaining = 0;
 
-  function spawnCoin(obstacles, groundHeightAt, heightAt, offsetAt) {
-    const safeLanes = RUNNER_CONFIG.lanes.filter(x => obstacles.every(({ mesh, hz }) =>
-      mesh.position.x !== x || Math.abs(mesh.position.z - spawnZ) > hz + 4
-    ));
-    if (!safeLanes.length) return;
-    const x = safeLanes[Math.floor(Math.random() * safeLanes.length)];
-
+  function createCoin() {
     const coin = new THREE.Group();
-    coin.userData.height = coinY + groundHeightAt(spawnZ, x);
-    coin.position.set(x, coin.userData.height + heightAt(spawnZ), spawnZ);
-    applyTrackOffset(coin, offsetAt);
     coin.add(new THREE.Mesh(coinGeometry, gold));
     for (const side of [-1, 1]) {
       const rim = new THREE.Mesh(rimGeometry, highlight);
@@ -38,13 +30,37 @@ export function createCoinLogic(scene) {
       stamp.rotation.y = side < 0 ? Math.PI : 0;
       coin.add(rim, stamp);
     }
+    for (const part of coin.children) {
+      part.updateMatrix();
+      part.matrixAutoUpdate = false;
+    }
+    return coin;
+  }
+
+  function recycle(coin) {
+    scene.remove(coin);
+    spareCoins.push(coin);
+  }
+
+  function spawnCoin(obstacles, groundHeightAt, heightAt, offsetAt) {
+    const safeLanes = RUNNER_CONFIG.lanes.filter(x => obstacles.every(({ mesh, hz }) =>
+      mesh.position.x !== x || Math.abs(mesh.position.z - spawnZ) > hz + 4
+    ));
+    if (!safeLanes.length) return;
+    const x = safeLanes[Math.floor(Math.random() * safeLanes.length)];
+
+    const coin = spareCoins.pop() ?? createCoin();
+    coin.rotation.y = 0;
+    coin.userData.height = coinY + groundHeightAt(spawnZ, x);
+    coin.position.set(x, coin.userData.height + heightAt(spawnZ), spawnZ);
+    applyTrackOffset(coin, offsetAt);
     scene.add(coin);
     coins.push(coin);
   }
 
   return {
     reset() {
-      coins.forEach(coin => scene.remove(coin));
+      coins.forEach(recycle);
       coins.length = 0;
       remaining = 0;
     },
@@ -69,7 +85,7 @@ export function createCoinLogic(scene) {
           hz: radius
         });
         if (pickedUp || coin.position.z > RUNNER_CONFIG.despawnZ) {
-          scene.remove(coin);
+          recycle(coin);
           coins.splice(index, 1);
           if (pickedUp) collected++;
         }
