@@ -7,6 +7,7 @@
 const TRACK_URLS = {
   menu: new URL('../../../../assets/runner/audio/menu-music.ogg', import.meta.url).href,
   run: new URL('../../../../assets/runner/audio/run-music.ogg', import.meta.url).href,
+  ruins: new URL('../../../../assets/runner/audio/onizuka-instrumental.mp3', import.meta.url).href,
   defeat: new URL('../../../../assets/runner/audio/defeat-music.mp3', import.meta.url).href
 };
 
@@ -31,6 +32,7 @@ const SFX_URLS = {
 const TRACK_VOLUMES = {
   menu: 0.25,
   run: 0.4,
+  ruins: 0.4,
   defeat: 0.4
 };
 const FADE_DURATION = 1000; // ms
@@ -47,6 +49,7 @@ export function createAudioManager() {
   const tracks = {
     menu: createAudioElement(TRACK_URLS.menu),
     run: createAudioElement(TRACK_URLS.run),
+    ruins: createAudioElement(TRACK_URLS.ruins),
     defeat: createAudioElement(TRACK_URLS.defeat)
   };
   const soundEffects = Object.fromEntries(
@@ -228,8 +231,8 @@ export function createAudioManager() {
     return playTrack('menu');
   }
 
-  function playRun() {
-    return playTrack('run');
+  function playRun(ruined = false) {
+    return playTrack(ruined ? 'ruins' : 'run');
   }
 
   function playDefeat() {
