@@ -3087,9 +3087,10 @@ body:has(#coaching-entry:not([hidden])) {
   white-space: nowrap;
 }
 
-/* Les boutons gardent leur hauteur normale, empilés en haut. */
+/* Boutons et répétitions gardent leur hauteur normale et sont
+   centrés verticalement dans la colonne de gauche. */
 #coaching-training-dialog .coaching-training-console {
-  align-content: start;
+  align-content: center;
 }
 
 /* Entraînement : un peu plus d'air entre les boutons et le bloc
@@ -3100,4 +3101,20 @@ body:has(#coaching-entry:not([hidden])) {
 
 #coaching-training-dialog .coaching-training-actions {
   gap: .9rem;
+}
+
+/* Molettes de la série centrées, qu'il y en ait une (répétitions)
+   ou deux (répétitions + maintien). */
+.coaching-training-settings {
+  display: flex;
+  justify-content: center;
+  gap: 1.25rem;
+}
+
+.coaching-training-settings > .coaching-wheel {
+  flex: 0 1 11rem;
+}
+
+.coaching-training-settings > .coaching-wheel[hidden] {
+  display: none;
 }
