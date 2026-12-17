@@ -25,9 +25,9 @@ function useWaterDistance(shader) {
   );
 }
 
-export function createTunnelSurface(color, kind, time, { caustic, ...options } = {}) {
+export function createTunnelSurface(color, kind, time, { caustic, limestone, ...options } = {}) {
   const material = new THREE.MeshLambertMaterial({ color, ...options });
-  material.customProgramCacheKey = () => 'tunnel-surface-' + kind;
+  material.customProgramCacheKey = () => 'tunnel-surface-' + kind + (limestone ? '-limestone' : '');
   material.onBeforeCompile = shader => {
     shader.uniforms.tunnelTime = time;
     shader.uniforms.causticTint = caustic ?? { value: new THREE.Color(palette.caustic) };
@@ -36,6 +36,21 @@ export function createTunnelSurface(color, kind, time, { caustic, ...options } =
       '#include <begin_vertex>\ntunnelPosition = (modelMatrix * vec4(position, 1.0)).xyz;'
     );
     if (kind !== 'deck') useWaterDistance(shader);
+    if (limestone) {
+      shader.uniforms.limestone = { value: limestone };
+      shader.vertexShader = 'varying vec3 limestonePosition;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\nlimestonePosition = position;'
+      );
+      shader.fragmentShader = 'varying vec3 limestonePosition; uniform sampler2D limestone;\n' +
+        shader.fragmentShader.replace('#include <map_fragment>', `
+          #include <map_fragment>
+          vec3 pos = limestonePosition;
+          vec2 uv = (pos.xz + pos.y * vec2(0.65, 0.41)) * 0.25;
+          float grain = texture2D(limestone, uv).r;
+          float detail = 1.0 - smoothstep(13.0, 55.0, length(waterViewPosition));
+          diffuseColor.rgb *= mix(1.0, 0.67 + 0.60 * grain, detail);
+        `);
+    }
     if (kind === 'deck') {
       shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
         #ifdef USE_MAP
@@ -132,12 +147,16 @@ function createSuspension(time) {
 export function createTunnelScenery(radius, length, time, caustic) {
   const smoothstep = THREE.MathUtils.smoothstep;
   const reefMaterial = createReefMaterial(time);
-  const stone = new THREE.IcosahedronGeometry(1, 1);
+  const stone = new THREE.IcosahedronGeometry(1, 2);
   const pebble = new THREE.DodecahedronGeometry(1, 0);
   const masonry = new THREE.BoxGeometry(1, 1, 1);
-  const rockMaterial = createTunnelSurface(0xffffff, 'sand', time, { vertexColors: true, caustic });
+  const limestoneUrl = new URL('../../../../assets/runner/art/underwater-limestone.jpg', import.meta.url);
+  const limestone = new THREE.TextureLoader().load(limestoneUrl.href);
+  limestone.wrapS = limestone.wrapT = THREE.MirroredRepeatWrapping;
+  limestone.anisotropy = 4;
+  const rockMaterial = createTunnelSurface(0xffffff, 'sand', time, { vertexColors: true, caustic, limestone });
   const wreckMaterial = createTunnelSurface(0xffffff, 'sand', time, { vertexColors: true, side: THREE.DoubleSide, caustic });
-  const sandMaterial = createTunnelSurface(palette.riverbed, 'sand', time, { vertexColors: true, caustic });
+  const sandMaterial = createTunnelSurface(palette.riverbed, 'sand', time, { vertexColors: true, caustic, limestone });
   const plantMaterial = createCurrentMaterial(time);
   const pointsMaterial = createSuspension(time);
 
@@ -223,10 +242,10 @@ export function createTunnelScenery(radius, length, time, caustic) {
           const outer = outcrop > 0;
           const x = side * (radius + (outer ? 29 + outcrop * 9 : 13) + random() * 6);
           const z = (random() - 0.5) * length;
-          const size = outer ? 2.15 + random() * 2.6 : 1.25 + random() * 0.94;
+          const size = outer ? 1.65 + random() * 1.9 : 1.25 + random() * 0.94;
           const color = palette.stones[(outcrop + section) % palette.stones.length];
           if (overlapsHull(x, z, size * 1.4)) continue;
-          add(stone, color, x, depth(x, z) - size * 0.21, z, size * 1.59, size * 1.05, size * 1.44,
+          add(stone, color, x, depth(x, z) - size * 0.18, z, size * 1.59, size * 0.64, size * 1.44,
             random() * 0.62, random() * Math.PI, random() * 0.58);
           for (let chip = 0; chip < 4; chip++) {
             const px = x + (random() - 0.5) * size * 4.1;

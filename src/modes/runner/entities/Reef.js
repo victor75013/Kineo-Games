@@ -11,14 +11,18 @@ export function createReefMaterial(time) {
         transformed.x += sway * sin(tide*1.6+position.z*1.2+position.y);
         sea=transformed;
       `);
-    shader.fragmentShader='varying vec3 sea; uniform float tide;\n'+shader.fragmentShader.replace(
+    shader.vertexShader = 'varying vec3 reefView;\n' + shader.vertexShader.replace(
+      '#include <fog_vertex>', '#include <fog_vertex>\nreefView = mvPosition.xyz;'
+    );
+    shader.fragmentShader='varying vec3 sea; varying vec3 reefView; uniform float tide;\n'+shader.fragmentShader.replace(
       '#include <color_fragment>', `
         #include <color_fragment>
         float depth = smoothstep(7.,23.,abs(sea.x));
         float sun = sin(sea.z*1.6+sea.y*.9+sin(sea.x*2.+tide*.6));
         diffuseColor.rgb *= .93+.12*sun;
         diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.11,.55,.62),depth*.68);
-      `);
+      `).replace('#include <fog_fragment>',
+        THREE.ShaderChunk.fog_fragment.replaceAll('vFogDepth', 'length(reefView)'));
   };
   return material;
 }
@@ -105,10 +109,6 @@ export function reef(section, radius, length, material, depth) {
   }
 
   for(const side of [-1,1]) {
-    for(let i=0;i<8;i++) {
-      const x=side*(radius+26+rand()*5), z=(rand()-.5)*length;
-      rock(x,-3.6,z,2.1+rand()*3.2,4.2+rand()*6);
-    }
     for(let i=0;i<7;i++) {
       const x=side*(radius+1.55+rand()*.85),z=length*((i+.5)/7-.5);
       const y=-1.24+rand()*1.57;
