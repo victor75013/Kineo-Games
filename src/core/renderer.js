@@ -9,9 +9,12 @@ import * as THREE from './three.js';
 export function createRenderer() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 200);
-  const renderer = new THREE.WebGLRenderer({ antialias: false });
+  const lowEndHardware = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+    (navigator.deviceMemory && navigator.deviceMemory <= 4);
+  const maxPixels = lowEndHardware ? 1_800_000 : 3_000_000;
+  const renderer = new THREE.WebGLRenderer({ antialias: !lowEndHardware });
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.BasicShadowMap;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   let renderScale = 1;
   let resizePending = false;
@@ -19,7 +22,7 @@ export function createRenderer() {
   function applyRenderScale() {
     const width = Math.max(1, window.innerWidth);
     const height = Math.max(1, window.innerHeight);
-    const pixelRatio = Math.min(window.devicePixelRatio, 2, Math.sqrt(1_800_000 / (width * height)));
+    const pixelRatio = Math.min(window.devicePixelRatio, 2, Math.sqrt(maxPixels / (width * height)));
     const ratio = pixelRatio * renderScale;
     const canvas = renderer.domElement;
     renderer.getSize(size);
