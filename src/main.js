@@ -26,7 +26,7 @@ const { scene, camera, renderer, adjustRenderScale, updateShadowCadence } = crea
 setupFullscreenButton();
 setupMenuNavigation();
 const imuConnection = createImuConnectionModel();
-const emgConnection = createEmgConnection();
+const emgConnection = createEmgConnection(null, imuConnection);
 let imuDebug;
 const homeScreen = createHomeScreen(imuConnection, emgConnection, () => {
   if (!imuDebug) {

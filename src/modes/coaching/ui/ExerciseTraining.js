@@ -219,18 +219,19 @@ export function createExerciseTraining(getOrientation, emgConnection) {
   function renderEmgSetup() {
     const connected = emgConnection.isConnected();
     const busy = emgState === 'connecting' || emgState === 'disconnecting';
-    emgButton.disabled = !emgConnection.isSupported || busy;
+    emgButton.disabled = !emgConnection.isSupported || busy || emgState === 'emg-unavailable';
     setText(emgButton, connected ? 'Calibrer et démarrer avec l’EMG' : 'Connecter le capteur EMG');
-    let message = 'Branche l’Arduino en USB pour démarrer avec le capteur EMG.';
-    if (!emgConnection.isSupported) message = 'Connexion USB disponible dans Chrome ou Edge depuis localhost.';
+    let message = 'Connecte la Nano KINEO_SENSOR en Bluetooth pour démarrer avec le capteur EMG.';
+    if (!emgConnection.isSupported) message = 'Connexion Bluetooth disponible dans Chrome ou Edge depuis localhost.';
     else if (connected) {
       const threshold = getEmgActivationAdc(currentKey).toLocaleString('fr-FR');
       message = `EMG connecté. Seuil de cet exercice : ${threshold} ADC. Relâche le muscle pour la calibration.`;
     }
-    else if (busy) message = 'Connexion USB en cours…';
-    else if (emgState === 'unavailable') message = 'Port série indisponible. Ferme le moniteur série Arduino puis réessaie.';
-    else if (emgState === 'cancelled') message = 'Aucun port sélectionné. Choisis le port de l’Arduino pour continuer.';
-    else if (emgState === 'interrupted') message = 'Connexion EMG interrompue. Rebranche l’Arduino puis réessaie.';
+    else if (busy) message = 'Connexion Bluetooth en cours…';
+    else if (emgState === 'unavailable') message = 'Connexion Bluetooth impossible. Vérifie que la Nano est allumée.';
+    else if (emgState === 'cancelled') message = 'Sélection annulée. Choisis KINEO_SENSOR pour continuer.';
+    else if (emgState === 'disconnected') message = 'Connexion interrompue. Reconnecte la Nano.';
+    else if (emgState === 'emg-unavailable') message = 'Flux EMG indisponible. Vérifie le sketch combiné, puis reconnecte la Nano depuis Test EMG.';
     setText(emgStatus, message);
   }
   emgConnection.subscribe(state => {

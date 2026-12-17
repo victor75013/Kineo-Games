@@ -171,8 +171,9 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       if (!weatherPrepared) weather.pick(surfaceWeather());
       weatherPrepared = false;
       audio.stopSfx();
-      if (track.isRuined()) weather.restartImpact();
-      else audio.playRun().catch(() => { });
+      const ruined = track.isRuined();
+      if (ruined) weather.restartImpact();
+      audio.playRun(ruined).catch(() => { });
     },
     onCoinCollected: () => playSfx('coin'),
     onImpact: ({ type }) => {
@@ -198,7 +199,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       audio.resume().catch(() => { });
     },
     onGameOver: result => {
-      if (track.isRuined()) audio.stopSfx();
+      if (track.isRuined()) audio.stop().catch(() => { });
       fadeScene();
       runnerGame.stop();
       preview(false, true);

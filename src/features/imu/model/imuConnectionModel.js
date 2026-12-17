@@ -2,6 +2,7 @@ import { createWebBluetoothImuConnector, DeviceSelectionCancelled } from '../api
 import { createImuSignalFilter } from '../lib/imuSignalFilter.js';
 import { IMU_CONFIG } from '../config/imuConfig.js';
 import { parseMagnetometerMeasurement, MAG_DATA_CHAR_UUID } from '../lib/parseImuMeasurement.js';
+import { EMG_DATA_CHAR_UUID } from '../../emg/parseEmgPacket.js';
 
 const INITIAL_STATE = {
   status: 'idle',
@@ -61,6 +62,7 @@ export function createImuConnectionModel() {
   const connector = createWebBluetoothImuConnector();
   const filter = createImuSignalFilter();
   const sampleListeners = new Set();
+  const emgPacketListeners = new Set();
   const listeners = new Set();
   let disposeDisconnection = () => {};
   let magStaleTimer = null;
@@ -131,6 +133,13 @@ export function createImuConnectionModel() {
           const uuid = typeof rawMeasurement?.uuid === 'string'
             ? rawMeasurement.uuid.trim().toLowerCase()
             : '';
+
+          if (uuid === EMG_DATA_CHAR_UUID) {
+            if (rawMeasurement.type === 'notification') {
+              emgPacketListeners.forEach(fn => fn(rawMeasurement.bytes));
+            }
+            return;
+          }
 
           if (uuid === MAG_DATA_CHAR_UUID) {
             if (rawMeasurement.type === 'notification') {
@@ -509,6 +518,10 @@ export function createImuConnectionModel() {
 
   return {
     subscribe,
+    onEmgPacket(fn) {
+      emgPacketListeners.add(fn);
+      return () => emgPacketListeners.delete(fn);
+    },
     onSample(fn) {
       sampleListeners.add(fn);
       return () => sampleListeners.delete(fn);

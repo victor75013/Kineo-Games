@@ -13,6 +13,17 @@ const messages = {
 };
 
 export function setupEmgMonitor(dialog, trigger, connection) {
+  const bluetooth = connection.transport === 'bluetooth';
+  const bluetoothMessages = {
+    idle: 'Connecte la Nano KINEO_SENSOR pour recevoir l’IMU et l’EMG.',
+    connecting: 'Sélectionne KINEO_SENSOR dans la fenêtre Bluetooth.',
+    connected: 'Nano connectée en Bluetooth. IMU et EMG actifs.',
+    disconnected: 'Nano déconnectée.',
+    cancelled: 'Sélection Bluetooth annulée.',
+    unavailable: 'Connexion Bluetooth impossible. Vérifie que la Nano est allumée.',
+    'emg-unavailable': 'Nano connectée, mais le flux EMG est indisponible. Vérifie que le sketch combiné est chargé.'
+  };
+  let canDisconnect = false;
   const signal = { keys: ['emg'], labels: ['Signal EMG'], unit: 'ADC', range: [0, 4095] };
   const chart = createImuMonitor(dialog, null, signal);
   const measurements = dialog.querySelector('#emg-measurements');
@@ -59,10 +70,11 @@ export function setupEmgMonitor(dialog, trigger, connection) {
   }
 
   connection.subscribe(state => {
-    status.textContent = connection.isSupported ? messages[state]
-      : 'Port série indisponible ici. Ouvre le jeu dans Chrome ou Edge depuis localhost.';
+    status.textContent = connection.isSupported ? (bluetooth ? bluetoothMessages : messages)[state]
+      : 'Ouvre le jeu dans Chrome ou Edge depuis localhost pour connecter la Nano.';
     toggle.disabled = !connection.isSupported || state === 'connecting' || state === 'disconnecting';
-    toggle.textContent = state === 'connected' || state === 'disconnecting' ? 'Déconnecter' : 'Connecter par USB';
+    canDisconnect = ['connected', 'disconnecting', 'emg-unavailable'].includes(state);
+    toggle.textContent = canDisconnect ? 'Déconnecter' : bluetooth ? 'Connecter la Nano' : 'Connecter par USB';
     if (state === 'connected') {
       for (const muscle of muscles) muscle.samples.length = 0;
       previousFilteredSample = undefined;
@@ -107,7 +119,7 @@ export function setupEmgMonitor(dialog, trigger, connection) {
   dialog.addEventListener('close', () => {
     if (!dialog.open) chart.stop();
   });
-  toggle.onclick = () => connection.isConnected() ? connection.disconnect() : connection.connect();
+  toggle.onclick = () => canDisconnect ? connection.disconnect() : connection.connect();
   smoothing.onclick = () => {
     selectedMuscle.smooth = !selectedMuscle.smooth;
     updatePlotStyle();

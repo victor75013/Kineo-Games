@@ -98,6 +98,14 @@ test('Runner music stays exclusive and starts again cleanly after stopping', asy
   assert.ok(playingTracks()[0].src.endsWith('/run-music.ogg'));
 
   await manager.stop();
+  await manager.playRun(true);
+  assert.equal(playingTracks().length, 1);
+  assert.ok(playingTracks()[0].src.endsWith('/onizuka-instrumental.mp3'));
+  await manager.pause();
+  assert.equal(playingTracks().length, 0);
+  await manager.resume();
+  assert.ok(playingTracks()[0].src.endsWith('/onizuka-instrumental.mp3'));
+  await manager.stop();
   await manager.playRun();
   assert.equal(playingTracks().length, 1);
   assert.ok(playingTracks()[0].src.endsWith('/run-music.ogg'));
