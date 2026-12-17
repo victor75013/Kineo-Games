@@ -200,15 +200,14 @@ export function createPlayerLogic(scene) {
       }
     },
 
-    getCollisionBox() {
-      return {
-        x: player.position.x,
-        grounded,
-        minY: jumpY,
-        maxY: jumpY + RUNNER_CONFIG.player.height * rig.scale.y,
-        halfW: RUNNER_CONFIG.player.halfWidth,
-        halfZ: RUNNER_CONFIG.player.halfDepth
-      };
+    getCollisionBox(out = {}) {
+      out.x = player.position.x;
+      out.grounded = grounded;
+      out.minY = jumpY;
+      out.maxY = jumpY + RUNNER_CONFIG.player.height * rig.scale.y;
+      out.halfW = RUNNER_CONFIG.player.halfWidth;
+      out.halfZ = RUNNER_CONFIG.player.halfDepth;
+      return out;
     }
   };
 }

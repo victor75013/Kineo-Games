@@ -71,6 +71,7 @@ export function createCoinLogic(scene) {
     update(dt, distance, playerBox, obstacles, groundHeightAt = () => 0,
       blocksSpawnBetween = () => false, heightAt = () => 0, offsetAt = () => 0) {
       let collected = 0;
+      const coinHx = radius + 0.1;
       for (let index = coins.length - 1; index >= 0; index--) {
         const coin = coins[index];
         const previousZ = coin.position.z;
@@ -79,14 +80,13 @@ export function createCoinLogic(scene) {
         coin.rotation.y += dt * 4;
         applyTrackOffset(coin, offsetAt);
         const nearestZ = Math.max(previousZ, Math.min(0, coin.position.z));
-        const pickedUp = checkPlayerObstacleCollision(playerBox, {
-          x: coin.position.x,
-          z: nearestZ,
-          minY: coin.userData.height - radius,
-          maxY: coin.userData.height + radius,
-          hx: radius + 0.1,
-          hz: radius
-        });
+        let pickedUp = false;
+        if (Math.abs(nearestZ) < radius + playerBox.halfZ) {
+          pickedUp =
+            Math.abs(coin.position.x - playerBox.x) < coinHx + playerBox.halfW - 0.1 &&
+            playerBox.minY < coin.userData.height + radius &&
+            playerBox.maxY > coin.userData.height - radius;
+        }
         if (pickedUp || coin.position.z > RUNNER_CONFIG.despawnZ) {
           recycle(coin);
           coins.splice(index, 1);

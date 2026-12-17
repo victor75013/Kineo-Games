@@ -6,6 +6,34 @@ const modelUrl = new URL('../../../../dieu-de-la-mort-v2.glb', import.meta.url);
 const loader = new GLTFLoader();
 let reaperAsset;
 
+// Use Three's uniform skinning path for this small rig. Each instance needs
+// its own uniform values, but all six materials share the same GPU program.
+function useReaperUniforms(mesh) {
+  if (!mesh.isSkinnedMesh || mesh.skeleton.bones.length !== 19) return;
+  const { skeleton } = mesh;
+  mesh.material = mesh.material.clone();
+  mesh.material.onBeforeCompile = (shader, renderer) => {
+    const { floatVertexTextures, maxVertexUniforms } = renderer.capabilities;
+    if (!floatVertexTextures || maxVertexUniforms < 256) return;
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <skinning_pars_vertex>',
+      '#undef BONE_TEXTURE\n#undef MAX_BONES\n#define MAX_BONES 19\n#include <skinning_pars_vertex>'
+    );
+    // r128 replaces the matrix array with a padded texture buffer on first draw.
+    // Keep a view of the live matrices, without copying them on each frame.
+    let source, matrices;
+    shader.uniforms.boneMatrices = {
+      get value() {
+        if (source !== skeleton.boneMatrices) {
+          source = skeleton.boneMatrices;
+          matrices = source.subarray(0, 19 * 16);
+        }
+        return matrices;
+      }
+    };
+  };
+}
+
 function loadReaper() {
   reaperAsset ??= loader.loadAsync(modelUrl.href).then(({ scene, animations }) => {
     const bounds = new THREE.Box3().setFromObject(scene);
@@ -50,6 +78,7 @@ export function createRuinedReaper(phase) {
     if (!asset) return;
     const { scene, walk } = asset;
     const model = SkeletonUtils.clone(scene);
+    model.traverse(useReaperUniforms);
     group.add(model);
     arm = model.getObjectByName('bras_d');
     forearm = model.getObjectByName('avantbras_d');
@@ -69,7 +98,7 @@ export function createRuinedReaper(phase) {
   return {
     group,
     isReady: () => Boolean(hand),
-    position: () => group.getWorldPosition(new THREE.Vector3()),
+    position: (out = new THREE.Vector3()) => group.getWorldPosition(out),
     update: time => updateWalk(time),
     grab(target) {
       const position = group.getWorldPosition(new THREE.Vector3());

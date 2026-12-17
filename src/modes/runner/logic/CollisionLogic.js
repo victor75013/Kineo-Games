@@ -14,25 +14,46 @@ export function checkPlayerObstacleCollision(playerBox, obstacleBox) {
 export function checkMovingObstacleCollision(previousPlayer, player, previous, current, bounds) {
   const horizontal = player.halfW + bounds.hx - 0.1;
   const depth = player.halfZ + bounds.hz;
-  const margins = (runner, obstacle) => [
-    horizontal + runner.x - obstacle.x,
-    horizontal - runner.x + obstacle.x,
-    depth + obstacle.z,
-    depth - obstacle.z,
-    obstacle.y + bounds.maxY - runner.minY,
-    runner.maxY - obstacle.y - bounds.minY
-  ];
-  const before = margins(previousPlayer, previous);
-  const after = margins(player, current);
   let enter = 0;
   let exit = 1;
-  for (let index = 0; index < before.length; index++) {
-    const start = before[index];
-    const end = after[index];
-    if (start <= 0 && end <= 0) return false;
-    if (start < 0) enter = Math.max(enter, start / (start - end));
-    if (end < 0) exit = Math.min(exit, start / (start - end));
-  }
+
+  // 6-axis slab test without allocating intermediate arrays or closures.
+  let s = horizontal + previousPlayer.x - previous.x;
+  let e = horizontal + player.x - current.x;
+  if (s <= 0 && e <= 0) return false;
+  if (s < 0) enter = Math.max(enter, s / (s - e));
+  if (e < 0) exit = Math.min(exit, s / (s - e));
+
+  s = horizontal - previousPlayer.x + previous.x;
+  e = horizontal - player.x + current.x;
+  if (s <= 0 && e <= 0) return false;
+  if (s < 0) enter = Math.max(enter, s / (s - e));
+  if (e < 0) exit = Math.min(exit, s / (s - e));
+
+  s = depth + previous.z;
+  e = depth + current.z;
+  if (s <= 0 && e <= 0) return false;
+  if (s < 0) enter = Math.max(enter, s / (s - e));
+  if (e < 0) exit = Math.min(exit, s / (s - e));
+
+  s = depth - previous.z;
+  e = depth - current.z;
+  if (s <= 0 && e <= 0) return false;
+  if (s < 0) enter = Math.max(enter, s / (s - e));
+  if (e < 0) exit = Math.min(exit, s / (s - e));
+
+  s = previous.y + bounds.maxY - previousPlayer.minY;
+  e = current.y + bounds.maxY - player.minY;
+  if (s <= 0 && e <= 0) return false;
+  if (s < 0) enter = Math.max(enter, s / (s - e));
+  if (e < 0) exit = Math.min(exit, s / (s - e));
+
+  s = previousPlayer.maxY - previous.y - bounds.minY;
+  e = player.maxY - current.y - bounds.minY;
+  if (s <= 0 && e <= 0) return false;
+  if (s < 0) enter = Math.max(enter, s / (s - e));
+  if (e < 0) exit = Math.min(exit, s / (s - e));
+
   return enter < exit;
 }
 

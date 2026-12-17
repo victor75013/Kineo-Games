@@ -4,6 +4,7 @@
    Qui le modifie : Développeur Gameplay / Logique Runner
 -------------------------------------------------- */
 
+import * as THREE from '../../../core/three.js';
 import { RUNNER_CONFIG } from '../config/config.js';
 import { checkMovingObstacleCollision, checkPlayerObstacleCollision } from './CollisionLogic.js';
 import { saveRunnerScore } from '../../../core/storage.js';
@@ -52,6 +53,10 @@ export function createRunnerGame({
   let crash = null;
   let kangarooStumble = null;
   const previousReapers = new Map();
+  const previousBox = {};
+  const playerBox = {};
+  const obstacleBox = { x: 0, z: 0, minY: 0, maxY: 0, hx: 0, hz: 0 };
+  const reaperCurrentPos = new THREE.Vector3();
 
   const pauseButton = document.getElementById('pause-btn');
   const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -365,11 +370,19 @@ export function createRunnerGame({
       launchTime += dt;
       const dz = launchDistance(launchTime) - launchDistance(previousTime);
       distance += dz;
-      const previousBox = player.getCollisionBox();
-      previousReapers.clear();
+      player.getCollisionBox(previousBox);
+      for (const entry of previousReapers.values()) entry.active = false;
       for (const { reaper, segment } of track.getSceneryObstacles()) {
         if (reaper?.isReady() && segment.visible) {
-          previousReapers.set(reaper, { position: reaper.position(), segmentZ: segment.position.z });
+          let entry = previousReapers.get(reaper);
+          if (!entry) {
+            entry = { position: new THREE.Vector3(), segmentZ: 0, active: true };
+            previousReapers.set(reaper, entry);
+          } else {
+            entry.active = true;
+          }
+          reaper.position(entry.position);
+          entry.segmentZ = segment.position.z;
         }
       }
 
@@ -382,7 +395,7 @@ export function createRunnerGame({
         return;
       }
 
-      const playerBox = player.getCollisionBox();
+      player.getCollisionBox(playerBox);
       const changedRoute = track.changeRoute(dz, previousBox, playerBox);
       const underwater = track.isUnderwater();
       if (changedRoute) {
@@ -433,8 +446,8 @@ export function createRunnerGame({
         const { reaper, segment } = obstacle;
         if (reaper) {
           const previous = previousReapers.get(reaper);
-          if (!previous || !segment.visible) continue;
-          const current = reaper.position();
+          if (!previous || !previous.active || !segment.visible) continue;
+          const current = reaper.position(reaperCurrentPos);
           // A recycled segment jumps to the far end of the track.
           const start = segment.position.z >= previous.segmentZ ? previous.position : current;
           if (checkMovingObstacleCollision(previousBox, playerBox, start, current, obstacle)) {
@@ -448,14 +461,14 @@ export function createRunnerGame({
         }
         const currentZ = obstacle.mesh.position.z + (obstacle.segment?.position.z ?? 0);
         const previousZ = obstacle.segment ? currentZ - dz : (obstacle.previousZ ?? currentZ);
-        const obstacleBox = {
-          x: obstacle.mesh.position.x,
-          z: Math.max(previousZ, Math.min(0, currentZ)),
-          minY: obstacle.minY,
-          maxY: obstacle.maxY,
-          hx: obstacle.hx,
-          hz: obstacle.hz
-        };
+        const nearestZ = Math.max(previousZ, Math.min(0, currentZ));
+        if (Math.abs(nearestZ) >= obstacle.hz + playerBox.halfZ) continue;
+        obstacleBox.x = obstacle.mesh.position.x;
+        obstacleBox.z = nearestZ;
+        obstacleBox.minY = obstacle.minY;
+        obstacleBox.maxY = obstacle.maxY;
+        obstacleBox.hx = obstacle.hx;
+        obstacleBox.hz = obstacle.hz;
         if (checkPlayerObstacleCollision(playerBox, obstacleBox)) {
           beginCrash(obstacle, playerBox.halfZ, currentZ);
           return;

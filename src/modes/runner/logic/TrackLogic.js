@@ -469,8 +469,9 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
     },
 
     update(distance, dt) {
+      const reduced = Boolean(reducedMotion?.matches);
       if (underwater) {
-        tunnel.update(distance, dt, reducedMotion?.matches);
+        tunnel.update(distance, dt, reduced);
         return;
       }
       elevation.update(distance);
@@ -479,7 +480,8 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
         splashCooldown = Math.max(0, splashCooldown - dt);
         splashes.update(distance, dt);
       }
-      segments.forEach(segment => {
+      for (let i = 0; i < segments.length; i++) {
+        const segment = segments[i];
         segment.position.z += distance;
         if (segment.position.z > RUNNER_CONFIG.segmentLength) {
           segment.position.z -= loopLength;
@@ -488,18 +490,20 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
           segment.userData.kangaroo?.reset();
         }
         placeSegment(segment);
-      });
-      if (!reducedMotion?.matches) {
+      }
+      if (!reduced) {
         sceneryTime += dt;
         updateRiver(sceneryTime);
         updateRuinedScenery(sceneryTime);
-        for (const { segment, child, update } of animatedScenery) {
+        for (let i = 0; i < animatedScenery.length; i++) {
+          const { segment, child, update } = animatedScenery[i];
           if (child.visible && segment.position.z > -100) update(sceneryTime);
         }
       }
-      if (raining) toads.update(reducedMotion?.matches);
-      for (const segment of crossings) {
-        segment.userData.kangaroo.update(sceneryTime, segment.position.z, reducedMotion?.matches);
+      if (raining) toads.update(reduced);
+      for (let i = 0; i < crossings.length; i++) {
+        const segment = crossings[i];
+        segment.userData.kangaroo.update(sceneryTime, segment.position.z, reduced);
       }
     }
   };
