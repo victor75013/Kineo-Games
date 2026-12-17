@@ -71,6 +71,20 @@
   line-height: 1.55;
 }
 
+.credits-licenses {
+  margin-top: 4rem;
+  opacity: .7;
+}
+
+.credits-names .credits-licenses h3 {
+  font-size: clamp(.8rem, 1.4vw, 1rem);
+}
+
+.credits-names .credits-licenses p {
+  font-size: clamp(.75rem, 1.3vw, .95rem);
+  line-height: 1.4;
+}
+
 .credits-names a {
   color: #b7f5ea;
 }

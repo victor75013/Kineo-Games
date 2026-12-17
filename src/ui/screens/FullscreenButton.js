@@ -9,7 +9,9 @@ import { COMMON_TEXTS } from '../../../content/common/texts.js';
 export function setupFullscreenButton() {
   const btn = document.getElementById('fullscreen-btn');
   const buttons = [btn];
-  for (const dialog of document.querySelectorAll('#home-credits-dialog, #coaching-muscle-dialog')) {
+  // Les fenêtres modales passent au-dessus du bouton principal : chacune
+  // reçoit sa copie, affichée au même endroit, en bas à droite.
+  for (const dialog of document.querySelectorAll('dialog')) {
     const control = btn.cloneNode(true);
     control.removeAttribute('id');
     control.classList.add('fullscreen-dialog-button');

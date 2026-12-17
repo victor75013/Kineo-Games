@@ -3,6 +3,7 @@ import { drawArrow, drawEquipmentBehind, drawEquipmentFront, drawExerciseFigure,
 import { drawExerciseModel } from './ExerciseModel.js';
 import { getLegSide, LEG_NAMES } from '../../../features/imu/model/legSide.js';
 import { demoDuration, exerciseMotion, sampleDemo, sampleExercisePose } from './ExerciseMotion.js';
+import { getDojoAudio } from '../audio/DojoAudio.js';
 
 // Side-view joint positions inside a 152 × 120 drawing. Each pair shows
 // the start and end of the movement using the same viewpoint.
@@ -357,6 +358,9 @@ export function createExerciseIllustration(key, onPlay, { training = false, mete
 
   function draw(amount, returning = false, meterLevel = amount) {
     if (!context) return;
+    // Écran d'entraînement : petit souffle quand le personnage repart
+    // vers la position de départ (il se relève).
+    if (training && returning && !lastReturning && amount > .4) getDojoAudio().breathe();
     lastAmount = amount;
     lastReturning = returning;
     if (avatar !== getRunnerCharacter()) {

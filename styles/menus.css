@@ -96,17 +96,23 @@ body:has(#home-screen:not([hidden])) .game-toolbar {
   bottom: clamp(8px, 2vw, 20px);
 }
 
-body:has(#home-screen:not([hidden])) #fullscreen-btn {
-  background: #10314d;
-}
 
 .home-header {
-  position: absolute;
   z-index: 1;
-  inset: auto auto 1rem var(--menu-inset);
+  order: 1;
   display: flex;
   align-items: center;
   gap: .6rem;
+  justify-self: start;
+  align-self: end;
+  margin-top: .75rem;
+}
+
+/* Crédits et son restent sous le menu : en bas de l'écran s'il y a la
+   place, sinon à la suite du menu quand on fait défiler. */
+#home-screen:has(.home-mode-picker:not([hidden])) {
+  grid-template-rows: 1fr auto;
+  padding-bottom: 1rem;
 }
 
 #home-audio-btn {
@@ -132,18 +138,9 @@ body:has(#home-screen:not([hidden])) #fullscreen-btn {
   width: 1.45rem;
 }
 
-@media (max-width: 48rem), (max-height: 38rem) {
-  .home-header {
-    position: static;
-    justify-self: start;
-    order: 1;
-    margin-top: .75rem;
-  }
-}
-
 #home-screen::before {
   content: '';
-  position: absolute;
+  position: fixed;
   z-index: -1;
   inset: 0 auto 0 0;
   width: calc(var(--menu-inset) + var(--menu-width) + var(--banner-clearance) + var(--banner-slope));
@@ -448,175 +445,60 @@ body:has(#home-screen:not([hidden])) #fullscreen-btn {
   white-space: nowrap;
 }
 
-@font-face {
-  font-family: "Eastman Guide";
-  src: url("../assets/fonts/eastman/EastmanRomanTrial-Regular.otf") format("opentype");
-  font-weight: 400;
-  font-display: swap;
-}
-
-#home-screen:has(#home-help-screen:not([hidden])) {
-  align-content: safe center;
-  justify-items: center;
-  padding: clamp(1rem, 5svh, 3rem) clamp(1rem, 5vw, 3rem) 4.75rem;
-  background-image:
-    linear-gradient(140deg, #102d35bb, #102d3573),
-    url('../assets/art/home-bg.jpeg');
-}
-
-#home-screen:has(#home-help-screen:not([hidden]))::before,
-#home-screen:has(#home-help-screen:not([hidden])) :is(.home-arena, .home-header) {
-  display: none;
-}
-
-#home-help-screen:not([hidden]) {
-  display: grid;
-  gap: 1rem;
-  width: min(100%, 48rem);
-  padding: 0;
-}
-
-#home-help-back {
-  padding: .3rem .85rem .3rem .4rem;
-  gap: .45rem;
-  box-shadow: none;
-  font-size: .9rem;
-}
-
-#home-help-back::before {
-  width: 1.8rem;
-  height: 1.8rem;
-  background-size: 1.05rem;
-}
-
-#home-screen #home-help-back:focus-visible {
-  outline-color: #b6ede0;
-}
-
-#home-help-details {
-  --help-divider: #dedfd3;
-  box-sizing: border-box;
-  padding: clamp(1.1rem, 4vw, 2.35rem);
-  border: 1px solid #fcf8ea;
-  border-radius: 1rem;
-  background: #fffdf4;
-  color: #173c40;
-  box-shadow: 0 .75rem 2.25rem #06242c42;
-  font-family: "Eastman Guide", var(--font-main);
-}
-
 #home-help-title {
-  font: 700 clamp(1.7rem, 4vw, 2.4rem)/1.1 "Eastman", var(--font-main);
-  letter-spacing: -.025em;
-  text-wrap: balance;
-}
-
-#home-help-details p {
   margin: 0;
-  color: #375257;
-  font-size: 1rem;
-  line-height: 1.55;
-}
-
-#home-help-details .home-help-intro {
-  margin-top: .55rem;
+  font: 800 clamp(1.45rem, 3.5vw, 2rem)/1.15 var(--font-main);
 }
 
 .home-help-modes {
   display: grid;
-  margin-top: 1.3rem;
-  padding-top: 1.2rem;
-  border-top: 1px solid var(--help-divider);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: .85rem;
+  margin-top: 1.15rem;
 }
 
 .home-help-mode {
-  --help-icon-background: #dceee0;
-  --help-icon-color: var(--coaching-color);
-  min-width: 0;
+  padding: clamp(.85rem, 2.5vw, 1.25rem);
+  border: 1px solid #b8dcd1;
+  border-radius: 1rem;
+  background: #e7f5ee;
 }
 
 .home-help-mode--course {
-  --help-icon-background: #f7e7c9;
-  --help-icon-color: var(--runner-color);
-}
-
-.home-help-mode + .home-help-mode {
-  margin-top: 1.1rem;
-  padding-top: 1.1rem;
-  border-top: 1px solid var(--help-divider);
-}
-
-.home-help-icon {
-  width: 2.55rem;
-  margin-bottom: .65rem;
-  background: var(--help-icon-background);
-  color: var(--help-icon-color);
+  border-color: #e9d3a1;
+  background: #fff3d4;
 }
 
 .home-help-mode h3 {
-  margin: 0 0 .32rem;
-  font: 700 clamp(1.125rem, 2vw, 1.3rem)/1.25 "Eastman", var(--font-main);
+  margin: .55rem 0 .4rem;
+  font: 800 1.08rem/1.25 var(--font-main);
 }
 
-@media (width < 44rem) {
-  #home-help-screen:not([hidden]) {
-    gap: .75rem;
-  }
-
-  .home-help-modes {
-    margin-top: .95rem;
-    padding-top: .75rem;
-  }
-
-  .home-help-mode {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: .35rem .65rem;
-  }
-
-  .home-help-mode + .home-help-mode {
-    margin-top: .7rem;
-    padding-top: .7rem;
-  }
-
-  .home-help-mode p {
-    grid-column: 1 / -1;
-  }
-
-  .home-help-icon {
-    width: 2rem;
-    margin-bottom: 0;
-  }
-
-  .home-help-mode h3 {
-    margin: 0;
-  }
+.home-help-mode p {
+  margin: 0;
+  color: #284c50;
+  font: 500 .97rem/1.55 var(--font-main);
 }
 
-@media (max-width: 24rem) {
-  #home-screen:has(#home-help-screen:not([hidden])) {
-    padding-top: 1rem;
-  }
-
-  body:has(#home-help-screen:not([hidden])) .game-toolbar {
-    top: .75rem;
-    bottom: auto;
-  }
+.home-help-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: #176f60;
 }
 
-@media (min-width: 44rem) {
-  .home-help-modes {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem;
-  }
+.home-help-mode--course .home-help-icon {
+  color: #865718;
+}
 
-  .home-help-mode + .home-help-mode {
-    margin-top: 0;
-    padding: 0 0 0 1.5rem;
-    border-top: 0;
-    border-left: 1px solid var(--help-divider);
-  }
+.home-help-icon svg {
+  width: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 #scene-transition {
@@ -819,4 +701,117 @@ body:has(#home-screen:not([hidden])) #fullscreen-btn {
 }
 @keyframes runner-banner-down {
   to { opacity: 0; transform: translateY(8%); }
+}
+
+/* --------------------------------------------------
+   Mode clair / mode sombre : soleil et lune en haut à droite
+-------------------------------------------------- */
+.home-theme-toggle {
+  position: absolute;
+  z-index: 2;
+  top: clamp(.75rem, 2.5svh, 1.5rem);
+  right: clamp(.75rem, 2vw, 1.5rem);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  width: 5.25rem;
+  height: 2.75rem;
+  margin: 0;
+  padding: .25rem;
+  border: 2px solid #fff;
+  border-radius: 2rem;
+  background: #f8ffff;
+  box-shadow: 0 4px 0 #10314d33;
+  cursor: pointer;
+}
+
+.home-theme-knob {
+  position: absolute;
+  top: .2rem;
+  left: .2rem;
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 50%;
+  background: #ffc34f;
+  box-shadow: 0 2px 0 #d68a27;
+  transition: translate 220ms cubic-bezier(.2, .8, .3, 1.2), background-color 220ms ease, box-shadow 220ms ease;
+}
+
+.home-theme-toggle svg {
+  position: relative;
+  justify-self: center;
+  width: 1.3rem;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: color 220ms ease;
+}
+
+.home-theme-sun { color: #7a4108; stroke: currentColor; }
+.home-theme-moon { color: #6f8a93; stroke: currentColor; }
+
+.home-theme-toggle[aria-pressed="true"] .home-theme-knob {
+  translate: 2.5rem 0;
+  background: #9bf7e6;
+  box-shadow: 0 2px 0 #3aa996;
+}
+
+.home-theme-toggle[aria-pressed="true"] .home-theme-sun { color: #8aa7ad; }
+.home-theme-toggle[aria-pressed="true"] .home-theme-moon { color: #0d2a33; }
+
+#home-screen .home-theme-toggle:focus-visible {
+  outline-color: #9bf7e6;
+}
+
+/* Couleurs du mode sombre */
+:root[data-theme="dark"] #home-screen {
+  background:
+    linear-gradient(90deg, #04141ae8, #04141a9e 32%, #04141a55 62%, #04141a40),
+    url('../assets/art/home-bg.jpeg') center / cover no-repeat #04141a;
+}
+
+:root[data-theme="dark"] #home-screen::before {
+  background:
+    repeating-linear-gradient(135deg, #b4ffed0d 0 2px, transparent 2px 15px),
+    linear-gradient(125deg, #0b3a46d9, #051a26cc);
+}
+
+:root[data-theme="dark"] .home-arena img {
+  filter: brightness(.78) saturate(.9);
+}
+
+:root[data-theme="dark"] #home-screen .home-action {
+  border-color: #2b5a66;
+  background: #10303a;
+  color: #e6fbf8;
+  box-shadow: 0 5px 0 #00000055;
+}
+
+:root[data-theme="dark"] #home-screen .home-actions--help .home-action {
+  border-color: #244d57;
+  background: #0c2730;
+  color: #cfeeea;
+}
+
+:root[data-theme="dark"] #home-screen .home-action:is(:hover, :focus-visible, [data-selected]) {
+  background: var(--action-color);
+  color: #fff;
+}
+
+:root[data-theme="dark"] #home-screen .home-actions--help .home-action { --action-color: #2f6c7a; }
+
+:root[data-theme="dark"] .home-device-status { border-color: #10303a; }
+
+:root[data-theme="dark"] .home-theme-toggle {
+  border-color: #2b5a66;
+  background: #10303a;
+  box-shadow: 0 4px 0 #00000055;
+}
+
+:root[data-theme="dark"] .home-theme-toggle[aria-pressed="true"] .home-theme-sun { color: #5e7f86; }
+:root[data-theme="dark"] .home-theme-toggle[aria-pressed="true"] .home-theme-moon { color: #0d2a33; }
+
+@media (prefers-reduced-motion: reduce) {
+  .home-theme-knob { transition: none; }
 }

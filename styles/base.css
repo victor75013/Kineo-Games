@@ -89,17 +89,43 @@ button:hover { background: var(--accent-hover); }
 
 button[data-fullscreen] { --fullscreen-angle: 180deg; }
 
-:is(#home-credits-dialog, #coaching-muscle-dialog) .fullscreen-dialog-button {
-  position: absolute;
-  top: 8px;
-  right: 8px;
+/* Plein écran : l'icône seule, sans fond, même au survol. */
+:is(#fullscreen-btn, .fullscreen-dialog-button),
+:is(#fullscreen-btn, .fullscreen-dialog-button):is(:hover, :focus-visible, :active) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:is(#fullscreen-btn, .fullscreen-dialog-button):hover .fullscreen-icon { scale: 1.12; }
+
+/* Le plein écran est toujours en bas à droite de l'écran, dans tous
+   les modes (là où se placent aussi ses copies dans les fenêtres). */
+.game-toolbar-actions #fullscreen-btn {
+  position: fixed;
+  z-index: 3;
+  right: clamp(8px, 2vw, 20px);
+  bottom: clamp(8px, 2vw, 20px);
+}
+
+dialog .fullscreen-dialog-button {
+  position: fixed;
+  z-index: 5;
+  inset: auto clamp(8px, 2vw, 20px) clamp(8px, 2vw, 20px) auto;
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 44px;
   margin: 0;
   padding: 0;
   background: transparent;
-  color: var(--text-dark);
+  color: #fff;
 }
+
+dialog .fullscreen-dialog-button:hover { background: transparent; }
+
+/* Un seul bouton visible : celui de la fenêtre au premier plan. */
+dialog:is(.is-previous, .is-covered) .fullscreen-dialog-button { display: none; }
 
 .game-toolbar-actions button:focus-visible {
   outline: 2px solid var(--text-light);

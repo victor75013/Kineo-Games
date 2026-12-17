@@ -596,6 +596,7 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
 #coaching-exercises-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: stretch;
   gap: .75rem;
   margin-block: .7rem;
   padding: 0;
@@ -1996,7 +1997,8 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
     bottom: 0;
     z-index: 1;
     padding: .7rem 0 .4rem;
-    background: linear-gradient(180deg, #161d2600, #161d26 1.1rem);
+    /* Aucun fond : pas de cadre autour des boutons. */
+    background: none;
   }
 }
 
@@ -2149,15 +2151,42 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
 /* ---------- Fenêtres muscle, phase et exercices ---------- */
 .coaching-rehab-dialog {
   border: 0;
-  border-radius: 1.75rem;
+  width: min(41rem, calc(100% - 3rem));
+  height: min(38rem, calc(100% - 1.5rem));
+  border-radius: 1.2rem;
   background: var(--course-paper);
   color: var(--course-ink);
   box-shadow: var(--course-shadow);
+  transition: translate 280ms cubic-bezier(.2, .75, .25, 1), opacity 220ms ease;
 }
 
 .coaching-rehab-dialog::backdrop {
   background: #062f3973;
   backdrop-filter: blur(4px);
+}
+
+.coaching-rehab-dialog.is-next::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.coaching-rehab-dialog[open] {
+  animation: rehab-enter 280ms cubic-bezier(.2, .75, .25, 1);
+}
+
+.coaching-rehab-dialog.is-previous {
+  translate: -50vw 0;
+  opacity: .68;
+  pointer-events: none;
+}
+
+.coaching-rehab-dialog.is-covered {
+  opacity: 0;
+}
+
+@keyframes rehab-enter {
+  from { transform: translateX(var(--dojo-panel-travel, 45vw)); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
 }
 
 .coaching-rehab-header {
@@ -2174,7 +2203,8 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
 }
 
 .coaching-phase-note {
-  color: var(--course-muted);
+  color: #35565a;
+  line-height: 1.45;
 }
 
 .coaching-rehab-dialog button:focus-visible {
@@ -2232,12 +2262,37 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
 #coaching-exercises-list > li:has(:focus-visible),
 #coaching-exercises-list > li:hover {
   border: 1px solid var(--course-line);
-  border-radius: 1.3rem;
+  border-radius: .85rem;
   background: var(--course-mint);
 }
 
 #coaching-exercises-list > li {
   box-shadow: 0 4px var(--course-line);
+}
+
+.coaching-rehab-dialog :is(.coaching-muscle-card, .coaching-phase-option, .coaching-exercise-preview),
+#coaching-exercises-list > li {
+  border-radius: .85rem;
+  transition: translate 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.coaching-rehab-dialog :is(.coaching-muscle-card, .coaching-phase-option, .coaching-exercise-preview):is(:hover, :focus-visible) {
+  translate: 0 -2px;
+}
+
+.coaching-rehab-dialog :is(.coaching-muscle-card, .coaching-phase-option, .coaching-exercise-preview):is(:active, .is-confirmed) {
+  translate: 0 1px;
+  box-shadow: inset 0 0 0 2px var(--course-teal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coaching-rehab-dialog,
+  .coaching-rehab-dialog[open],
+  .coaching-rehab-dialog :is(.coaching-muscle-card, .coaching-phase-option, .coaching-exercise-preview),
+  #coaching-exercises-list > li {
+    animation: none;
+    transition: none;
+  }
 }
 
 #coaching-exercises-list > li:has(:focus-visible),
@@ -2598,4 +2653,451 @@ body:has(#coaching-entry:not([hidden])) .game-toolbar {
 .coaching-gauge-slot.is-filled {
   background: #ffd36a;
   box-shadow: 0 0 6px #ffd36a99, 0 1px 3px #18303866;
+}
+
+/* Menus du dojo */
+body:has(#coaching-entry:not([hidden])) {
+  --dojo-panel-width: min(var(--dojo-camp-width, 35.8rem), calc(100vw - 2rem));
+  --dojo-panel-height: min(var(--dojo-camp-height, 26.5rem), calc(100svh - 2rem));
+}
+
+.coaching-rehab-dialog {
+  --rehab-surface: var(--course-paper);
+  --rehab-raised: var(--course-mint);
+  --rehab-text: var(--course-ink);
+  --rehab-muted: #35565a;
+  --rehab-accent: var(--course-teal-dark);
+  --rehab-padding: clamp(.85rem, 2vw, 1.4rem);
+  box-sizing: border-box;
+  width: var(--dojo-panel-width);
+  height: var(--dojo-panel-height);
+  margin: auto;
+  background: var(--rehab-surface);
+  color: var(--rehab-text);
+  border-radius: 2rem;
+  box-shadow: var(--course-shadow);
+}
+
+.coaching-rehab-dialog::backdrop {
+  background: #08232e32;
+  backdrop-filter: none;
+}
+
+.coaching-rehab-header {
+  background: var(--rehab-surface);
+  border-color: var(--course-line);
+}
+
+.coaching-rehab-dialog :is(h2, .menu-back) { color: var(--rehab-text) }
+.coaching-rehab-dialog .menu-back { background: var(--rehab-raised) }
+
+.coaching-rehab-dialog :is(.coaching-muscle-card, .coaching-phase-option) {
+  border-radius: 1.15rem;
+  background: var(--rehab-raised);
+  color: var(--rehab-text);
+}
+
+.coaching-rehab-dialog :is(.coaching-muscle-card, .coaching-phase-option):is(:hover, :focus-visible, .is-confirmed) {
+  background: var(--course-yellow);
+  border-color: var(--course-yellow-edge);
+  color: var(--rehab-text);
+}
+
+.coaching-rehab-dialog :is(#coaching-phase-muscle, #coaching-exercises-context) {
+  color: var(--rehab-accent);
+}
+
+.coaching-rehab-dialog .coaching-phase-note {
+  color: var(--rehab-muted);
+  margin-bottom: .6rem;
+}
+
+#coaching-exercises-dialog .coaching-rehab-content { padding-block: .45rem .8rem }
+
+#coaching-exercises-title {
+  margin-bottom: .45rem;
+  font-size: clamp(1.45rem, 3vw, 2.25rem);
+}
+
+#coaching-exercises-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  margin-block: .55rem;
+}
+
+#coaching-exercises-list > li {
+  grid-row: span 7;
+  gap: .35rem;
+  padding: .65rem;
+  border: 1px solid var(--course-line);
+  border-radius: 1.15rem;
+  background: var(--rehab-raised);
+  box-shadow: 0 4px var(--course-line);
+}
+
+#coaching-exercises-list > li:is(:hover, :has(:focus-visible)) {
+  background: var(--course-mint-strong);
+  border-color: var(--course-teal);
+  box-shadow: 0 4px var(--course-line);
+}
+
+#coaching-exercises-list h3 { color: var(--rehab-text) }
+
+#coaching-exercises-list .coaching-exercise-illustration {
+  grid-row: span 5;
+  grid-template-columns: minmax(0, 1fr) auto;
+  background: var(--rehab-surface);
+  color: var(--rehab-text);
+}
+
+#coaching-exercises-list .coaching-exercise-illustration > :is(strong, .coaching-equipment, canvas, figcaption) {
+  grid-column: 1 / -1;
+}
+
+#coaching-exercises-list canvas { height: clamp(8rem, 32svh, 15rem) }
+
+#coaching-exercises-list :is(.coaching-exercise-stance, .coaching-demo-play) {
+  background: var(--rehab-raised);
+  color: var(--rehab-accent);
+}
+
+#coaching-exercises-list .coaching-demo-play:is(:hover, :focus-visible) {
+  background: var(--course-yellow);
+  color: var(--rehab-text);
+}
+
+#coaching-exercises-list figcaption {
+  min-height: 0;
+  margin: 0;
+}
+
+#coaching-exercises-list .coaching-exercise-timeline {
+  grid-column: 1;
+  align-self: center;
+  width: 90%;
+}
+
+#coaching-exercises-list .coaching-exercise-illustration > .coaching-demo-play { grid-column: 2 }
+
+#coaching-exercises-goal {
+  margin-block: .65rem .15rem;
+  background: var(--rehab-raised);
+  color: var(--rehab-muted);
+}
+
+#coaching-exercises-goal br { display: none }
+#coaching-exercises-goal strong { margin-inline-end: .4em }
+
+.coaching-rehab-dialog.is-covered {
+  visibility: hidden;
+}
+
+#coaching-entry {
+  overflow: clip;
+}
+
+#coaching-entry-title,
+.coaching-entry-text {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 64rem) {
+  body:has(#coaching-entry:not([hidden])) {
+    --dojo-panel-offset: calc(var(--dojo-panel-width) + 1.25rem);
+    --dojo-panel-travel: var(--dojo-panel-offset);
+  }
+
+  .coaching-rehab-dialog {
+    inset: 0;
+    translate: none; /* une valeur, même 0, décalerait les boutons fixes */
+  }
+
+  .coaching-rehab-dialog.is-previous {
+    translate: calc(-1 * var(--dojo-panel-offset)) 0;
+  }
+
+  .coaching-rehab-dialog.is-covered {
+    visibility: visible;
+    translate: calc(-2 * var(--dojo-panel-offset)) 0;
+  }
+
+  body:has(.coaching-rehab-dialog[open]) .coaching-entry-content {
+    position: fixed;
+    box-sizing: border-box;
+    inset: 0;
+    margin: auto;
+    width: var(--dojo-panel-width);
+    /* Le camp garde la hauteur qu'il avait avant le clic. */
+    height: var(--dojo-camp-height, auto);
+    translate: calc(-1 * var(--dojo-panel-offset)) 0;
+    display: grid;
+    align-content: center;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: clip;
+  }
+
+  body:has(.coaching-rehab-dialog.is-next[open]) .coaching-entry-content {
+    visibility: hidden;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    body:has(.coaching-rehab-dialog[open]) .coaching-entry-content {
+      animation: rehab-enter 280ms cubic-bezier(.2, .75, .25, 1);
+    }
+  }
+}
+
+@media (max-width: 48rem) and (max-aspect-ratio: 1/1) {
+  #coaching-entry {
+    align-content: center;
+    padding-block: 4.5rem 1rem;
+  }
+}
+
+@media (width < 64rem) {
+  .coaching-rehab-dialog.is-previous,
+  body:has(.coaching-rehab-dialog[open]) .coaching-entry-content {
+    visibility: hidden;
+  }
+}
+
+/* Panneaux muscle, phase et exercices : tout le contenu tient dans
+   la taille du panneau, les illustrations rétrécissent au besoin. */
+.coaching-rehab-dialog--split .coaching-rehab-content {
+  display: flex;
+  flex-direction: column;
+  padding-block: clamp(.6rem, 2svh, 1rem);
+}
+
+.coaching-rehab-dialog--split h2 {
+  flex: none;
+  margin-bottom: clamp(.4rem, 1.5svh, .8rem);
+  font-size: clamp(1.3rem, 2.6vw, 1.9rem);
+}
+
+.coaching-rehab-dialog--split .coaching-phase-note {
+  flex: none;
+  margin-bottom: clamp(.35rem, 1.2svh, .6rem);
+  font-size: .85rem;
+  line-height: 1.3;
+}
+
+/* Muscle : l'image garde son format 3/4 dans la place restante */
+#coaching-muscle-dialog .coaching-muscle-grid {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+#coaching-muscle-dialog .coaching-muscle-card {
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  align-content: stretch;
+  min-height: 0;
+}
+
+#coaching-muscle-dialog .coaching-muscle-art {
+  display: grid;
+  place-items: center;
+  justify-self: stretch;
+  width: auto;
+  min-height: 3rem;
+  aspect-ratio: auto;
+  margin-bottom: .15rem;
+  border-radius: 0;
+  background: none;
+  container-type: size;
+}
+
+#coaching-muscle-dialog .coaching-muscle-art::before {
+  content: '';
+  width: min(100cqw, 75cqh);
+  aspect-ratio: 3 / 4;
+  border-radius: 1rem;
+  background: url("../../assets/coaching/art/muscle-cards.jpg") 0 0 / 200% 100% no-repeat;
+}
+
+#coaching-muscle-dialog [data-muscle="ischio-jambiers"] .coaching-muscle-art::before {
+  background-position-x: 100%;
+}
+
+/* Phase : les boutons se partagent la hauteur disponible */
+#coaching-phase-dialog .coaching-phase-options {
+  flex: 1;
+  min-height: 0;
+  grid-auto-rows: minmax(0, 3.2rem);
+  align-content: start;
+  gap: clamp(.25rem, 1svh, .45rem);
+}
+
+#coaching-phase-dialog .coaching-phase-option {
+  min-height: 2.4rem;
+  padding-block: .25rem;
+  font-size: .95rem;
+}
+
+/* Exercices d'une phase : l'animation prend la place restante */
+#coaching-exercises-dialog:not(.is-free) #coaching-exercises-list {
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
+  margin-block: 0;
+  gap: .15rem .6rem;
+}
+
+#coaching-exercises-dialog:not(.is-free) #coaching-exercises-list > li {
+  min-height: 0;
+  gap: .2rem;
+  padding: .45rem;
+}
+
+#coaching-exercises-dialog:not(.is-free) #coaching-exercises-list canvas {
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+#coaching-exercises-dialog #coaching-exercises-list h3 {
+  color: var(--course-ink);
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+#coaching-exercises-dialog #coaching-exercises-list figcaption {
+  color: var(--course-ink);
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+#coaching-exercises-dialog #coaching-exercises-list .coaching-exercise-stance {
+  padding: .25rem .7rem;
+  background: #d6efe6;
+  color: #0b4a43;
+  font-size: .85rem;
+  font-weight: 750;
+}
+
+#coaching-exercises-dialog #coaching-exercises-list .coaching-demo-play {
+  color: #0b4a43;
+  font-size: .9rem;
+  font-weight: 750;
+}
+
+#coaching-exercises-dialog #coaching-exercises-list .coaching-exercise-preview {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+#coaching-exercises-dialog .coaching-phase-note {
+  color: #1f4448;
+  font-size: .95rem;
+}
+
+#coaching-exercises-context {
+  font-size: .95rem;
+}
+#coaching-exercises-dialog #coaching-exercises-list :is(.coaching-demo-play, .coaching-exercise-preview) { min-height: 32px; padding-block: .2rem }
+
+#coaching-exercises-dialog #coaching-exercises-goal {
+  flex: none;
+  margin-block: 0;
+  padding-block: .35rem;
+  color: var(--course-ink);
+  font-size: .95rem;
+  line-height: 1.3;
+}
+#coaching-exercises-dialog #coaching-exercises-title { margin-bottom: .35rem; font-size: clamp(1.3rem, 2.6vw, 1.9rem) }
+
+/* Hauteur commune des panneaux ; le panneau exercices, avec ses deux
+   cartes, est un rectangle plus large. */
+body:has(#coaching-entry:not([hidden])) {
+  --dojo-panel-height: min(33rem, calc(100svh - 2rem));
+  --dojo-wide-width: min(62rem, calc(100vw - 2rem));
+}
+
+#coaching-exercises-dialog {
+  width: var(--dojo-wide-width);
+}
+
+@media (min-width: 64rem) {
+  /* Les panneaux précédents s'écartent davantage pour laisser la place. */
+  body:has(#coaching-exercises-dialog[open]) {
+    --dojo-wide-shift: calc((var(--dojo-wide-width) - var(--dojo-panel-width)) / 2);
+  }
+
+  body:has(#coaching-exercises-dialog[open]) .coaching-rehab-dialog.is-previous {
+    translate: calc(-1 * (var(--dojo-panel-offset) + var(--dojo-wide-shift))) 0;
+  }
+
+  body:has(#coaching-exercises-dialog[open]) .coaching-rehab-dialog.is-covered {
+    translate: calc(-2 * var(--dojo-panel-offset) - var(--dojo-wide-shift)) 0;
+  }
+}
+
+/* Le panneau exercices est un peu plus haut que les autres. */
+#coaching-exercises-dialog {
+  height: min(35rem, calc(100svh - 2rem));
+}
+
+/* Copie du bouton Accueil dans chaque panneau : visible seulement
+   sur le panneau au premier plan. */
+.coaching-rehab-dialog .coaching-dialog-home {
+  position: fixed;
+  z-index: 5;
+}
+
+.coaching-rehab-dialog:is(.is-previous, .is-covered) .coaching-dialog-home {
+  display: none;
+}
+
+/* La copie du plein écran se superpose exactement au vrai bouton
+   en bas à droite de l'écran, avec le même aspect. */
+.coaching-rehab-dialog .fullscreen-dialog-button {
+  background: transparent;
+}
+
+.coaching-rehab-dialog .fullscreen-dialog-button:hover {
+  background: transparent;
+}
+
+/* Pendant l'entrée du panneau, les copies restent cachées : le vrai
+   bouton, dessous, reste visible au même endroit. */
+.coaching-rehab-dialog[open] :is(.fullscreen-dialog-button, .coaching-dialog-home) {
+  animation: dialog-control-wait 300ms;
+}
+
+@keyframes dialog-control-wait {
+  0%, 99% { visibility: hidden; }
+}
+
+/* Plein écran de l'entraînement : aux couleurs du thème (crème en
+   clair, sombre en mode sombre via les variables). */
+#coaching-training-dialog .fullscreen-dialog-button {
+  color: var(--course-ink);
+}
+
+/* Entraînement : plus de liste à puces (position, état EMG) pour que
+   tout tienne sur la page. Elle reste lue par les lecteurs d'écran. */
+#coaching-training-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Les boutons gardent leur hauteur normale, empilés en haut. */
+#coaching-training-dialog .coaching-training-console {
+  align-content: start;
+}
+
+/* Entraînement : un peu plus d'air entre les boutons et le bloc
+   des répétitions. */
+#coaching-training-dialog .coaching-training-console {
+  gap: 1.5rem;
+}
+
+#coaching-training-dialog .coaching-training-actions {
+  gap: .9rem;
 }

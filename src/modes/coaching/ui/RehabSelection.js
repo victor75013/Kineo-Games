@@ -13,19 +13,33 @@ export function createRehabSelection(getOrientation, emgConnection) {
   const exercisesTitle = document.getElementById('coaching-exercises-title');
   const context = document.getElementById('coaching-exercises-context');
   const exerciseList = document.getElementById('coaching-exercises-list');
-  const objective = document.getElementById('coaching-exercises-objective');
-  const exerciseGoal = document.getElementById('coaching-exercises-goal');
   const training = createExerciseTraining(getOrientation, emgConnection);
   let trigger;
   let muscleButton;
   let phaseButton;
   let freeChoice;
+  const panels = [];
 
   function open(dialog, focusTarget) {
+    panels.at(-2)?.classList.add('is-covered');
+    panels.at(-1)?.classList.add('is-previous');
+    dialog.classList.toggle('is-next', panels.length > 0);
     dialog.showModal();
+    panels.push(dialog);
     const scrollRegion = dialog.querySelector('.coaching-rehab-content') ?? dialog;
     scrollRegion.scrollTop = 0;
     focusTarget.focus();
+  }
+
+  function closePanel(focusTarget) {
+    const dialog = panels.pop();
+    dialog.close();
+    dialog.classList.remove('is-next');
+    const previous = panels.at(-1);
+    previous?.classList.remove('is-previous');
+    previous?.querySelector('.is-confirmed')?.classList.remove('is-confirmed');
+    panels.at(-2)?.classList.remove('is-covered');
+    focusTarget?.focus({ preventScroll: true });
   }
 
   function muscleName() {
@@ -65,15 +79,17 @@ export function createRehabSelection(getOrientation, emgConnection) {
         stopPreview?.();
         const scroll = exercisesDialog.querySelector('.coaching-rehab-content');
         const offset = scroll.scrollTop;
-        exercisesDialog.close();
+        button.classList.add('is-confirmed');
         training.show(exercise, () => {
           // The character may have changed during training.
           previews.forEach(item => item.refresh());
-          exercisesDialog.showModal();
+          button.classList.remove('is-confirmed');
           scroll.scrollTop = offset;
           button.focus({ preventScroll: true });
         }, () => {
           // Back to the coaching menu: programme or free choice.
+          button.classList.remove('is-confirmed');
+          while (panels.length) closePanel();
           trigger?.focus({ preventScroll: true });
         });
       };
@@ -86,15 +102,15 @@ export function createRehabSelection(getOrientation, emgConnection) {
   function showFreeExercises() {
     exercisesTitle.textContent = 'Choisis un exercice';
     context.textContent = muscleName();
-    exerciseGoal.hidden = true;
+    exercisesDialog.classList.add('is-free');
     renderExercises(REHAB_PHASES.flatMap(exercisesFor));
-    muscleDialog.close();
     open(exercisesDialog, exercisesTitle);
   }
 
   for (const button of muscles.querySelectorAll('[data-muscle]')) {
     button.onclick = () => {
       muscleButton = button;
+      button.classList.add('is-confirmed');
       if (freeChoice) {
         showFreeExercises();
         return;
@@ -103,7 +119,6 @@ export function createRehabSelection(getOrientation, emgConnection) {
       phaseButtons.forEach((phaseOption, index) => {
         phaseOption.hidden = exercisesFor(REHAB_PHASES[index]).length === 0;
       });
-      muscleDialog.close();
       open(phaseDialog, phaseTitle);
     };
   }
@@ -124,12 +139,11 @@ export function createRehabSelection(getOrientation, emgConnection) {
     button.append(number, label, duration);
     button.onclick = () => {
       phaseButton = button;
+      button.classList.add('is-confirmed');
       exercisesTitle.textContent = phase.title;
       context.textContent = `${muscleName()} · ${phase.duration}`;
       renderExercises(exercisesFor(phase));
-      objective.textContent = phase.objective;
-      exerciseGoal.hidden = false;
-      phaseDialog.close();
+      exercisesDialog.classList.remove('is-free');
       open(exercisesDialog, exercisesTitle);
     };
     return button;
@@ -145,31 +159,28 @@ export function createRehabSelection(getOrientation, emgConnection) {
   }
 
   bindBack(muscleDialog, 'coaching-muscle-cancel', () => {
-    muscleDialog.close();
-    trigger.focus();
+    closePanel(trigger);
   });
   bindBack(phaseDialog, 'coaching-phase-back', () => {
-    phaseDialog.close();
-    open(muscleDialog, muscleButton);
+    closePanel(muscleButton);
   });
   bindBack(exercisesDialog, 'coaching-exercises-back', () => {
     stopPreview?.();
-    exercisesDialog.close();
-    if (freeChoice) open(muscleDialog, muscleButton);
-    else open(phaseDialog, phaseButton);
+    closePanel(freeChoice ? muscleButton : phaseButton);
   });
   return {
     show(openButton, { freeChoice: free = false } = {}) {
       trigger = openButton;
       freeChoice = free;
+      const { width, height } = openButton.closest('.coaching-entry-content').getBoundingClientRect();
+      document.body.style.setProperty('--dojo-camp-width', `${width}px`);
+      document.body.style.setProperty('--dojo-camp-height', `${height}px`);
       open(muscleDialog, muscles.querySelector('button'));
     },
     hide() {
       stopPreview?.();
       training.hide();
-      for (const dialog of [muscleDialog, phaseDialog, exercisesDialog]) {
-        if (dialog.open) dialog.close();
-      }
+      while (panels.length) closePanel();
     }
   };
 }

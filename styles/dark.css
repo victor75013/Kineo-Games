@@ -1,0 +1,174 @@
+/* --------------------------------------------------
+   Mode sombre : les surfaces claires deviennent sombres.
+   Les actions jaunes gardent leur couleur.
+   Activé par le soleil / la lune de l'accueil (data-theme="dark").
+-------------------------------------------------- */
+
+/* Bouton Accueil partagé */
+:root[data-theme="dark"] .menu-back.home-button {
+  background: #10303a;
+  color: #e8faf7;
+  box-shadow: 0 4px #06191f, 0 8px 18px #0008;
+}
+
+:root[data-theme="dark"] .menu-back.home-button::before { background-color: #bff3e8 }
+:root[data-theme="dark"] .menu-back.home-button:hover { background: #1e4f5a }
+:root[data-theme="dark"] .menu-back.home-button:active { box-shadow: 0 2px #06191f }
+
+/* Camp d'entraînement, panneaux muscle / phase / exercices, entraînement */
+:root[data-theme="dark"] :is(#coaching-entry, #coaching-ui, .coaching-rehab-dialog, #coaching-training-dialog) {
+  --course-paper: #10303a;
+  --course-mint: #173f49;
+  --course-mint-strong: #1e4f5a;
+  --course-line: #06191f;
+  --course-teal: #5fd9c4;
+  --course-teal-dark: #84e8d6;
+  --course-ink: #e8faf7;
+  --course-muted: #b2cfcc;
+  --course-shadow: 0 5px #06191f, 0 16px 42px #0009;
+}
+
+:root[data-theme="dark"] .coaching-rehab-dialog {
+  --rehab-muted: #b2cfcc;
+}
+
+:root[data-theme="dark"] .coaching-entry-actions .coaching-entry-choice:not(#coaching-entry-workout),
+:root[data-theme="dark"] .coaching-phase-option,
+:root[data-theme="dark"] .coaching-training-console button {
+  color: var(--course-ink);
+}
+
+:root[data-theme="dark"] .coaching-entry-actions .coaching-entry-choice:not(#coaching-entry-workout) .coaching-entry-icon {
+  background: #24525c;
+  color: #bff3e8;
+}
+
+:root[data-theme="dark"] .coaching-phase-number { color: #06231f }
+
+:root[data-theme="dark"] :is(.coaching-rehab-dialog .menu-back, #coaching-training-back)::before {
+  background-color: #bff3e8;
+}
+
+:root[data-theme="dark"] :is(.coaching-rehab-dialog .menu-back, #coaching-training-back, .coaching-workout-exit, .coaching-workout-new):is(:hover, :focus-visible) {
+  background: #1e4f5a;
+  color: var(--course-ink);
+}
+
+:root[data-theme="dark"] :is(.coaching-phase-note, .coaching-workout-hint),
+:root[data-theme="dark"] #coaching-exercises-dialog .coaching-phase-note {
+  color: #b2cfcc;
+}
+
+:root[data-theme="dark"] :is(.coaching-exercises-goal, .coaching-workout-hold) {
+  background: #173f49;
+  color: var(--course-ink);
+}
+
+:root[data-theme="dark"] .coaching-demo-play,
+:root[data-theme="dark"] #coaching-exercises-dialog #coaching-exercises-list :is(.coaching-demo-play, .coaching-exercise-stance) {
+  background: #24525c;
+  color: #bff3e8;
+}
+
+:root[data-theme="dark"] .coaching-muscle-card {
+  --muscle-ink: #e8faf7;
+}
+
+:root[data-theme="dark"] .coaching-muscle-card[data-muscle="ischio-jambiers"] {
+  --muscle-ink: #ffd7c2;
+}
+
+/* Mode course : panneau de départ (personnage, ambiance, vitesse),
+   pause, tutoriel et bouton pause */
+:root[data-theme="dark"] :is(#runner-entry-actions, #pause-menu, #runner-tutorial) {
+  background: #10303a;
+  color: #e8faf7;
+  box-shadow: 0 5px #06191f, 0 16px 42px #0009;
+}
+
+:root[data-theme="dark"] #runner-wardrobe { color: #e8faf7 }
+:root[data-theme="dark"] :is(#runner-wardrobe h2, #pause-menu h2) { color: #e8faf7 }
+:root[data-theme="dark"] #runner-wardrobe legend { color: #5fd9c4 }
+
+:root[data-theme="dark"] #runner-wardrobe .home-action {
+  background: #173f49;
+  color: #e8faf7;
+}
+
+:root[data-theme="dark"] #runner-wardrobe .home-action:hover { background: #1e4f5a }
+
+:root[data-theme="dark"] #runner-wardrobe .home-action:is([aria-pressed=true], :has(:checked)) {
+  background: #1e4f5a;
+  border-color: #5fd9c4;
+  color: #bff3e8;
+}
+
+:root[data-theme="dark"] #runner-wardrobe .home-action-icon {
+  background: #24525c;
+  color: #bff3e8;
+}
+
+:root[data-theme="dark"] .runner-speed-phase { color: #b2cfcc }
+:root[data-theme="dark"] #runner-wardrobe .runner-speed-options .home-action:has(:checked) .runner-speed-phase { color: #84e8d6 }
+
+:root[data-theme="dark"] #runner-result:not([hidden]) {
+  background: #173f49;
+  color: #84e8d6;
+}
+
+:root[data-theme="dark"] #runner-result div + div { border-color: #2b5a66 }
+:root[data-theme="dark"] #runner-result strong { color: #e8faf7 }
+
+:root[data-theme="dark"] :is(#runner-tutorial-open, #runner-tutorial-close, #runner-tutorial thead, #runner-tutorial kbd) {
+  border-color: #2b5a66;
+  background: #173f49;
+  color: #bff3e8;
+}
+
+:root[data-theme="dark"] #runner-tutorial-close:hover { background: #1e4f5a }
+:root[data-theme="dark"] #runner-tutorial :is(th, td) { border-color: #2b5a66 }
+
+:root[data-theme="dark"] .pause-symbol { background: #173f49 }
+:root[data-theme="dark"] .pause-symbol::before { border-color: #5fd9c4 }
+:root[data-theme="dark"] #pause-warning { color: #b2cfcc }
+:root[data-theme="dark"] #pause-home-btn { background: #173f49 }
+
+:root[data-theme="dark"] #pause-replay-btn {
+  background: #173f49;
+  color: #bff3e8;
+  box-shadow: 0 4px #06191f;
+}
+
+:root[data-theme="dark"] .game-toolbar-actions #pause-btn {
+  background: #10303a;
+  color: #5fd9c4;
+  box-shadow: 0 3px #06191f, 0 6px 12px #0008;
+}
+
+:root[data-theme="dark"] .game-toolbar-actions #pause-btn:hover { background: #1e4f5a }
+
+/* Entraînement : fond du panneau et pastilles posées sur le dojo */
+:root[data-theme="dark"] #coaching-training-dialog {
+  background: radial-gradient(ellipse at 30% 0%, #163a45, #0a222a 70%);
+}
+
+:root[data-theme="dark"] :is(
+  #coaching-training-stage .coaching-exercise-stance,
+  #coaching-training-stage .coaching-exercise-views,
+  #coaching-training-stage .coaching-equipment-note,
+  #coaching-training-stage figcaption,
+  .coaching-effort-meter,
+  .coaching-workout-exit,
+  .coaching-workout-count,
+  .coaching-workout-cue
+) {
+  background: #10303af0;
+  color: #e8faf7;
+  box-shadow: 0 4px #06191fcc, 0 10px 24px #0008;
+}
+
+:root[data-theme="dark"] #coaching-training-stage .coaching-exercise-views [aria-pressed="true"] {
+  color: #06231f;
+}
+
+:root[data-theme="dark"] .coaching-effort-meter { color: #b2cfcc }

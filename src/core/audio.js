@@ -376,6 +376,18 @@ export function createAudioManager() {
     return { ...prefs };
   }
 
+  /**
+   * Accès aux sorties du mixeur pour les sons générés à la volée
+   * (musique du dojo, souffle) : ils suivent ainsi les réglages
+   * de volume musique / effets et la coupure du son.
+   * @returns {{ context: AudioContext, music: GainNode, sfx: GainNode } | null}
+   */
+  function getGraph() {
+    const ctx = ensureAudioContext();
+    if (!ctx) return null;
+    return { context: ctx, music: musicGain, sfx: sfxGain };
+  }
+
   function isMusicPlaying(key) {
     return currentMusic !== null && currentMusic.key === key;
   }
@@ -414,6 +426,7 @@ export function createAudioManager() {
     playMusic,
     stopMusic,
     isMusicPlaying,
+    getGraph,
     playSFX,
     setMasterVolume,
     setMusicVolume,

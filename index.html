@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="./styles/coaching/coaching.css">
   <link rel="stylesheet" href="./styles/device.css">
   <link rel="stylesheet" href="./styles/home-button.css">
+  <link rel="stylesheet" href="./styles/dark.css">
 </head>
 
 <body>
@@ -60,6 +61,11 @@
         <span class="home-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Zm12-2a6 6 0 0 1 0 8m2-11a10 10 0 0 1 0 14"/></svg></span>
       </button>
     </header>
+    <button id="home-theme-btn" class="home-theme-toggle" type="button" aria-label="Mode sombre" aria-pressed="false">
+      <span class="home-theme-knob" aria-hidden="true"></span>
+      <svg class="home-theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="home-theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+    </button>
     <div class="home-arena" aria-hidden="true">
       <img src="./assets/art/home-athletes-lowered.png" width="1122" height="1402" alt="">
     </div>
@@ -115,7 +121,7 @@
           </span>
           <span class="home-action-label">Test EMG</span>
         </button>
-        <button id="home-help-btn" class="home-action" type="button" aria-controls="home-help-screen">
+        <button id="home-help-btn" class="home-action" type="button" aria-haspopup="dialog" aria-controls="home-help-screen">
           <span class="home-action-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24">
               <path d="M12 6c-2.5-2-5.5-2.5-9-2v14c3.5-.5 6.5 0 9 2 2.5-2 5.5-2.5 9-2V4c-3.5-.5-6.5 0-9 2v14M6 8h2m-2 3h2m8-3h2m-2 3h2"/>
@@ -296,11 +302,13 @@
         </section>
       </dialog>
     </section>
-    <section id="home-help-screen" class="home-panel" aria-labelledby="home-help-title" hidden>
-      <button id="home-help-back" class="menu-back home-button" type="button">Accueil</button>
-      <div id="home-help-details">
+    <dialog id="home-help-screen" aria-labelledby="home-help-title">
+      <header class="imu-monitor-header">
         <h2 id="home-help-title">Explication des jeux</h2>
-        <p class="home-help-intro">Deux modes pour différentes étapes de ta rééducation.</p>
+        <button id="home-help-back" type="button" aria-label="Fermer les explications" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+        </button>
+      </header>
         <div class="home-help-modes">
           <section class="home-help-mode">
             <span class="home-action-icon home-help-icon" aria-hidden="true">
@@ -323,8 +331,7 @@
             <p>Quand ton programme le permet, contrôle ton personnage avec tes mouvements et ramasse le plus de pièces possible.</p>
           </section>
         </div>
-      </div>
-    </section>
+    </dialog>
     <dialog id="home-credits-dialog" aria-labelledby="home-credits-title">
       <div class="credits-header">
         <button class="menu-back home-button" type="submit" form="credits-controls" aria-label="Retour à l’accueil">Accueil</button>
@@ -336,8 +343,11 @@
             <section><h3>Contributions au jeu</h3><p>Marwan Bouzid<br>Victor Bécane<br>Thibault Cullet<br>Racelle Utulo</p></section>
             <section><h3>Direction artistique</h3><p>Victor Bécane<br>Thibault Cullet<br>Avec l’aide de Marwan Bouzid</p></section>
             <section><h3>Tests et retours</h3><p>Marwan Bouzid<br>Victor Bécane<br>Thibault Cullet<br>Racelle Utulo</p></section>
-            <section><h3>Modèles anatomiques</h3>
-              <p>Adaptés d’<a href="https://github.com/Charleeh/ecorche">Écorché (Charleeh)</a> et de BodyParts3D, © The Database Center for Life Science. <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a>.</p>
+            <section><h3>Cobaye</h3><p>Thibault Cullet</p></section>
+            <section><h3>Responsables jeux vidéo</h3><p>Victor Bécane<br>Thibault Cullet</p></section>
+            <section><h3>Responsables capteur</h3><p>Marwan Bouzid<br>Racelle Utulo</p></section>
+            <section class="credits-licenses"><h3>Licences</h3>
+              <p>Modèle anatomique adapté d’<a href="https://github.com/Charleeh/ecorche">Écorché (Charleeh)</a> et de BodyParts3D, © The Database Center for Life Science. <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a>.</p>
             </section>
           </div>
           <div class="credits-gallery" aria-hidden="true">
@@ -539,9 +549,7 @@
     </header>
     <div class="coaching-rehab-content">
       <h2 id="coaching-exercises-title" tabindex="-1"></h2>
-      <p class="coaching-phase-note">Pour un exercice à une jambe, travaille le ou les côtés indiqués par ton kiné.</p>
       <ul id="coaching-exercises-list"></ul>
-      <p id="coaching-exercises-goal" class="coaching-exercises-goal"><strong>Objectif</strong><br><span id="coaching-exercises-objective"></span></p>
     </div>
   </dialog>
   <dialog id="coaching-training-dialog" aria-labelledby="coaching-training-title">

@@ -14,6 +14,7 @@ import { createCoachingCompleteScreen } from './ui/CoachingCompleteScreen.js';
 import { createRehabSelection } from './ui/RehabSelection.js';
 import { createDojoCat } from './ui/DojoCat.js';
 import { registerCoachingInput } from './input/CoachingInput.js';
+import { getDojoAudio } from './audio/DojoAudio.js';
 
 export function createCoachingMode({ scene, camera, pauseScreen, getOrientation, emgConnection, onHome }) {
   const coachingLights = setupCoachingLights(scene);
@@ -44,7 +45,17 @@ export function createCoachingMode({ scene, camera, pauseScreen, getOrientation,
 
   const rehabSelection = createRehabSelection(getOrientation, emgConnection);
 
-  document.getElementById('coaching-entry-home').addEventListener('click', onHome);
+  const entryHome = document.getElementById('coaching-entry-home');
+  entryHome.addEventListener('click', onHome);
+  // Les panneaux sont modaux : chacun reçoit sa copie du bouton Accueil,
+  // au même endroit, pour qu'il reste cliquable.
+  for (const dialog of document.querySelectorAll('.coaching-rehab-dialog')) {
+    const copy = entryHome.cloneNode(true);
+    copy.removeAttribute('id');
+    copy.classList.add('coaching-dialog-home');
+    copy.addEventListener('click', onHome);
+    dialog.append(copy);
+  }
   workoutButton.addEventListener('click', () => rehabSelection.show(workoutButton));
   freeButton.addEventListener('click', () => rehabSelection.show(freeButton, { freeChoice: true }));
   entry.addEventListener('keydown', event => {
@@ -62,11 +73,13 @@ export function createCoachingMode({ scene, camera, pauseScreen, getOrientation,
 
   function start() {
     entry.hidden = false;
+    getDojoAudio().startMusic();
     workoutButton.focus();
   }
 
   function stop() {
     entry.hidden = true;
+    getDojoAudio().stopMusic();
     rehabSelection.hide();
     coachingLights.disable();
     coachingLogic.stop();

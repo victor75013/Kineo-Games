@@ -10,6 +10,7 @@ import { setupDeviceGuide } from './DeviceGuide.js';
 import { enterRunner as playRunnerTransition } from './RunnerTransition.js';
 import { createImuMonitor } from './ImuMonitor.js';
 import { setupEmgMonitor } from './EmgMonitor.js';
+import { setupThemeToggle } from './ThemeToggle.js';
 
 async function changeScene(update) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -37,6 +38,7 @@ async function changeScene(update) {
 
 export function createHomeScreen(imuConnection, emgConnection, openImuDebug) {
   const homeScreen = document.getElementById('home-screen');
+  setupThemeToggle(document.getElementById('home-theme-btn'));
   const menu = homeScreen.querySelector('.home-mode-picker');
   const creditsDialog = document.getElementById('home-credits-dialog');
   const runnerButton = document.getElementById('runner-btn');
@@ -119,7 +121,8 @@ export function createHomeScreen(imuConnection, emgConnection, openImuDebug) {
   }
 
   bindPanel(deviceButton, deviceScreen, deviceBack, guide.open);
-  bindPanel(helpButton, helpScreen, helpBack);
+  helpButton.onclick = select(helpButton, () => helpScreen.showModal());
+  helpBack.onclick = () => helpScreen.close();
   bindPanel(scoresButton, scoresScreen, scoresBack, () => {
     const results = loadTopRunnerScores();
     scoresEmpty.hidden = results.length > 0;
@@ -140,7 +143,7 @@ export function createHomeScreen(imuConnection, emgConnection, openImuDebug) {
     show({ onRunnerStart, onCoachingStart }) {
       menu.hidden = false;
       deviceScreen.hidden = true;
-      helpScreen.hidden = true;
+      if (helpScreen.open) helpScreen.close();
       scoresScreen.hidden = true;
       homeScreen.hidden = false;
       coachingUi.style.display = 'none';
@@ -156,6 +159,7 @@ export function createHomeScreen(imuConnection, emgConnection, openImuDebug) {
     hide() {
       if (creditsDialog.open) creditsDialog.close();
       if (emgDialog.open) emgDialog.close();
+      if (helpScreen.open) helpScreen.close();
       homeScreen.hidden = true;
     }
   };

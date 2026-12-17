@@ -277,8 +277,8 @@ export function createExerciseTraining(getOrientation, emgConnection) {
     } else {
       title = 'Relâche';
       hint = problem || (sensor === 'emg' ? 'Relâche brièvement pour compter la répétition.'
-        : sensor ? 'Reviens sous 20 % pour compter la répétition.'
-        : 'Lâche Espace : reviens sous 20 % pour compter la répétition.');
+        : sensor ? 'Reviens à la position de départ pour compter la répétition.'
+        : 'Lâche Espace : reviens à la position de départ pour compter la répétition.');
     }
     setText(hudPhase, title);
     setText(hudHint, hint);
@@ -564,9 +564,10 @@ export function createExerciseTraining(getOrientation, emgConnection) {
       title.textContent = exercise.name;
       calibrate.hidden = false;
       calibrate.textContent = isStatic ? 'Démarrer en simulation' : 'Démarrer sans EMG';
-      contract.hidden = false;
+      // Un seul bouton pour voir le mouvement : « Lire le mouvement ».
+      // Espace (ou un appui sur l'image) simule toujours la contraction.
+      contract.hidden = true;
       contract.disabled = false;
-      contract.textContent = isStatic ? 'Simuler la contraction' : 'Simuler le mouvement';
       contract.setAttribute('aria-pressed', 'false');
       setup.textContent = EXERCISE_GUIDES[currentKey].setup;
       emgButton.hidden = emgStatus.hidden = false;
