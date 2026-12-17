@@ -15,7 +15,7 @@ import { crossingBlocked, wolfPass, wolfLeap } from './Wildlife.js';
 import { createPuddleSplashes } from '../entities/PuddleSplashes.js';
 import { createRainToads } from '../entities/RainToads.js';
 import { createNightOwl } from '../entities/NightOwl.js';
-import { createRunnerTunnel, createTunnelEntrance } from '../entities/RunnerTunnel.js';
+import { createRunnerTunnel, prepareRunnerTunnel, createTunnelEntrance } from '../entities/RunnerTunnel.js';
 import { createTrackElevation } from './TrackElevation.js';
 
 function crossesDoor(z, laneX, distance, previousBox, playerBox) {
@@ -29,7 +29,7 @@ function crossesDoor(z, laneX, distance, previousBox, playerBox) {
 
 export function createTrackLogic(scene, onBeforeRouteChange) {
   const {
-    segments, setSnow, setRain, setRuined: setRuinedScenery, sceneryObstacles,
+    segments, cullFoliage, setSnow, setRain, setRuined: setRuinedScenery, sceneryObstacles,
     waterGaps, waterGapHalfLength, bridgeHalfWidth, updateRiver, updateRuinedScenery
   } = createTrackSegments();
   const { segmentLength, segmentCount, lanes } = RUNNER_CONFIG;
@@ -87,6 +87,9 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
   let raining = false;
   let splashCooldown = 0;
   let tunnel;
+  let preparation;
+  let shaders;
+  let exitPending = false;
   let underwater = false;
   segments.forEach(seg => {
     seg.visible = false;
@@ -116,9 +119,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
       return;
     }
     if (Math.random() < RUNNER_CONFIG.tunnelChance) {
-      // Build the reef before the approach, never on the crossing frame.
-      tunnel ??= createRunnerTunnel(scene);
-      if (!reducedMotion?.matches) gallery ??= createPassage(scene);
+      if (!tunnel) preparation ??= prepareRunnerTunnel(scene);
       const entrance = tunnelEntrance ?? createTunnelEntrance(waterGapHalfLength);
       if (!tunnelEntrance) {
         gap.userData.tunnelEntrance = entrance;
@@ -141,6 +142,39 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
   let gallery;
   let passageWeather = 'normal';
   let approach = 0;
+  // Finish the current piece before yielding, even on a slow device.
+  function buildTunnel() {
+    const deadline = performance.now() + 1.5;
+    do {
+      const step = preparation.next();
+      if (step.done) {
+        tunnel = step.value;
+        preparation = null;
+        return;
+      }
+    } while (performance.now() < deadline);
+  }
+
+  function prepareCrossing(prepareMaterials) {
+    if (exitPending) {
+      gallery.prepareExit(passageWeather);
+      exitPending = false;
+      return;
+    }
+    if ((!preparation && !shaders) || ruined || underwater) return;
+    if (!waterGaps.some(gap => gap.userData.tunnelEntrance?.visible)) return;
+    if (!gallery && !reducedMotion?.matches) {
+      gallery = createPassage(scene);
+      return;
+    }
+    if (preparation) {
+      buildTunnel();
+      if (tunnel) shaders = prepareMaterials(tunnel.group, gallery?.entrance);
+    } else if (shaders.next().done) {
+      shaders = null;
+    }
+  }
+
   function showDestination(visible) {
     if (underwater) tunnel.setVisible(visible);
     else for (const segment of segments) segment.visible = visible;
@@ -153,6 +187,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
     passage = { x, s:overshoot, entering:underwater, approach, weather:passageWeather };
     showDestination(false);
     gallery.show(passage);
+    exitPending = underwater;
   }
 
   function resetSurface(continueHeading = false) {
@@ -174,6 +209,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
   }
 
   function setVisible(visible) {
+    cullFoliage();
     if (!visible) wolf.group.visible = false;
     for (const segment of segments) segment.visible = visible && !underwater;
     syncTowerLights();
@@ -182,6 +218,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
   }
 
   return {
+    prepareCrossing,
     setPassageWeather(weather) {
       passageWeather = weather;
     },
@@ -254,7 +291,10 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
         onBeforeRouteChange();
         wolf.group.visible = false;
         underwater = true;
-        tunnel ??= createRunnerTunnel(scene);
+        // An immediate crossing must never reveal an unfinished section.
+        tunnel ??= createRunnerTunnel(scene, preparation);
+        preparation = null;
+        shaders = null;
         tunnel.start();
         setVisible(true);
         beginPassage(entrance.position.x, z);
@@ -277,6 +317,8 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
       }
     },
     reset() {
+      cullFoliage();
+      exitPending = false;
       gallery?.hide();
       passage = null;
       approach = 0;
@@ -417,11 +459,12 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
       return ruinedFires?.proximity(point) ?? 0;
     },
     setVisible,
-    cullBehindFog(cameraZ, fogFar) {
+    cullBehindFog(cameraZ, fogFar, camera, sun) {
       if (underwater || (passage && passage.s<LEVEL)) return;
       // Allow for tilted camera depth and scenery extending past a section's center.
       const cutoff = cameraZ - fogFar - 2 * RUNNER_CONFIG.segmentLength;
       for (const segment of segments) segment.visible = segment.position.z >= cutoff;
+      cullFoliage(camera, sun);
       syncTowerLights();
     },
 

@@ -195,7 +195,11 @@ export function createPlatformLogic(scene, getTheme = () => null) {
   }
 
   return {
-    prepareMaterials(preview) {
+    prepareMaterials(preview, underwater = false) {
+      if (underwater) {
+        preview.add(new THREE.InstancedMesh(board, tunnelPlank, 1), new THREE.Mesh(board, tunnelBeam));
+        return;
+      }
       const theme = getTheme();
       const wet = theme === 'storm';
       const planks = new THREE.InstancedMesh(board, wet ? wetPlank : plankMaterial, 1);

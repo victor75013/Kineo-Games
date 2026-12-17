@@ -27,10 +27,10 @@ export function createReefMaterial(time) {
   return material;
 }
 
-export function reef(section, radius, length, material, depth) {
+export function* reef(section, radius, length, material, depth) {
   let seed=487+section*197;
   const rand=()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
-  const pos=[],rgb=[],sway=[];
+  const pos=[],rgb=[],sway=[],indices=[];
   function vertex(p,color) {
     const [x, y, z] = p;
     // The source reef was built on a flat bed at y = -3.25.
@@ -39,8 +39,9 @@ export function reef(section, radius, length, material, depth) {
     sway.push(p[3] || 0);
   }
   function quad(a,b,c,d,base,tip) {
-    vertex(a,base); vertex(b,base); vertex(c,tip);
-    vertex(a,base); vertex(c,tip); vertex(d,tip);
+    const i=sway.length;
+    vertex(a,base); vertex(b,base); vertex(c,tip); vertex(d,tip);
+    indices.push(i,i+1,i+2,i,i+2,i+3);
   }
   function rock(x,y,z,r,h) {
     let prev;
@@ -110,6 +111,7 @@ export function reef(section, radius, length, material, depth) {
 
   for(const side of [-1,1]) {
     for(let i=0;i<7;i++) {
+      if (i%2===0) yield;
       const x=side*(radius+1.55+rand()*.85),z=length*((i+.5)/7-.5);
       const y=-1.24+rand()*1.57;
       rock(x,-3.25,z,1.52,y+3.25);
@@ -120,6 +122,7 @@ export function reef(section, radius, length, material, depth) {
   // Low garden islands below the swimming routes, with open sand between them.
   for(const side of [-1,1]) {
     for(let i=0;i<10;i++) {
+      if (i%2===0) yield;
       const x=side*(radius+4+rand()*16), z=(rand()-.5)*(length-3);
       const h=.38+rand()*1.14;
       rock(x,-3.32,z,h*1.22,h+.32);
@@ -137,7 +140,9 @@ export function reef(section, radius, length, material, depth) {
       }
     }
   }
+  yield;
   const geo=new THREE.BufferGeometry();
+  geo.setIndex(indices);
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
   geo.setAttribute('sway',new THREE.Float32BufferAttribute(sway,1));

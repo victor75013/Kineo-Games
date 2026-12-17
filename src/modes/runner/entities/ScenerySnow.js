@@ -20,3 +20,35 @@ export function addSnowLayer(group) {
   group.add(layer);
   return layer;
 }
+
+// Give each batch its own bounds while sharing the source GPU buffers.
+// Three r128 tests the geometry's sphere, ignoring instance transforms.
+export function batchSnowParts(group, source = snowGeometry, material = snowMaterial) {
+  const parts = group.children.filter(child => child.geometry === source);
+  if (parts.length < 2) return;
+  const batch = createSnowBatch(source, material, parts.length, i => {
+    const part = parts[i];
+    part.updateMatrix();
+    return part.matrix;
+  });
+  batch.receiveShadow = parts[0].receiveShadow;
+  group.remove(...parts);
+  group.add(batch);
+}
+
+export function createSnowBatch(source, material, count, matrixAt) {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setIndex(source.index);
+  for (const [name, attribute] of Object.entries(source.attributes)) geometry.setAttribute(name, attribute);
+  const batch = new THREE.InstancedMesh(geometry, material, count);
+  const bounds = new THREE.Box3(), box = new THREE.Box3();
+  if (!source.boundingBox) source.computeBoundingBox();
+  for (let i = 0; i < count; i++) {
+    const matrix = matrixAt(i);
+    bounds.union(box.copy(source.boundingBox).applyMatrix4(matrix));
+    batch.setMatrixAt(i, matrix);
+  }
+  geometry.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
+  batch.frustumCulled = true;
+  return batch;
+}

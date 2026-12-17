@@ -216,11 +216,16 @@ export function createPassage(scene) {
     }
     return ramps.get(key);
   }
-  getRamp('underwater');
+  const surfaceKey = weather => Object.hasOwn(surfaceGalleries, weather) ? weather : 'normal';
+  const entrance = getRamp('underwater').group;
   let active;
   return {
+    entrance,
+    prepareExit(weather) {
+      getRamp(surfaceKey(weather));
+    },
     show({s,x,entering,weather}) {
-      const key = entering ? 'underwater' : Object.hasOwn(surfaceGalleries, weather) ? weather : 'normal';
+      const key = entering ? 'underwater' : surfaceKey(weather);
       const ramp = getRamp(key);
       if (active && active !== ramp) active.group.visible = false;
       active = ramp;

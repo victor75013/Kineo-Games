@@ -3,7 +3,17 @@ import * as THREE from '../../../core/three.js';
 // A shared crown for the trees and the low woodland fringe. Keep the lobes
 // and the sprays of leaves in one buffer for the existing instanced draws.
 export function createCanopyGeometry() {
-  const positions = [], normals = [], colors = [], uv = [];
+  const positions = [], normals = [], colors = [], uv = [], indices = [];
+  // The two halves have different tints. Share the centre, but keep both
+  // copies of the seam so the highlights and triangle order stay unchanged.
+  function leafFan(outline, emitEdge) {
+    const centre = positions.length / 3 - 1;
+    for (let half = 0; half < 2; half++) {
+      const first = positions.length / 3;
+      for (let k = 0; k <= 3; k++) emitEdge(outline[(half * 3 + k) % 6], half);
+      for (let k = first; k < first + 3; k++) indices.push(centre, k, k + 1);
+    }
+  }
   function vertex(x,y,z,nx,ny,nz,light) {
     positions.push(x,y,z);
     normals.push(nx,ny,nz);
@@ -18,6 +28,7 @@ export function createCanopyGeometry() {
     for(let i=0;i<p.count;i++) {
       const u=p.getX(i), v=p.getY(i), t=p.getZ(i);
       const r=1+.088*Math.sin(6*u+3*t+x)*Math.cos(8*v-z);
+      indices.push(positions.length / 3);
       vertex(x+w*u*r,y+h*v*r,z+d*t*r,u,v,t,light);
       // Project each face along its strongest axis, including the underside.
       if (i%3===2) {
@@ -54,11 +65,8 @@ export function createCanopyGeometry() {
         const tip=r+.05-.045*j;
         const outline = [[root,h-.12,0],[r-.18,h+.04,.092],
           [r-.06,h+.012,.075],[tip,h-.12,0],[r-.06,h+.012,-.075],[r-.18,h+.04,-.092]];
-        for(let k=0;k<6;k++) {
-          leaf(r-.135,h+.064,0,1.14);
-          leaf(...outline[k],k<3 ? .94 : 1.08);
-          leaf(...outline[(k+1)%6],k<3 ? .94 : 1.08);
-        }
+        leaf(r-.135,h+.064,0,1.14);
+        leafFan(outline, (point, half) => leaf(...point, half ? 1.08 : .94));
       }
     }
   }
@@ -74,13 +82,11 @@ export function createCanopyGeometry() {
       vertex(x*radius-z*offset,y-t*length,z*radius+x*offset,x*.68,.73,z*.68,brightness*shade);
       colors.splice(colors.length-3,3,.83*brightness*shade,1.04*brightness*shade,.65*brightness*shade);
     }
-    for(let k=0;k<6;k++) {
-      blade([0,.44],.828,1.14);
-      blade(outline[k],.78,k<3 ? .94 : .72);
-      blade(outline[(k+1)%6],.78,k<3 ? .94 : .72);
-    }
+    blade([0,.44],.828,1.14);
+    leafFan(outline, (point, half) => blade(point,.78,half ? .72 : .94));
   }
   const geometry=new THREE.BufferGeometry();
+  geometry.setIndex(indices);
   for(const [name,data] of Object.entries({position:positions,normal:normals,color:colors,uv})) {
     geometry.setAttribute(name,new THREE.Float32BufferAttribute(data,name==='uv'?2:3));
   }

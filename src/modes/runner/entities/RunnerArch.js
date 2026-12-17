@@ -1,3 +1,4 @@
+import { batchSnowParts, createSnowBatch } from './ScenerySnow.js';
 import { SceneryGroup, freezeLocalMatrix } from './SceneryGroup.js';
 import * as THREE from '../../../core/three.js';
 import { addValleyMonolith } from './ValleyMonolith.js';
@@ -6,9 +7,10 @@ import { addOvergrownRampart } from './OvergrownRampart.js';
 import { addBannerGate } from './BannerGate.js';
 
 const cableMaterial = new THREE.MeshLambertMaterial({ color: 0x224b35 });
+const bulbMaterial = new THREE.MeshBasicMaterial();
 const lightGeometry = new THREE.SphereGeometry(0.1, 8, 6);
 const garlandLights = [0xff4a48, 0xffcb55, 0x7ae4ba, 0xbadfff]
-  .map(color => new THREE.MeshBasicMaterial({ color }));
+  .map(color => new THREE.Color(color));
 const icicleGeometry = new THREE.ConeGeometry(1, 1, 5);
 icicleGeometry.rotateZ(Math.PI);
 const iceMaterial = new THREE.MeshPhongMaterial({ color: 0xb9e4f5, emissive: 0x10232b, shininess: 85 });
@@ -90,15 +92,17 @@ export function createRunnerArch(index, trackWidth) {
     const curve = new THREE.CatmullRomCurve3(points);
     const cable = new THREE.TubeGeometry(curve, 192, 0.045, 5, false);
     snow.add(new THREE.Mesh(cable, cableMaterial));
-    for (let i = 0; i <= 54; i++) {
+    const matrix = new THREE.Matrix4().makeScale(1, 1.25, 1);
+    const bulbs = createSnowBatch(lightGeometry, bulbMaterial, 55, i => {
       const t = i / 54;
-      const light = new THREE.Mesh(lightGeometry, garlandLights[i % garlandLights.length]);
-      light.position.copy(curve.getPoint(t));
-      const angle = t * Math.PI * 18 + Math.PI / 2;
-      light.position.z += 0.09 * Math.sin(angle);
-      light.scale.y = 1.25;
-      snow.add(light);
-    }
+      const point = curve.getPoint(t);
+      point.z += 0.09 * Math.sin(t * Math.PI * 18 + Math.PI / 2);
+      return matrix.setPosition(point);
+    });
+    for (let i = 0; i < bulbs.count; i++) bulbs.setColorAt(i, garlandLights[i % garlandLights.length]);
+    snow.add(bulbs);
+    batchSnowParts(snow);
+    batchSnowParts(snow, icicleGeometry, iceMaterial);
   }
 
   for (const child of group.children) child.traverse(freezeLocalMatrix);

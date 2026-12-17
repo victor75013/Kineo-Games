@@ -383,7 +383,17 @@ function createSupports(radius, length) {
   }));
 }
 
-export function createRunnerTunnel(scene) {
+// Synchronous fallback for an immediate crossing. Resume the same build.
+export function createRunnerTunnel(scene, preparation = prepareRunnerTunnel(scene)) {
+  let step;
+  do {
+    step = preparation.next();
+  } while (!step.done);
+  return step.value;
+}
+
+// Keep the tunnel detached until all sections and their animals are ready.
+export function* prepareRunnerTunnel(scene) {
   const length = 16;
   const radius = RUNNER_CONFIG.trackWidth / 2 + 0.34;
   const time = { value: 0 };
@@ -391,11 +401,13 @@ export function createRunnerTunnel(scene) {
   const group = new SceneryGroup();
   group.name = 'Underwater tunnel';
   const { lanes, tunnelChance, tunnelExitSpacing } = RUNNER_CONFIG;
-  const exits = Array.from({ length: 4 }, () => {
+  const exits = [];
+  for (let i = 0; i < 4; i++) {
     const door = createCrossingGate(true);
     group.add(door);
-    return door;
-  });
+    exits.push(door);
+    yield;
+  }
   function placeExit(door, z, required = false) {
     door.visible = required || Math.random() < tunnelChance;
     door.position.set(Math.random() < 0.5 ? lanes[0] : lanes[lanes.length - 1], 0, z);
@@ -409,7 +421,9 @@ export function createRunnerTunnel(scene) {
   const water = createTunnelSurface(palette.waterSurface, 'water', time, { caustic });
   const glass = vault(radius, radius, length, 0.16);
   const addScenery = createTunnelScenery(radius, length, time, caustic);
-  let addWildlife;
+  yield;
+  const addWildlife = createTunnelWildlife(radius);
+  yield;
   let ruined;
 
   const supportBolts = facets(add => {
@@ -425,7 +439,9 @@ export function createRunnerTunnel(scene) {
   const supports = createSupports(radius, length);
   const isVisible = z => z >= -palette.fog.far - length && z <= length;
   const sectionCount = Math.ceil(palette.fog.far / length) + 2;
-  const chunks = Array.from({ length: sectionCount }, (_, index) => {
+  const chunks = [];
+  for (let index = 0; index < sectionCount; index++) {
+    yield;
     const chunk = new SceneryGroup();
     const window = glass.clone();
     window.position.y = 0.48;
@@ -433,10 +449,19 @@ export function createRunnerTunnel(scene) {
     beam(chunk, floor, 0, -0.14, 0, radius * 2, 0.28, length);
     beam(chunk, water, 0, 7.3, 0, tunnelWaterWidth, 0.1, length);
     for (const { geometry, material } of supports) chunk.add(new THREE.Mesh(geometry, material));
-    const plants = addScenery(chunk, index);
+    const plants = yield* addScenery(chunk, index);
     group.add(chunk);
-    return { chunk, window, plants };
-  });
+    yield;
+    const wildlife = new THREE.Group();
+    const paneAnimals = new THREE.Group();
+    paneAnimals.position.y = window.position.y;
+    addStarfish(paneAnimals, radius, index);
+    wildlife.add(paneAnimals);
+    chunk.add(wildlife);
+    yield;
+    const updateWildlife = addWildlife(wildlife, index);
+    chunks.push({ chunk, window, plants, wildlife, updateWildlife });
+  }
   group.visible = false;
   scene.add(group);
 
@@ -457,22 +482,13 @@ export function createRunnerTunnel(scene) {
         section.cracks = createTunnelCracks(radius, length, index);
         window.add(section.cracks);
       }
-      if (!ruined && !section.wildlife) {
-        addWildlife ??= createTunnelWildlife(radius);
-        section.wildlife = new THREE.Group();
-        const paneAnimals = new THREE.Group();
-        paneAnimals.position.y = window.position.y;
-        addStarfish(paneAnimals, radius, index);
-        section.wildlife.add(paneAnimals);
-        chunk.add(section.wildlife);
-        section.updateWildlife = addWildlife(section.wildlife, index);
-      }
       if (section.cracks) section.cracks.visible = ruined;
-      if (section.wildlife) section.wildlife.visible = !ruined;
+      section.wildlife.visible = !ruined;
     });
   }
 
   return {
+    group,
     exits,
     start(damaged = false) {
       setRuined(damaged);

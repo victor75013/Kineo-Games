@@ -16,6 +16,7 @@ import { createCoinLogic } from './logic/CoinLogic.js';
 import { createPlatformLogic } from './logic/PlatformLogic.js';
 import { createRunnerArch } from './entities/RunnerArch.js';
 import { createRuinedArch } from './entities/RuinedScenery.js';
+import { RUNNER_THEME } from './theme/theme.js';
 import { RUNNER_CONFIG } from './config/config.js';
 import { createEagleFlight } from './entities/EagleFlight.js';
 import { applyTrackOffset } from './entities/TrackOffset.js';
@@ -317,7 +318,44 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       player.updateContactShadow(groundY, dt, (track.heightAt(z + 0.4) - track.heightAt(z - 0.4)) / 0.8);
       weather.update(dt, camera);
       updateRuinsAmbience(dt);
-      if (runnerGame.isPlaying() && scene.fog) track.cullBehindFog(camera.position.z, scene.fog.far);
+      track.prepareCrossing(prepareTunnelMaterials);
+      if (runnerGame.isPlaying() && scene.fog) track.cullBehindFog(camera.position.z, scene.fog.far, camera, runnerLights.sun);
+    }
+  }
+
+  // Compile one material at a time with the destination lights and fog.
+  // Never reparent the actual scenery or change the current camera view.
+  function* prepareTunnelMaterials(tunnel, entrance) {
+    const target = new THREE.Scene();
+    const { lighting, fog } = RUNNER_THEME.tunnel;
+    target.fog = new THREE.Fog(fog.color, fog.near, fog.far);
+    const lights = setupRunnerLights(target);
+    lights.setLighting(lighting);
+    lights.enable();
+    const samples = new Map();
+    function collect(object) {
+      if (!object.material) return;
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) {
+        const key = material.id + (object.isInstancedMesh ? '/instances' : '/single');
+        if (!samples.has(key)) samples.set(key, { object, material });
+      }
+    }
+    entrance?.traverse(collect);
+    const pickups = new THREE.Group();
+    platforms.prepareMaterials(pickups, true);
+    coins.prepareMaterials(pickups);
+    pickups.traverse(collect);
+    tunnel.traverse(collect);
+    for (const { object, material } of samples.values()) {
+      const sample = object.isInstancedMesh
+        ? new THREE.InstancedMesh(object.geometry, material, 1)
+        : new THREE.Mesh(object.geometry, material);
+      if (object.isInstancedMesh) sample.instanceColor = object.instanceColor;
+      target.add(sample);
+      renderer.compile(target, camera);
+      target.remove(sample);
+      yield;
     }
   }
 

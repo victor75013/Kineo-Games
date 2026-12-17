@@ -160,7 +160,7 @@ export function createTunnelScenery(radius, length, time, caustic) {
   const plantMaterial = createCurrentMaterial(time);
   const pointsMaterial = createSuspension(time);
 
-  return function addScenery(chunk, section) {
+  return function* addScenery(chunk, section) {
     let seed = 193 + 977 * section;
     function random() {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -201,6 +201,7 @@ export function createTunnelScenery(radius, length, time, caustic) {
       wreck.position.set(x, depth(x, z) - 0.27, z);
       wreck.rotation.set(0.055, yaw, roll, 'YXZ');
       chunk.add(wreck);
+      yield;
     }
 
     const bed = new THREE.PlaneGeometry(tunnelWaterWidth, length, 96, 10);
@@ -219,6 +220,7 @@ export function createTunnelScenery(radius, length, time, caustic) {
     bed.computeVertexNormals();
     chunk.add(new THREE.Mesh(bed, sandMaterial));
 
+    yield;
     const rocks = facets(add => {
       for (const side of sides) {
         for (let index = 0; index < 19; index++) {
@@ -301,6 +303,7 @@ export function createTunnelScenery(radius, length, time, caustic) {
     });
     chunk.add(new THREE.Mesh(rocks, rockMaterial));
 
+    yield;
     const weeds = batch();
     for (const side of sides) {
       for (let cluster = 0; cluster < 10; cluster++) {
@@ -337,7 +340,8 @@ export function createTunnelScenery(radius, length, time, caustic) {
     plants.material = plantMaterial;
     plants.geometry.computeBoundingSphere();
     plants.geometry.boundingSphere.radius += 1;
-    plants.add(reef(section, radius, length, reefMaterial, depth));
+    const garden = yield* reef(section, radius, length, reefMaterial, depth);
+    plants.add(garden);
     chunk.add(plants);
 
     const points = [];

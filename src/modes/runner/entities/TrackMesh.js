@@ -1,3 +1,4 @@
+import { batchSnowParts } from './ScenerySnow.js';
 /* Procedural scenery recycled with each section of the runner track. */
 
 import * as THREE from '../../../core/three.js';
@@ -46,6 +47,44 @@ function createPalmFrondGeometry() {
   frond.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   frond.computeVertexNormals();
   return frond;
+}
+
+// Three r128 does not cull individual instances. Keep the original order and
+// only upload a new prefix when the visible set changes (at most 24 parts).
+function foliageBatch(mesh, perTree = 0) {
+  const matrices = mesh.instanceMatrix.array.slice();
+  const colors = mesh.instanceColor?.array.slice();
+  const transform = new THREE.Matrix4();
+  if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+  const boxes = Array.from({ length: mesh.count }, (_, i) =>
+    mesh.geometry.boundingBox.clone().applyMatrix4(transform.fromArray(matrices, i * 16)).expandByScalar(.02));
+  let previous = (1 << boxes.length) - 1;
+  const casts = mesh.castShadow;
+  return (view, shadow, trees) => {
+    const limit = perTree ? trees * perTree : boxes.length;
+    let mask = 0, inShadow = false;
+    for (let i = 0; i < limit; i++) {
+      const caster = casts && shadow && shadow.intersectsBox(boxes[i]);
+      if (caster) inShadow = true;
+      if (!view || caster || view.intersectsBox(boxes[i])) mask |= 1 << i;
+    }
+    mesh.castShadow = view ? inShadow : casts;
+    if (previous === mask) return;
+    previous = mask;
+    mesh.visible = mask !== 0;
+    let count = 0;
+    for (let i = 0; i < limit; i++) {
+      if (!(mask & (1 << i))) continue;
+      for (let j = 0; j < 16; j++) mesh.instanceMatrix.array[count*16+j] = matrices[i*16+j];
+      if (colors) for (let j = 0; j < 3; j++) mesh.instanceColor.array[count*3+j] = colors[i*3+j];
+      count++;
+    }
+    mesh.count = count;
+    if (count) {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (colors) mesh.instanceColor.needsUpdate = true;
+    }
+  };
 }
 
 export function createTrackSegments() {
@@ -321,6 +360,7 @@ export function createTrackSegments() {
   const ornamentMaterial = new THREE.MeshPhongMaterial({ shininess: 38, specular: 0xead8b8 });
   const starMaterial = new THREE.MeshPhongMaterial({ color: 0xffcf70, emissive: 0x483414, shininess: 35 });
   const ornamentColors = [0xc4434a, 0xe7b34f, 0x6bb2c1, 0xf3e2bd];
+  const treeCount = 8, winterBroadleafCount = 2;
   const seasonalScenery = [];
   const landmarkSnow = [];
   const intactScenery = [];
@@ -440,8 +480,6 @@ export function createTrackSegments() {
       }
     });
 
-    const treeCount = 8;
-    const winterBroadleafCount = 2;
     function createBroadleafMeshes(count) {
       const trunks = new THREE.InstancedMesh(broadleafTrunk, barkMaterial, count);
       const branches = new THREE.InstancedMesh(branchGeometry, barkMaterial, count * 2);
@@ -452,8 +490,8 @@ export function createTrackSegments() {
       }
       return { trunks, branches, crowns };
     }
-    const yearRoundTrees = createBroadleafMeshes(winterBroadleafCount);
-    const summerTrees = createBroadleafMeshes(treeCount - winterBroadleafCount);
+    const trees = createBroadleafMeshes(treeCount);
+    const { trunks, branches, crowns } = trees;
     const firCount = treeCount - winterBroadleafCount + 1;
     const firTrunks = new THREE.InstancedMesh(trunkGeometry, barkMaterial, firCount);
     const firCrowns = winterFirs.map(({ geometry, material }, variant) => {
@@ -510,10 +548,8 @@ export function createTrackSegments() {
       const height = frameOak ? 7.72 : 4.85 + ((index * 5 + tree * 3) % 7) * 0.44;
       // Bring the firs up to the path on alternating sides in winter.
       const slot = tree ^ (side === (index % 2 ? 1 : -1) ? 2 : 0);
-      const yearRound = slot < winterBroadleafCount;
-      const { trunks, branches, crowns } = yearRound ? yearRoundTrees : summerTrees;
-      const instance = yearRound ? slot : slot - winterBroadleafCount;
-      if (!yearRound) addChristmasFir(instance, x, z, height);
+      const instance = slot;
+      if (slot >= winterBroadleafCount) addChristmasFir(slot - winterBroadleafCount, x, z, height);
       const tint = [0x6da468,0x679764,0x83a962,0x92ac5d][(index+tree)%4];
       addInstance(trunks, instance, x, height/2-.1, z, 1, height, 1, 0xffffff, tree*.75);
       for (let fork=0;fork<2;fork++) {
@@ -583,10 +619,13 @@ export function createTrackSegments() {
       }
     }
     const summerScenery = new SceneryGroup();
-    summerScenery.add(...Object.values(summerTrees), palm, fronds, flowers);
-    seasonalScenery.push({ summerScenery, winterScenery });
+    summerScenery.add(palm, fronds, flowers);
+    seasonalScenery.push({ group, summerScenery, winterScenery,
+      foliage: [foliageBatch(trunks, 1), foliageBatch(branches, 2), foliageBatch(crowns, 3), foliageBatch(thicket)],
+      firs: [firTrunks, ...firCrowns].map(mesh => foliageBatch(mesh))
+    });
     const evergreenScenery = new SceneryGroup();
-    evergreenScenery.add(thicket, tufts, ...Object.values(yearRoundTrees));
+    evergreenScenery.add(thicket, tufts, ...Object.values(trees));
     intactScenery.push(evergreenScenery, rocks);
     group.add(tiles, rocks, evergreenScenery, summerScenery, winterScenery);
     // Animals and animated landmarks are attached only after this step.
@@ -616,6 +655,7 @@ export function createTrackSegments() {
         winterScenery.userData.updateScenery = winterAnimals.userData.updateScenery;
         group.userData.penguins = winterAnimals;
       } else {
+        batchSnowParts(scenery.userData.snowLayer);
         landmarkSnow.push(scenery.userData.snowLayer);
         if (scenery.userData.nightLantern) group.userData.nightLantern = scenery.userData.nightLantern;
         intactScenery.push(scenery);
@@ -631,6 +671,33 @@ export function createTrackSegments() {
   let ruinedScenery;
   let ruined = false;
 
+  const projection = new THREE.Matrix4(), lightProjection = new THREE.Matrix4(), local = new THREE.Matrix4();
+  const view = new THREE.Frustum(), shadow = new THREE.Frustum();
+  function cullFoliage(camera, sun) {
+    if (ruined) return;
+    const shadows = camera && sun?.castShadow;
+    if (camera) {
+      camera.updateMatrixWorld();
+      projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      if (shadows) {
+        sun.updateMatrixWorld();
+        sun.target.updateMatrixWorld();
+        sun.shadow.updateMatrices(sun);
+        const light = sun.shadow.camera;
+        lightProjection.multiplyMatrices(light.projectionMatrix, light.matrixWorldInverse);
+      }
+    }
+    for (const { group, foliage, firs, winterScenery } of seasonalScenery) {
+      if (camera && !group.visible) continue;
+      // The segment matrix includes the slope and bend of the road.
+      if (camera) view.setFromProjectionMatrix(local.multiplyMatrices(projection, group.matrix));
+      if (shadows) shadow.setFromProjectionMatrix(local.multiplyMatrices(lightProjection, group.matrix));
+      const count = winterScenery.visible ? winterBroadleafCount : treeCount;
+      for (const update of foliage) update(camera && view, shadows && shadow, count);
+      if (winterScenery.visible) for (const update of firs) update(camera && view, shadows && shadow);
+    }
+  }
+
   function setSnow(enabled) {
     snowCover.value = Number(enabled);
     tuftMaterial.visible = !enabled;
@@ -640,6 +707,7 @@ export function createTrackSegments() {
       summerScenery.visible = !enabled && !ruined;
       winterScenery.visible = enabled && !ruined;
     }
+    cullFoliage();
   }
 
   return {
@@ -661,6 +729,7 @@ export function createTrackSegments() {
     setRain(enabled) {
       for (const puddles of rainPuddles) puddles.visible = enabled;
     },
+    cullFoliage,
     setSnow,
     setRuined(enabled) {
       if (ruined === enabled) return;

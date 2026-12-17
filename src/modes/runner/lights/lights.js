@@ -48,6 +48,7 @@ export function setupRunnerLights(scene) {
   }
 
   return {
+    sun,
     setAppearanceFill,
     setLighting({ hemisphere, directional } = RUNNER_LIGHTS_CONFIG) {
       hemi.color.setHex(hemisphere.sky);
