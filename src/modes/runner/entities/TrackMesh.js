@@ -630,6 +630,7 @@ export function createTrackSegments() {
   function setSnow(enabled) {
     snowCover.value = Number(enabled);
     tuftMaterial.visible = !enabled;
+    for (const gap of waterGaps) gap.userData.bridgeSnow.visible = enabled;
     for (const layer of landmarkSnow) layer.visible = enabled;
     for (const { summerScenery, winterScenery } of seasonalScenery) {
       summerScenery.visible = !enabled && !ruined;

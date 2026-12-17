@@ -34,6 +34,14 @@ test('The camera leaves the vault before pulling up at every frame rate', () => 
   }
 });
 
+test('The camera follows the descending and ascending grades in opposite directions', () => {
+  const dive = passageShot(7,true);
+  const ascent = passageShot(7,false);
+  const pitch = ({aim,lift,back}) => Math.atan2(aim-lift,back+2);
+  assert.ok(pitch(dive)<0);
+  assert.ok(pitch(ascent)>0);
+});
+
 test('Camera hands back to pursuit without changing pitch or position', () => {
   for (const entering of [true,false]) {
     const view = {filmOffset:0,getFilmWidth:()=>35,position:{x:1.5,set(x,y,z){Object.assign(this,{x,y,z});}},

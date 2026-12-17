@@ -38,9 +38,10 @@ export function passageShot(s, entering) {
   const sway = Math.sin(Math.PI*blend(0,20,s));
   const back = 4.12-.68*dive;
   const lift = 1.86-.43*dive + rampY(s-back,entering)-rampY(s,entering);
-  // Project the runner's chest onto the look-at plane. Looking only at the
-  // next patch of ground pitches the lens down too soon on a crest.
+  // Lead the runner up or down the visible grade, then frame the chest
+  // again before reaching the flat deck.
   const chest = 1.30;
-  const aim = chest + (chest-lift)*2/back;
+  const gradeAhead = rampY(s+2,entering)-rampY(s,entering);
+  const aim = chest + (chest-lift)*2/back + gradeAhead*blend(0,4,s);
   return { weight, back, sway, lift, aim };
 }

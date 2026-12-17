@@ -168,6 +168,7 @@ export function createRunnerWeather(scene, lights, track, onMissileImpact) {
       const option = weatherOptions[selection] ?? weatherOptions.normal;
       const raining = Boolean(option.canRain && Math.random() < 0.5);
       surfaceWeather = { option, raining };
+      track.setPassageWeather(raining ? 'rain' : selection);
       applyWeather(option, raining);
     },
     enterTunnel() {

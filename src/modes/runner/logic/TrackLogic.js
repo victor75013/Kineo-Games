@@ -124,6 +124,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
 
   let passage = null;
   let gallery;
+  let passageWeather = 'normal';
   let approach = 0;
   function showDestination(visible) {
     if (underwater) tunnel.setVisible(visible);
@@ -133,7 +134,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
   function beginPassage(x,overshoot) {
     if (reducedMotion?.matches) return;
     gallery ??= createPassage(scene);
-    passage = { x, s:overshoot, entering:underwater, approach };
+    passage = { x, s:overshoot, entering:underwater, approach, weather:passageWeather };
     showDestination(false);
     gallery.show(passage);
   }
@@ -164,6 +165,9 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
   }
 
   return {
+    setPassageWeather(weather) {
+      passageWeather = weather;
+    },
     // In the snow the tunnel entrance becomes an igloo.
     setSnow(enabled) {
       snowy = enabled;

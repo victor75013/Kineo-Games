@@ -62,6 +62,20 @@ export function createRiverDetails(width, halfLength, level, trackWidth, edges) 
       }
     }
   });
+  const snowCover = facets(add => {
+    for (let i=-6; i<=6; i++) {
+      const z = i*step;
+      add(pebble, i%2 ? 0xf1f7fa : 0xe0edf3, .11*Math.sin(i*2), -.013, z,
+        width*(.36+.07*Math.cos(i*2)), .038, step*.46);
+      for (const side of [-1,1]) {
+        add(pebble, 0xf2f8fb, side*width*.36, -.005, z,
+          width*.14, .052, step*.48, 0, .13*Math.sin(i));
+      }
+    }
+    for (const side of [-1,1]) for (const end of [-1,1]) {
+      add(pebble, 0xf1f7fa, side*(width/2-.055), .401, end*(halfLength-.21), .132,.041,.132);
+    }
+  });
   const block = roundedBoard(trackWidth/9-.008,.55,.18,.048);
   const banks = facets(add=>{
     for(const side of [-1,1]) for(let i=-4;i<=4;i++) {
@@ -104,6 +118,11 @@ export function createRiverDetails(width, halfLength, level, trackWidth, edges) 
     bridge.castShadow = bridge.receiveShadow = shore.receiveShadow = true;
     bridge.visible=false;
     group.userData.bridge=bridge;
+    const bridgeSnow = new THREE.Mesh(snowCover, paint);
+    bridgeSnow.receiveShadow = true;
+    bridgeSnow.visible = false;
+    bridge.add(bridgeSnow);
+    group.userData.bridgeSnow = bridgeSnow;
     const riverLife = new THREE.Group();
     riverLife.add(new THREE.Mesh(plants, paint));
     group.userData.riverLife = riverLife;
