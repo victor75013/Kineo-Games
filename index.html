@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="./styles/imu.css">
   <link rel="stylesheet" href="./styles/credits.css">
   <link rel="stylesheet" href="./styles/runner/variables.css">
-  <link rel="stylesheet" href="./styles/runner/runner.css?v=sensor-status">
+  <link rel="stylesheet" href="./styles/runner/runner.css?v=sensor-label">
   <link rel="stylesheet" href="./styles/coaching/variables.css">
   <link rel="stylesheet" href="./styles/coaching/coaching.css">
   <link rel="stylesheet" href="./styles/device.css">
@@ -28,6 +28,17 @@
 </head>
 
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <g id="pose-sensor" transform="rotate(4 154 222)">
+          <rect x="140" y="205" width="28" height="36" rx="8" fill="#061a2b"/>
+          <rect x="141" y="205" width="26" height="34" rx="7" fill="#fffdf5" stroke="#456477" stroke-width="1.2"/>
+          <circle cx="154" cy="222" r="7" fill="var(--sensor-halo, #d2f3e5)"/>
+          <circle cx="154" cy="222" r="4.5" fill="var(--sensor-green)"/>
+          <path d="M151 233h6" stroke="#89a7aa" stroke-linecap="round" stroke-width="1.5"/>
+      </g>
+    </defs>
+  </svg>
   <header class="game-toolbar">
     <div id="hud">0 m</div>
     <div id="runner-gold" role="group" aria-label="Pièces d’or" hidden>
@@ -47,7 +58,16 @@
       </button>
     </div>
     <div id="runner-sensor" hidden>
-      <span id="runner-sensor-status"></span>
+      <span id="runner-sensor-status" role="status"></span>
+      <svg class="runner-sensor-icon" width="60" height="42" viewBox="136 202 60 42" aria-hidden="true">
+        <use href="#pose-sensor"/>
+        <circle cx="182" cy="224" r="11" fill="#061a2b"/>
+        <circle cx="182" cy="222" r="10.5" fill="#fffdf5" stroke="#456477" stroke-width="1.2"/>
+        <g fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path class="sensor-cross" d="M178 218l8 8m0-8-8 8" stroke="#d52d40"/>
+          <path class="sensor-check" d="M176.5 222l3.5 3.5 7-7" stroke="#008457"/>
+        </g>
+      </svg>
       <div id="runner-sensor-alert" role="status"></div>
     </div>
   </header>
@@ -237,15 +257,6 @@
               <path fill="none" stroke="#416077" stroke-width="1" d="M130 214Q153 218 180 218M130 225Q153 229 180 229"/>
             </g>
           </g>
-          <defs>
-            <g id="pose-sensor" transform="rotate(4 154 222)">
-                <rect x="140" y="205" width="28" height="36" rx="8" fill="#061a2b"/>
-                <rect x="141" y="205" width="26" height="34" rx="7" fill="#fffdf5" stroke="#456477" stroke-width="1.2"/>
-                <circle cx="154" cy="222" r="7" fill="#d2f3e5"/>
-                <circle cx="154" cy="222" r="4.5" fill="var(--sensor-green)"/>
-                <path d="M151 233h6" stroke="#89a7aa" stroke-linecap="round" stroke-width="1.5"/>
-            </g>
-          </defs>
           <use class="strap-static" href="#pose-sensor"/>
           <use class="strap" href="#pose-sensor"/>
           <circle class="target" vector-effect="non-scaling-stroke" cx="154" cy="222" r="27" fill="none" stroke="var(--sensor-green)" stroke-width="3"/>

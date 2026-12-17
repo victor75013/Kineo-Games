@@ -2,101 +2,113 @@
 #hud {
   display: none;
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 50%;
+  left: 50%;
   transform: translateX(-50%);
-  text-shadow: 0 2px 5px #183038, 0 0 2px #183038;
+  color: var(--runner-score-gold);
+  font-size: clamp(16px, 2.5vw, 23px);
+  padding: 0 14px;
 }
 
 #hud,
-#runner-gold {
-  box-sizing: border-box;
-  min-height: 44px;
-  padding: 8px 12px;
-  border-radius: 8px;
+#runner-gold:not([hidden]),
+#runner-sensor:not([hidden]),
+#runner-fps {
+  background: #092936e6;
+  box-shadow: inset 0 0 0 1px #ffffff30, 0 2px 4px #061a2b33;
+  border-radius: 22px;
   font-weight: 700;
-  font-size: clamp(18px, 3vw, 24px);
-  line-height: 28px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  color: var(--runner-hud-color, #fff);
-}
-
-.game-toolbar #hud {
-  color: var(--runner-score-gold);
-}
-
-@media (max-width: 30rem) {
-  .game-toolbar:has(#runner-gold:not([hidden])) {
-    padding-block-start: 50px;
-  }
+  line-height: 40px;
 }
 
 #runner-gold:not([hidden]) {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 2px 0 6px;
-  font-size: clamp(30px, 4vw, 40px);
-  line-height: 1;
-  text-shadow: 0 2px 4px #24190f;
+  gap: 2px;
+  padding: 0 4px 0 13px;
+  color: #fffdf5;
+  font-size: clamp(20px, 3vw, 26px);
 }
 
 #runner-gold img {
   display: block;
-  width: clamp(38px, 5vw, 48px);
+  width: 38px;
   height: auto;
 }
 
 #runner-fps {
   align-self: center;
   min-inline-size: 7ch;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: #17241dd9;
-  color: var(--runner-hud-color, #fff);
-  font-size: 0.75rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  padding: 0 9px;
+  color: #fffdf5;
+  font-size: 12px;
   text-align: center;
-  white-space: nowrap;
 }
 
 #runner-sensor:not([hidden]) {
-  position: absolute;
-  inset-block-start: 100%;
-  inset-inline: 12px;
-  display: grid;
-  justify-items: end;
-  gap: 6px;
-  pointer-events: none;
-  font-size: 0.75rem;
-  font-weight: 700;
+  order: -1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px 0 6px;
+  color: #fffdf5;
+  font-size: 13px;
 }
 
-#runner-sensor-status,
+.game-toolbar:has(#runner-sensor:not([hidden])) #runner-gold {
+  order: -2;
+}
+
+.runner-sensor-icon {
+  order: -1;
+  width: 48px;
+  height: 34px;
+}
+
+@media (max-width: 52rem) {
+  #runner-sensor:not([hidden]), #runner-fps {
+    position: absolute;
+    top: 50px;
+    line-height: 34px;
+  }
+
+  #runner-sensor { left: 0 }
+  #runner-fps { right: 0 }
+  .runner-sensor-icon { width: 42px; height: 30px }
+  #hud { padding-inline: 9px; font-size: clamp(13px, 4vw, 18px) }
+  #runner-gold img { width: 30px }
+  #runner-gold:not([hidden]) { padding-inline: 8px 2px; font-size: 17px }
+}
+
+.runner-sensor-icon {
+  --sensor-green: #ef4051;
+  --sensor-halo: #ffdadc;
+  filter: drop-shadow(0 2px 3px #061a2b55);
+}
+
+#runner-sensor-status[data-connected] + .runner-sensor-icon {
+  --sensor-green: #00be70;
+  --sensor-halo: #c1f6da;
+}
+
+#runner-sensor-status[data-connected] + svg .sensor-cross,
+#runner-sensor-status:not([data-connected]) + svg .sensor-check {
+  display: none;
+}
+
 #runner-sensor-alert:not(:empty) {
+  position: absolute;
+  top: 100%;
+  margin-top: 6px;
+  left: 0;
+  width: max-content;
+  max-width: min(80vw, 380px);
+  white-space: normal;
+  line-height: 1.4;
   padding: 5px 9px;
   border-radius: 6px;
-  background: #17241df2;
   color: #fff;
-}
-
-#runner-sensor-status::before {
-  content: '';
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-inline-end: 6px;
-  border-radius: 50%;
-  background: #efb287;
-}
-
-#runner-sensor-status[data-connected]::before {
-  background: #90e7b6;
-}
-
-#runner-sensor-alert:not(:empty) {
   background: #71381d;
 }
 
