@@ -225,7 +225,10 @@ export function createWebBluetoothImuConnector() {
     return discovered;
   }
 
+  let manualDisconnect = false;
+
   async function connect({ onProgress, onData } = {}) {
+    manualDisconnect = false;
     report(onProgress, {
       progress: 8,
       message: 'Verification Web Bluetooth',
@@ -309,7 +312,23 @@ export function createWebBluetoothImuConnector() {
     };
   }
 
+  async function reconnect() {
+    if (!device || manualDisconnect) return false;
+    try {
+      const gattServer = device.gatt.connected ? device.gatt : await device.gatt.connect();
+      server = gattServer;
+      const imuService = await resolveImuService(gattServer, () => {});
+      const characteristics = await imuService.getCharacteristics();
+      activeCharacteristics = characteristics;
+      await configureCharacteristics(characteristics, () => {});
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function disconnect() {
+    manualDisconnect = true;
     if (!device) {
       return;
     }
@@ -339,6 +358,7 @@ export function createWebBluetoothImuConnector() {
   return {
     isSupported,
     connect,
+    reconnect,
     disconnect,
     onDisconnected
   };

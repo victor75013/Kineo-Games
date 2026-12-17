@@ -3,7 +3,7 @@ import { createCharacterPicker } from '../../../ui/screens/CharacterPicker.js';
 import { RUNNER_TEXTS } from '../texts/texts.js';
 import { getRunnerSpeed, loadRunnerSpeed, setRunnerSpeed } from '../config/runnerSpeed.js';
 
-export function createRunnerWardrobe({ onChange, onWeatherChange, onStart, onPlayTransition, onBack }) {
+export function createRunnerWardrobe({ onChange, onWeatherChange, onStart, onBeforeStart, onPlayTransition, onBack }) {
   const dialog = document.getElementById('runner-wardrobe');
   const play = document.getElementById('runner-play');
   const home = document.getElementById('runner-entry-home');
@@ -53,8 +53,22 @@ export function createRunnerWardrobe({ onChange, onWeatherChange, onStart, onPla
     leave();
   });
 
-  play.onclick = () => {
+  const setWardrobeVisible = visible => {
+    dialog.querySelectorAll('.wardrobe-characters, .runner-weather-control, .runner-speed-control').forEach(el => {
+      el.hidden = !visible;
+    });
+    play.hidden = !visible;
+  };
+
+  play.onclick = async () => {
     if (!dialog.open) return;
+    setWardrobeVisible(false);
+    if (await onBeforeStart?.() === false) {
+      setWardrobeVisible(true);
+      play.focus({ preventScroll: true });
+      return;
+    }
+    setWardrobeVisible(true);
     dialog.close();
     // Audio decoding must never delay the camera or leave a pending start.
     Promise.resolve().then(onPlayTransition).catch(error => console.warn('[Runner Audio]', error));

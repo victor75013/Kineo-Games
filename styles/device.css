@@ -468,3 +468,28 @@
   .imu-plot canvas { height:clamp(4rem,24svh,8rem) }
   .imu-plot { padding:.35rem }
 }
+
+#runner-wardrobe {
+  transition: width 280ms ease, max-width 280ms ease;
+}
+
+#runner-wardrobe:has(#home-device-screen.device-screen--embedded) {
+  width: min(92vw, 760px);
+  max-width: 760px;
+}
+
+#home-device-screen.device-screen--embedded {
+  position: static;
+  inset: auto;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#home-device-screen.device-screen--embedded #device-more,
+#home-device-screen.device-screen--embedded #home-imu-toggle,
+#home-device-screen.device-screen--embedded #home-imu-leg {
+  display: none;
+}

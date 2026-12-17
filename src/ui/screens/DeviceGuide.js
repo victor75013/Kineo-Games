@@ -124,14 +124,18 @@ export function setupDeviceGuide(screen, imu, monitor) {
     hold: ['Ne bouge plus !', cues[2]],
     done: ['C’est prêt !', 'Position neutre enregistrée.']
   };
-  let connected = false, phase, hold, unsubscribe, timer, lastError;
+  let connected = false, phase, hold, unsubscribe, timer, lastError, calibrationCallbacks;
   function stop() {
     unsubscribe?.();
     clearInterval(timer);
     unsubscribe = hold = null;
   }
   function render(next, elapsed = 0, error = '') {
-    if (next === 'done' && hold) stop();
+    const onComplete = next === 'done' && hold ? calibrationCallbacks?.onComplete : null;
+    if (next === 'done' && hold) {
+      calibrationCallbacks = null;
+      stop();
+    }
     more.disabled = legButton.disabled = Boolean(hold);
     if (next === phase && next !== 'hold' && error === lastError) return;
     if (next !== phase || error !== lastError) {
@@ -160,12 +164,33 @@ export function setupDeviceGuide(screen, imu, monitor) {
       }
     }
     if (next === 'hold' || next === 'done') showProgress(elapsed, next === 'done');
+    onComplete?.();
   }
   function cancel() {
-    if (!hold) return;
+    if (!hold) return false;
+    const onCancel = calibrationCallbacks?.onCancel;
+    calibrationCallbacks = null;
     hold.reset('ready');
     stop();
     render('ready');
+    onCancel?.();
+    return true;
+  }
+  function startCalibration(callbacks = null) {
+    if (!connected || hold) return false;
+    calibrationCallbacks = callbacks;
+    hold = createHold(imu, render);
+    render('waiting');
+    let last = performance.now();
+    unsubscribe = imu.onSample(s => {
+      if (screen.hidden || document.hidden) return;
+      last = s.receivedAt;
+      hold?.sample(s);
+    });
+    timer = setInterval(() => {
+      if (performance.now() - last >= 500) hold?.reset('waiting');
+    }, 100);
+    return true;
   }
   toggle.onclick = imu.toggleConnection;
   // The figure faces the player: the right thigh is on the left of the
@@ -182,17 +207,7 @@ export function setupDeviceGuide(screen, imu, monitor) {
   primary.onclick = () => {
     if (phase === 'done') return get('home-device-back').click();
     if (hold) return cancel();
-    hold = createHold(imu, render);
-    render('waiting');
-    let last = performance.now();
-    unsubscribe = imu.onSample(s => {
-      if (screen.hidden || document.hidden) return;
-      last = s.receivedAt;
-      hold.sample(s);
-    });
-    timer = setInterval(() => {
-      if (performance.now() - last >= 500) hold.reset('waiting');
-    }, 100);
+    startCalibration();
   };
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) hold?.reset('waiting');
@@ -215,7 +230,8 @@ export function setupDeviceGuide(screen, imu, monitor) {
     update(state) {
       if (state.connected && connected) return;
       connected = state.connected;
-      if (!connected) stop();
+      if (!connected && hold) cancel();
+      else if (!connected) stop();
       render(connected ? 'ready' : !state.isSupported ? 'unsupported' :
         state.connecting ? 'connecting' : state.cancelled ? 'cancelled' : 'off', 0, state.error);
     },
@@ -228,6 +244,8 @@ export function setupDeviceGuide(screen, imu, monitor) {
       screen.scrollTop = 0;
       cancel();
       tools.close();
-    }
+    },
+    startCalibration,
+    cancelCalibration: cancel
   };
 }

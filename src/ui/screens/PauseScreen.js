@@ -32,6 +32,19 @@ export function createPauseScreen() {
       if (!dialog.open) dialog.showModal();
       confirmRestart(false);
     },
+    setMessage(text) {
+      if (!text) {
+        confirmRestart(false);
+        return;
+      }
+      title.textContent = 'Capteur déconnecté';
+      warning.textContent = text;
+      warning.hidden = false;
+      replay.hidden = true;
+      home.hidden = false;
+      resume.textContent = 'Continuer sans';
+      home.textContent = 'Retour au menu';
+    },
     hide() {
       if (dialog.open) dialog.close();
     }

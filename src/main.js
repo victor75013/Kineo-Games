@@ -107,6 +107,7 @@ setupAudioSettings(runner);
 const runnerWardrobe = createRunnerWardrobe({
   onChange: runner.refreshOutfit,
   onWeatherChange: runner.selectWeather,
+  onBeforeStart: homeScreen.calibrateRunner,
   onStart: runner.startFromAppearance,
   onPlayTransition: runner.playStartTransition,
   onBack: returnHome
@@ -119,6 +120,23 @@ const coaching = createCoachingMode({
   getOrientation: imuConnection.getOrientation,
   emgConnection,
   onHome: returnHome
+});
+
+let wasConnectedInRunner = false;
+imuConnection.subscribe(state => {
+  if (activeMode !== runner) {
+    wasConnectedInRunner = state.status === 'connected';
+    return;
+  }
+  if (state.status === 'connected') {
+    wasConnectedInRunner = true;
+    return;
+  }
+  if (wasConnectedInRunner && (state.status === 'reconnecting' || state.status === 'idle')) {
+    wasConnectedInRunner = false;
+    if (!runner.isPaused()) runner.pause();
+    pauseScreen.setMessage('Voulez-vous continuer à jouer sans capteur ?');
+  }
 });
 
 // Par défaut au démarrage : on affiche l'écran d'accueil

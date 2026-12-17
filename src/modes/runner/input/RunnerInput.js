@@ -47,24 +47,123 @@ export function registerRunnerInput({
   let neutralSince = null;
   let startedAt = null;
   let peakAx = -Infinity;
+  let peakAz = -Infinity;
   let peakPitch = -Infinity;
+  let neutralYaw = null;
+  let minDeltaYaw = Infinity;
+  let refRoll = 0;
+  let refPitch = 0;
+  let neutralWindow = [];
+  let lastAdaptAt = null;
+  let lastTareKey = null;
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function median(values) {
+    const sorted = values.slice().sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 === 0
+      ? (sorted[mid - 1] + sorted[mid]) * 0.5
+      : sorted[mid];
+  }
+
+  function normalizeAngleDeg(angle) {
+    let delta = (angle + 180) % 360;
+    if (delta < 0) delta += 360;
+    return delta - 180;
+  }
 
   function resetVerticalInput() {
     phase = 'neutral';
     neutralSince = null;
     startedAt = null;
     peakAx = -Infinity;
+    peakAz = -Infinity;
     peakPitch = -Infinity;
+    neutralYaw = null;
+    minDeltaYaw = Infinity;
   }
 
-  function resetImuInput() {
+  function resetGestureState() {
     lateralArmed = false;
     lateralIssued = false;
     lastSample = null;
     resetVerticalInput();
   }
 
-  function updateVerticalInput(ax, gy, pitch, previousGy, now) {
+  function resetAdaptiveNeutral() {
+    refRoll = 0;
+    refPitch = 0;
+    neutralWindow = [];
+    lastAdaptAt = null;
+    lastTareKey = null;
+  }
+
+  function clearNeutralWindow() {
+    neutralWindow = [];
+    lastAdaptAt = null;
+  }
+
+  function resetImuInput() {
+    resetGestureState();
+    resetAdaptiveNeutral();
+  }
+
+  function updateAdaptiveNeutral(sample, now) {
+    const adaptive = gestures.adaptiveNeutral;
+    if (!adaptive?.enabled) {
+      clearNeutralWindow();
+      return;
+    }
+
+    const { ax, gy, gx, gz, roll, pitch } = sample;
+    const hasAllGyro = Number.isFinite(gx) && Number.isFinite(gy) && Number.isFinite(gz);
+    const gyroNorm = hasAllGyro ? Math.hypot(gx, gy, gz) : Math.abs(gy);
+    const gestureActive = phase === 'tracking' || lateralIssued;
+
+    if (gestureActive || ax > gestures.neutralAxG || gyroNorm > adaptive.maxGyroNormDps) {
+      clearNeutralWindow();
+      return;
+    }
+
+    neutralWindow.push({ t: now, roll, pitch });
+    const cutoff = now - adaptive.windowMs;
+    while (neutralWindow.length > 0 && neutralWindow[0].t < cutoff) {
+      neutralWindow.shift();
+    }
+
+    if (neutralWindow.length < 2 || now - neutralWindow[0].t < adaptive.windowMs) {
+      return;
+    }
+
+    const dRolls = neutralWindow.map((entry) => normalizeAngleDeg(entry.roll - refRoll));
+    const dPitches = neutralWindow.map((entry) => normalizeAngleDeg(entry.pitch - refPitch));
+    const rollRange = Math.max(...dRolls) - Math.min(...dRolls);
+    const pitchRange = Math.max(...dPitches) - Math.min(...dPitches);
+
+    if (rollRange > adaptive.maxRangeDeg || pitchRange > adaptive.maxRangeDeg) {
+      clearNeutralWindow();
+      return;
+    }
+
+    const medRoll = median(dRolls);
+    const medPitch = median(dPitches);
+    const dtSec = lastAdaptAt !== null ? Math.max(0, (now - lastAdaptAt) / 1000) : 0;
+    lastAdaptAt = now;
+    if (dtSec <= 0) return;
+
+    const alpha = 1 - Math.exp(-dtSec / (adaptive.timeConstantMs / 1000));
+    const maxStep = adaptive.maxRateDegPerSec * dtSec;
+    const stepRoll = clamp(medRoll * alpha, -maxStep, maxStep);
+    const stepPitch = clamp(medPitch * alpha, -maxStep, maxStep);
+
+    refRoll = clamp(normalizeAngleDeg(refRoll + stepRoll), -adaptive.maxOffsetDeg, adaptive.maxOffsetDeg);
+    refPitch = clamp(normalizeAngleDeg(refPitch + stepPitch), -adaptive.maxOffsetDeg, adaptive.maxOffsetDeg);
+  }
+
+  function updateVerticalInput(ax, az, gy, pitch, yaw, previousGy, now) {
     const neutral = ax <= gestures.neutralAxG && Math.abs(gy) <= gestures.neutralMaxGyDps;
     if (phase === 'neutral') {
       if (neutral) {
@@ -72,6 +171,7 @@ export function registerRunnerInput({
         if (now - neutralSince >= gestures.neutralHoldMs) {
           resetVerticalInput();
           phase = 'armed';
+          neutralYaw = Number.isFinite(yaw) ? yaw : null;
         }
       } else {
         neutralSince = null;
@@ -80,17 +180,25 @@ export function registerRunnerInput({
     }
 
     if (phase === 'armed') {
+      if (Number.isFinite(yaw)) neutralYaw ??= yaw;
       if (!(previousGy < gestures.triggerGyDps && gy >= gestures.triggerGyDps)) return;
       phase = 'tracking';
       startedAt = now;
     }
 
     peakAx = Math.max(peakAx, ax);
+    peakAz = Math.max(peakAz, az);
     peakPitch = Math.max(peakPitch, pitch);
+    if (neutralYaw !== null && Number.isFinite(yaw)) {
+      minDeltaYaw = Math.min(minDeltaYaw, normalizeAngleDeg(yaw - neutralYaw));
+    }
     const sagittal = peakPitch >= gestures.sagittalMinPitchDeg;
-    const jump = sagittal && peakAx >= gestures.kneeAxG;
-    const squat = sagittal && peakAx >= gestures.squatAxG && gy <= gestures.returnGyDps
-      && peakAx - ax >= gestures.peakDropG;
+    const hasYaw = neutralYaw !== null && Number.isFinite(minDeltaYaw);
+    const jump = sagittal && peakAx >= gestures.kneeAxG
+      && peakAx >= gestures.jumpMinAxG
+      && (!hasYaw || minDeltaYaw <= gestures.jumpMaxDeltaYawDeg);
+    const squat = sagittal && peakAz > gestures.squatAzG && gy <= gestures.returnGyDps
+      && peakAz - az >= gestures.peakDropG;
     if (jump || squat || neutral) {
       // Garder le pic de tangage jusqu'au réarmement, y compris pendant le retour.
       phase = 'neutral';
@@ -103,16 +211,27 @@ export function registerRunnerInput({
   }
 
   function updateImuInput() {
-    if (!isActive() || !isPlaying()) return resetImuInput();
+    if (!isActive()) return resetImuInput();
+    if (!isPlaying()) {
+      resetGestureState();
+      clearNeutralWindow();
+      return;
+    }
     const sample = getImuSample();
     if (!sample) return resetImuInput();
-    const { ax, gy, pitch, roll, receivedAt: now } = sample;
-    if (!Number.isFinite(ax) || !Number.isFinite(gy) || !sample.isTareActive
+    const { ax, az, gy, pitch, roll, yaw, receivedAt: now } = sample;
+    if (!Number.isFinite(ax) || !Number.isFinite(az) || !Number.isFinite(gy) || !sample.isTareActive
       || !Number.isFinite(pitch) || !Number.isFinite(now)
       || performance.now() - now > gestures.maxSampleGapMs) {
       return resetImuInput();
     }
     if (sample === lastSample) return;
+
+    const tareKey = sample.tareId ?? sample.tareSequence ?? sample.tareTimestamp ?? sample.isTareActive;
+    if (lastTareKey !== null && tareKey !== lastTareKey) {
+      resetAdaptiveNeutral();
+    }
+    lastTareKey = tareKey;
 
     // Un trou de réception ou une rupture du compteur matériel annule le geste.
     const previous = lastSample;
@@ -131,30 +250,44 @@ export function registerRunnerInput({
       return resetImuInput();
     }
 
-    const validRoll = Number.isFinite(roll);
-    const lateralNeutral = validRoll && Math.abs(roll) <= gestures.lateralNeutralDeg;
+    const adaptiveEnabled = gestures.adaptiveNeutral?.enabled === true;
+    const relRoll = adaptiveEnabled && Number.isFinite(roll) ? normalizeAngleDeg(roll - refRoll) : roll;
+    const relPitch = adaptiveEnabled ? normalizeAngleDeg(pitch - refPitch) : pitch;
+
+    const validRoll = Number.isFinite(relRoll);
+    const lateralNeutral = validRoll && Math.abs(relRoll) <= gestures.lateralNeutralDeg;
     // Seule une commande exécutée verrouille le plan latéral.
     if (lateralIssued) {
       if (!validRoll) return resetImuInput();
-      if (!lateralNeutral) return;
+      if (!lateralNeutral) {
+        clearNeutralWindow();
+        return;
+      }
       lateralIssued = false;
       startedAt = null;
     }
 
-    updateVerticalInput(ax, gy, pitch, previousGy, now);
+    updateVerticalInput(ax, az, gy, relPitch, yaw, previousGy, now);
+    if (adaptiveEnabled && validRoll) {
+      updateAdaptiveNeutral(sample, now);
+    } else {
+      clearNeutralWindow();
+    }
+
     if (!validRoll || peakPitch >= gestures.sagittalMinPitchDeg) {
       lateralArmed = false;
       return;
     }
     if (lateralNeutral) lateralArmed = true;
 
-    if (lateralArmed && Math.abs(roll) >= gestures.lateralTriggerDeg
+    if (lateralArmed && Math.abs(relRoll) >= gestures.lateralTriggerDeg
       && ax <= gestures.lateralMaxAxG) {
       resetVerticalInput();
       lateralArmed = false;
       lateralIssued = true;
       startedAt = now;
-      if (roll < 0) onLeft();
+      clearNeutralWindow();
+      if (relRoll < 0) onLeft();
       else onRight();
     }
   }

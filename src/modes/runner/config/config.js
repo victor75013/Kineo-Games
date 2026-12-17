@@ -15,22 +15,33 @@ export const RUNNER_CONFIG = {
   slideScaleSpeed: 25,
   laneLerpSpeed: 14,
 
-  // Gestes de cuisse : Ax filtré en g, Gy filtré en °/s, durées en ms.
+  // Gestes de cuisse : accélérations Ax/Az filtrées en g, Gy filtré en °/s.
   imuGestures: {
     sagittalMinPitchDeg: 30,
-    lateralMaxAxG: -0.90,
+    jumpMinAxG: 0.30,
+    jumpMaxDeltaYawDeg: -100,
+    lateralMaxAxG: -0.75,
     lateralTriggerDeg: 20,
     lateralNeutralDeg: 8,
     neutralAxG: -0.85,
     triggerGyDps: 50,
-    squatAxG: -0.75,
+    squatAzG: 1.0,
     kneeAxG: -0.10,
     neutralMaxGyDps: 40,
     neutralHoldMs: 20,
     peakDropG: 0.01,
     returnGyDps: -5,
     maxGestureMs: 5000,
-    maxSampleGapMs: 150
+    maxSampleGapMs: 150,
+    adaptiveNeutral: {
+      enabled: true,
+      windowMs: 1000,
+      maxRangeDeg: 2,
+      maxGyroNormDps: 1.5,
+      timeConstantMs: 2000,
+      maxRateDegPerSec: 2,
+      maxOffsetDeg: 10
+    }
   },
 
   // Piste

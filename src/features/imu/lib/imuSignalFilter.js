@@ -424,8 +424,8 @@ function createMadgwickFilter(config) {
 
     const J = [
       [-_2q2,  2 * q1, 0,     -_2bz * q2, -2 * bx * q3 + _2bz * q1, 2 * bx * q2],
-      [ 2 * q3, 2 * q0, -4 * q1, _2bz * q3, 2 * bx * q2 + _2bz * q3, 2 * bx * q3 - 4 * bz * q1],
-      [-_2q0,  2 * q3, -4 * q2, -4 * bx * q2 - _2bz * q0, 2 * bx * q1 + _2bz * q0, 2 * bx * q0 - 4 * bz * q2],
+      [ 2 * q3, 2 * q0, -4 * q1, _2bz * q3, 2 * bx * q2 + _2bz * q0, 2 * bx * q3 - 4 * bz * q1],
+      [-_2q0,  2 * q3, -4 * q2, -4 * bx * q2 - _2bz * q0, 2 * bx * q1 + _2bz * q3, 2 * bx * q0 - 4 * bz * q2],
       [ 2 * q1, 2 * q2, 0,     -4 * bx * q3 + _2bz * q1, -2 * bx * q0 + _2bz * q2, 2 * bx * q1]
     ];
     const f = [f1, f2, f3, f4, f5, f6];
@@ -634,6 +634,9 @@ export function createImuSignalFilter(customConfig = {}) {
     tareQuat = quatConjugate(q);
     isTareActive = true;
     hasManualTareOccurred = true;
+    stableRoll = 0;
+    stablePitch = 0;
+    stableYaw = 0;
   }
 
   function resetTare() {
@@ -677,6 +680,7 @@ export function createImuSignalFilter(customConfig = {}) {
     let rawGy = parsed.gy;
     let rawGz = parsed.gz;
 
+    let mergedGyroFromCharacteristics = false;
     // Fusion multi-caractéristiques BLE
     if (parsed.uuid) {
       const isGyroOnly = (parsed.format === 'float32x3' || parsed.format === 'int16x3') && parsed.rawGx === 0;
@@ -688,6 +692,7 @@ export function createImuSignalFilter(customConfig = {}) {
         if (otherUuid !== parsed.uuid && receivedAtMs - entry.receivedAtMs < 500) {
           if (isAccelOnly && entry.isGyroOnly) {
             rawGx = entry.data.gx; rawGy = entry.data.gy; rawGz = entry.data.gz;
+            mergedGyroFromCharacteristics = true;
           } else if (isGyroOnly && entry.isAccelOnly) {
             rawAx = entry.data.ax; rawAy = entry.data.ay; rawAz = entry.data.az;
           }
@@ -695,7 +700,15 @@ export function createImuSignalFilter(customConfig = {}) {
       });
     }
 
-    const hasGyro = Math.abs(rawGx) > 0.001 || Math.abs(rawGy) > 0.001 || Math.abs(rawGz) > 0.001;
+    const SIX_AXIS_FORMATS = new Set(['ascii-6axis', 'float32x6', 'int16x6-ts', 'int16x6-be', 'int16x6']);
+    const ACCEL_ONLY_FORMATS = new Set(['ascii-3axis', 'float32x3', 'int16x3-be', 'int16x3', 'fallback']);
+    const hasGyro = typeof parsed.hasGyro === 'boolean'
+      ? parsed.hasGyro
+      : SIX_AXIS_FORMATS.has(parsed.format)
+        ? true
+        : ACCEL_ONLY_FORMATS.has(parsed.format)
+          ? mergedGyroFromCharacteristics
+          : Number.isFinite(rawGx) && Number.isFinite(rawGy) && Number.isFinite(rawGz);
 
     // Si le paquet fournit déjà un quaternion (capteur DMP/fusion embarquée)
     if (parsed.isQuaternion && parsed.quaternion) {
@@ -780,41 +793,36 @@ export function createImuSignalFilter(customConfig = {}) {
       const freshMag = getFreshMagnetometer(hasSensorTs ? parsed.sensorTimestampMs : null, receivedAtMs);
       if (freshMag
         && !hasMagneticInitialization
-        && !hasManualTareOccurred
         && latestMagSequence !== lastMagInitializationAttemptSequence) {
         lastMagInitializationAttemptSequence = latestMagSequence;
+        const previousQuat = madgwick.getQuaternion();
+        const previousDisplayQuat = isTareActive && tareQuat
+          ? quatNormalize(quatMultiply(tareQuat, previousQuat))
+          : previousQuat;
         hasMagneticInitialization = madgwick.initializeFromAccelMag(
           filteredAx, filteredAy, filteredAz,
           freshMag.mx, freshMag.my, freshMag.mz
         );
+        if (hasMagneticInitialization && isTareActive && tareQuat) {
+          const magQuat = madgwick.getQuaternion();
+          tareQuat = quatNormalize(quatMultiply(previousDisplayQuat, quatConjugate(magQuat)));
+        }
       }
 
       if (hasGyro) {
-        if (freshMag) {
-          if (hasMagneticInitialization || hasManualTareOccurred) {
-            madgwick.update9(
-              filteredGx * DEG_TO_RAD,
-              filteredGy * DEG_TO_RAD,
-              filteredGz * DEG_TO_RAD,
-              filteredAx,
-              filteredAy,
-              filteredAz,
-              freshMag.mx,
-              freshMag.my,
-              freshMag.mz,
-              dt
-            );
-          } else {
-            madgwick.update(
-              filteredGx * DEG_TO_RAD,
-              filteredGy * DEG_TO_RAD,
-              filteredGz * DEG_TO_RAD,
-              filteredAx,
-              filteredAy,
-              filteredAz,
-              dt
-            );
-          }
+        if (freshMag && hasMagneticInitialization) {
+          madgwick.update9(
+            filteredGx * DEG_TO_RAD,
+            filteredGy * DEG_TO_RAD,
+            filteredGz * DEG_TO_RAD,
+            filteredAx,
+            filteredAy,
+            filteredAz,
+            freshMag.mx,
+            freshMag.my,
+            freshMag.mz,
+            dt
+          );
         } else {
           madgwick.update(
             filteredGx * DEG_TO_RAD,

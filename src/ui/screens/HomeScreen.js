@@ -156,6 +156,52 @@ export function createHomeScreen(imuConnection, emgConnection, openImuDebug) {
     enterRunner(prepare, enter) {
       return playRunnerTransition(homeScreen, prepare, enter);
     },
+    calibrateRunner() {
+      if (connectionStatus !== 'connected') return true;
+
+      const host = document.getElementById('runner-entry-actions');
+      const originalParent = deviceScreen.parentElement;
+      const originalNextSibling = deviceScreen.nextSibling;
+      const previousBackText = deviceBack.textContent;
+
+      if (host) {
+        deviceScreen.classList.add('device-screen--embedded');
+        host.appendChild(deviceScreen);
+      } else {
+        menu.hidden = true;
+        scoresScreen.hidden = true;
+        homeScreen.hidden = false;
+      }
+      deviceBack.textContent = 'Annuler';
+      deviceScreen.hidden = false;
+      guide.open();
+
+      return new Promise(resolve => {
+        const previousBackHandler = deviceBack.onclick;
+        let settled = false;
+        const finish = result => {
+          if (settled) return;
+          settled = true;
+          deviceBack.onclick = previousBackHandler;
+          deviceBack.textContent = previousBackText;
+          deviceScreen.classList.remove('device-screen--embedded');
+          deviceScreen.hidden = true;
+          if (originalParent) {
+            originalParent.insertBefore(deviceScreen, originalNextSibling);
+          }
+          homeScreen.hidden = true;
+          resolve(result);
+        };
+        deviceBack.onclick = () => {
+          guide.cancelCalibration();
+          finish(false);
+        };
+        if (!guide.startCalibration({
+          onComplete: () => finish(true),
+          onCancel: () => finish(false)
+        })) finish(false);
+      });
+    },
     hide() {
       if (creditsDialog.open) creditsDialog.close();
       if (emgDialog.open) emgDialog.close();

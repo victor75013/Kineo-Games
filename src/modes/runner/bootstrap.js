@@ -462,6 +462,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     start,
     stop,
     pause: runnerGame.pause,
+    resume: runnerGame.resume,
     update,
     isPaused: runnerGame.isPaused,
     isPlaying: () => runnerGame.isPlaying(),

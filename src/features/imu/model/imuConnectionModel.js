@@ -63,6 +63,7 @@ export function createImuConnectionModel() {
   const sampleListeners = new Set();
   const listeners = new Set();
   let disposeDisconnection = () => {};
+  let reconnectCancelled = false;
   let magStaleTimer = null;
   let magConnectedAtMs = null;
   const magReceptionTimes = [];
@@ -216,22 +217,65 @@ export function createImuConnectionModel() {
       }
 
       disposeDisconnection();
-      disposeDisconnection = connector.onDisconnected(() => {
+      reconnectCancelled = false;
+      disposeDisconnection = connector.onDisconnected(async () => {
         clearUiRefreshTimer();
         clearMagStaleTimer();
         filter.reset();
+        if (typeof connector.reconnect !== 'function') {
+          setState({
+            status: 'idle',
+            isBusy: false,
+            deviceName: '',
+            deviceStatus: '',
+            scanProgress: 0,
+            scanMessage: '',
+            scanLog: [],
+            imuData: null,
+            dataHistory: [],
+            characteristics: []
+          });
+          return;
+        }
+
         setState({
-          status: 'idle',
-          isBusy: false,
-          deviceName: '',
-          deviceStatus: '',
-          scanProgress: 0,
-          scanMessage: '',
-          scanLog: [],
-          imuData: null,
-          dataHistory: [],
-          characteristics: []
+          status: 'reconnecting',
+          isBusy: true,
+          deviceStatus: 'Capteur déconnecté, reconnexion en cours...',
+          error: ''
         });
+
+        for (let attempt = 0; attempt < 15; attempt += 1) {
+          if (reconnectCancelled) return;
+          const ok = await connector.reconnect();
+          if (reconnectCancelled) return;
+          if (ok) {
+            startMagStaleTimer();
+            setState({
+              status: 'connected',
+              isBusy: false,
+              deviceStatus: 'Reconnecté',
+              error: ''
+            });
+            return;
+          }
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+
+        if (!reconnectCancelled) {
+          setState({
+            status: 'idle',
+            isBusy: false,
+            deviceName: '',
+            deviceStatus: '',
+            scanProgress: 0,
+            scanMessage: '',
+            scanLog: [],
+            imuData: null,
+            dataHistory: [],
+            characteristics: []
+          });
+        }
       });
 
       setState({
@@ -270,6 +314,7 @@ export function createImuConnectionModel() {
   }
 
   function disconnect() {
+    reconnectCancelled = true;
     clearUiRefreshTimer();
     clearMagStaleTimer();
     disposeDisconnection();
