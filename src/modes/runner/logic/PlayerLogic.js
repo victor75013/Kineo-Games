@@ -36,8 +36,8 @@ export function createPlayerLogic(scene) {
       player.visible = visible;
     },
 
-    showCrash(frame, direction, obstacleType) {
-      return setFrame(frame, 'crash', direction, obstacleType);
+    showCrash(frame, direction, obstacleType, lean = 0) {
+      return setFrame(frame, 'crash', direction, obstacleType, lean);
     },
 
     showPlatformStumble(frame, direction, lean) {

@@ -195,7 +195,8 @@ export function createRunnerGame({
       return;
     }
     const platformStumble = !crash.obstacle;
-    const duration = platformStumble ? 0.32 : 0.8;
+    const carCrash = crash.obstacle?.type === 'car';
+    const duration = platformStumble ? 0.32 : carCrash ? 0.92 : 0.8;
     const progress = Math.min(crash.elapsed / duration, 1);
     const frame = progress < 0.17 ? 0 : progress < 0.4 ? 1 : progress < 0.7 ? 2 : 3;
     const { obstacle, x, y, z, side, obstacleZ, playerHalfDepth } = crash;
@@ -216,6 +217,25 @@ export function createRunnerGame({
         pauseButton.style.display = 'block';
         if (document.hidden || !document.hasFocus()) pause();
       }
+      return;
+    }
+    if (carCrash) {
+      if (!reducedMotion?.matches) {
+        const recoil = easePhase(progress, 0, 0.52);
+        const fall = easePhase(progress, 0.13, 0.85);
+        const landing = easePhase(progress, 0.6, 1);
+        const rearEdge = obstacleZ + obstacle.hz;
+        const impactZ = Math.max(z, rearEdge + playerHalfDepth);
+        const fallZ = impactZ + 0.65 * recoil + 0.34 * landing;
+        const lift = 0.15 * Math.sin(Math.PI * recoil);
+        player.showCrash(frame, -side, 'high', -side * 0.35 * fall);
+        player.object.position.set(
+          x + side * (0.32 * fall + 0.16 * landing),
+          y + (track.heightAt(fallZ) - y) * fall + lift,
+          fallZ
+        );
+      }
+      if (reducedMotion?.matches || progress === 1) gameOver();
       return;
     }
     const movement = 1 - (1 - progress) ** 3;

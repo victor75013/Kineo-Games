@@ -6,6 +6,7 @@ function simulateImpact({ platformImpact = null, penguinHit = false, kangarooHit
   crashTime = 0, updateTrack = () => {} }) {
   const impacts = [];
   const defeats = [];
+  const crashPoses = [];
   function point(x, y, z) {
     return {
       x, y, z,
@@ -39,7 +40,10 @@ function simulateImpact({ platformImpact = null, penguinHit = false, kangarooHit
     showKangarooStumble() {},
     reaperHeadPosition: () => point(0, 1.6, 0),
     showReaperDefeat() {},
-    showCrash: () => 0
+    showCrash(frame, direction, pose, lean) {
+      crashPoses.push({ frame, pose, lean });
+      return 0;
+    }
   };
   const track = {
     passage: () => null,
@@ -98,7 +102,7 @@ function simulateImpact({ platformImpact = null, penguinHit = false, kangarooHit
   game.start();
   game.update(1 / 60);
   if (crashTime) game.update(crashTime);
-  return { impacts, defeats, playerZ: player.object.position.z };
+  return { impacts, defeats, crashPoses, playerZ: player.object.position.z };
 }
 
 test('A moving reaper stops the run on contact and ends it after the attack', () => {
@@ -166,6 +170,16 @@ test('Runner plays collision impacts for scenery, animals and pontoon stumbles',
     assert.deepEqual(collision.impacts, [{ type: 'obstacle' }]);
     assert.ok(collision.playerZ > wreck.segment.position.z + wreck.hz);
     assert.deepEqual(wreck.mesh.position, { x: 0, y: 0, z: 0 });
+
+    const car = { ...wreck, type: 'car' };
+    const recoil = simulateImpact({ debris: [car], crashTime: 0.48 });
+    assert.deepEqual(recoil.impacts, [{ type: 'obstacle' }]);
+    assert.equal(recoil.defeats.length, 0);
+    assert.equal(recoil.crashPoses.at(-1).pose, 'high');
+    assert.notEqual(recoil.crashPoses.at(-1).lean, 0);
+    assert.ok(recoil.playerZ > car.segment.position.z + car.hz + 0.3);
+    assert.equal(simulateImpact({ debris: [car], crashTime: 0.95 }).defeats.length, 1);
+    assert.deepEqual(car.mesh.position, { x: 0, y: 0, z: 0 });
   } finally {
     globalThis.document = originalDocument;
     if (originalLocalStorage) {

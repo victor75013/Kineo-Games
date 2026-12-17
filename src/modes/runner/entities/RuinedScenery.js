@@ -386,7 +386,7 @@ export function createRuinedSection(index, archIndex, landmark, hadRiver) {
   const carSection = index % 4 === 3 || index === RUNNER_CONFIG.ruinedForest.lastSection + 2;
   if (carSection && archIndex % 2 !== 1) {
     const { mesh: obstacle, hitbox } = createCarWreck(index);
-    addObstacle(obstacle, 'block', hitbox, lanes[Math.floor(index / 4) % lanes.length], -0.8);
+    addObstacle(obstacle, 'car', hitbox, lanes[Math.floor(index / 4) % lanes.length], -0.8);
   }
   if (hadRiver) {
     addObstacle(createRoadBarrier(), 'low', cityBarrier, lanes[index % lanes.length], -0.45);
