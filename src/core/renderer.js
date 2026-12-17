@@ -9,9 +9,9 @@ import * as THREE from './three.js';
 export function createRenderer() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 200);
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: false });
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.BasicShadowMap;
 
   let renderScale = 1;
   let resizePending = false;
@@ -19,7 +19,7 @@ export function createRenderer() {
   function applyRenderScale() {
     const width = Math.max(1, window.innerWidth);
     const height = Math.max(1, window.innerHeight);
-    const pixelRatio = Math.min(window.devicePixelRatio, 2, Math.sqrt(3_000_000 / (width * height)));
+    const pixelRatio = Math.min(window.devicePixelRatio, 2, Math.sqrt(1_800_000 / (width * height)));
     const ratio = pixelRatio * renderScale;
     const canvas = renderer.domElement;
     renderer.getSize(size);
@@ -54,7 +54,7 @@ export function createRenderer() {
     const average = sampleTime / sampleFrames;
     sampleTime = 0;
     sampleFrames = 0;
-    const nextScale = average > 1 / 47 ? Math.max(0.65, renderScale - 0.1)
+    const nextScale = average > 1 / 47 ? Math.max(0.5, renderScale - 0.1)
       : average < 1 / 58 ? Math.min(1, renderScale + 0.05)
       : renderScale;
     if (nextScale === renderScale) return false;
@@ -64,6 +64,8 @@ export function createRenderer() {
 
   let refreshShadows = true;
   function updateShadowCadence(isPlaying) {
+    renderer.shadowMap.enabled = renderScale > 0.7;
+    if (!renderer.shadowMap.enabled) return;
     if (!isPlaying || renderScale > 0.8) {
       renderer.shadowMap.autoUpdate = true;
       refreshShadows = true;
