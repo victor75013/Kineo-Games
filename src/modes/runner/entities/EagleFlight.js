@@ -102,5 +102,9 @@ export function createEagleFlight(scene, camera, heightAt) {
     wings[1].rotation.z = 0.1 + flap;
   }
 
-  return { reset, update };
+  function prepareMaterials(preview) {
+    preview.add(new THREE.Mesh(wingGeometry, wingMaterial), new THREE.Mesh(bodyGeometry, bodyMaterial));
+  }
+
+  return { reset, update, prepareMaterials };
 }

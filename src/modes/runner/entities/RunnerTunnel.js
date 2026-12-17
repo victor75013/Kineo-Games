@@ -39,10 +39,17 @@ function arch(group, radius, height, y, z, material, fine = false) {
   group.add(ring);
 }
 
+// Two gate profiles and the long tunnel share their immutable panes.
+const vaultGeometries = new Map();
 function vault(radius, height, length, opacity) {
-  const geometry = new THREE.CylinderGeometry(1, 1, length, 48, 1, true, -Math.PI / 2, Math.PI);
-  geometry.rotateX(-Math.PI / 2);
-  geometry.scale(radius, height, 1);
+  const key = `${radius}/${height}/${length}`;
+  if (!vaultGeometries.has(key)) {
+    const pane = new THREE.CylinderGeometry(1, 1, length, 48, 1, true, -Math.PI / 2, Math.PI);
+    pane.rotateX(-Math.PI / 2);
+    pane.scale(radius, height, 1);
+    vaultGeometries.set(key, pane);
+  }
+  const geometry = vaultGeometries.get(key);
   const material = new THREE.MeshBasicMaterial({
     color: palette.glass, side: THREE.DoubleSide, transparent: true, opacity, depthWrite: false
   });
@@ -181,6 +188,19 @@ function addGateMesh(group, material, geometry, x, y, z) {
   return part;
 }
 
+let signGeometry;
+let windowGeometry;
+
+function createGateWindow() {
+  const farShape = drawGateProfile(new THREE.Shape(), gateProfile.opening);
+  const windowGeometry = new THREE.ShapeGeometry(farShape, 12);
+  const uv = windowGeometry.getAttribute('uv');
+  for (let vertex = 0; vertex < uv.count; vertex++) {
+    uv.setXY(vertex, uv.getX(vertex) / (gateRadius * 2) + 0.5, uv.getY(vertex) / gateProfile.opening[3]);
+  }
+  return windowGeometry;
+}
+
 function createCrossingGate(ascending) {
   const group = new THREE.Group();
   const accent = ascending ? amber : light;
@@ -208,7 +228,8 @@ function createCrossingGate(ascending) {
     beam(group, steel, 0, 2.77, 0.12, 2.32, 0.54, 0.38),
     beam(group, trim, 0, 2.77, 0.32, 2.17, 0.48, 0.06)
   );
-  const sign = addGateMesh(group, gateSign(ascending), new THREE.PlaneGeometry(2.07, 0.445), 0, 2.77, 0.354);
+  signGeometry ??= new THREE.PlaneGeometry(2.07, 0.445);
+  const sign = addGateMesh(group, gateSign(ascending), signGeometry, 0, 2.77, 0.354);
 
   for (const side of sides) {
     const x = side * (gateRadius + 0.16);
@@ -235,12 +256,7 @@ function createCrossingGate(ascending) {
   const deck = beam(group, gateTread, 0, rise / 2 - 0.087, -length / 2,
     gateRadius * 2, 0.17, length);
   deck.rotation.x = pitch;
-  const farShape = drawGateProfile(new THREE.Shape(), gateProfile.opening);
-  const windowGeometry = new THREE.ShapeGeometry(farShape, 12);
-  const uv = windowGeometry.getAttribute('uv');
-  for (let vertex = 0; vertex < uv.count; vertex++) {
-    uv.setXY(vertex, uv.getX(vertex) / (gateRadius * 2) + 0.5, uv.getY(vertex) / gateProfile.opening[3]);
-  }
+  windowGeometry ??= createGateWindow();
   const end = addGateMesh(group, passageWindow(ascending), windowGeometry, 0, rise, -length - 0.06);
   end.scale.set(0.85, 0.96, 1);
   const signHome = sign.position.clone();

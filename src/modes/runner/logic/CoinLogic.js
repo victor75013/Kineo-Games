@@ -59,6 +59,9 @@ export function createCoinLogic(scene) {
   }
 
   return {
+    prepareMaterials(preview) {
+      preview.add(new THREE.Mesh(coinGeometry, gold));
+    },
     reset() {
       coins.forEach(recycle);
       coins.length = 0;

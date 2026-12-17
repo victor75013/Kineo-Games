@@ -318,13 +318,18 @@ function stringLights(group, variant) {
   }, glowing));
 }
 
+// Only the opacity of a bonfire halo varies independently over time.
+const sparkMaterials = new Map();
+function sparkMaterial(color) {
+  if (!sparkMaterials.has(color)) sparkMaterials.set(color, new THREE.MeshBasicMaterial({ color }));
+  return sparkMaterials.get(color);
+}
+
 // Firefly swarm drifting around an obstacle.
 function fireflies(group, count, radius, low, high, phase) {
   const swarm = new THREE.Group();
   const flies = Array.from({ length: count }, (_, i) => {
-    const fly = new THREE.Mesh(ball, glowing.clone());
-    fly.material.vertexColors = false;
-    fly.material.color.setHex(fireflyColor[i % 3]);
+    const fly = new THREE.Mesh(ball, sparkMaterial(fireflyColor[i % 3]));
     fly.scale.setScalar(0.055);
     swarm.add(fly);
     return { fly, angle: i * 2.4 + phase, speed: 0.35 + (i % 5) * 0.08, height: low + ((i * 37) % 100) / 100 * (high - low),
@@ -368,14 +373,13 @@ function bonfire(group, variant) {
   }, glowing));
   const sparks = new THREE.Group();
   const embers = Array.from({ length: 10 }, (_, i) => {
-    const ember = new THREE.Mesh(lump, glowing.clone());
-    ember.material.vertexColors = false;
-    ember.material.color.setHex(i % 2 ? 0xffc65d : 0xff7431);
+    const ember = new THREE.Mesh(lump, sparkMaterial(i % 2 ? 0xffc65d : 0xff7431));
     ember.scale.setScalar(0.05);
     sparks.add(ember);
     return { ember, offset: i / 10, angle: i * 2.1 };
   });
   const glow = new THREE.Mesh(haloGeometry, halo.clone());
+  group.userData.disposeHalo = () => glow.material.dispose();
   glow.position.y = 0.03;
   glow.scale.setScalar(1.7);
   // Two burning logs crossed on top fall off in a crash.
@@ -446,6 +450,7 @@ function jungleTree(group, variant) {
   branch.position.y = height * 0.75;
   group.userData.topCrate = branch;
   const glow = new THREE.Mesh(haloGeometry, halo.clone());
+  group.userData.disposeHalo = () => glow.material.dispose();
   glow.material.color.setHex(0x6ff7e8);
   glow.material.opacity = 0.16;
   glow.position.y = 0.03;
@@ -814,6 +819,7 @@ function atlanteanStatue(group, variant) {
   group.userData.topCrate = top;
   group.add(top);
   const glow = new THREE.Mesh(haloGeometry, halo.clone());
+  group.userData.disposeHalo = () => glow.material.dispose();
   glow.material.color.setHex(rune);
   glow.material.opacity = 0.18;
   glow.position.y = 0.03;

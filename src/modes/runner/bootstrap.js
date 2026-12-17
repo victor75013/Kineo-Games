@@ -321,6 +321,32 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     }
   }
 
+  let preparationPending = false;
+  function scheduleRacePreparation() {
+    if (preparationPending || !isAppearancePreview) return;
+    preparationPending = true;
+    const prepare = () => {
+      preparationPending = false;
+      if (!isAppearancePreview || !isModeActive || renderer.getContext().isContextLost()) return;
+      // Three r128 compiles hidden descendants too. Limit the warm-up to
+      // materials that first appear during play, using the current lighting.
+      const preparation = new THREE.Scene();
+      preparation.fog = scene.fog;
+      scene.traverseVisible(object => {
+        if (object.isLight && object.layers.test(camera.layers)) preparation.add(object.clone(false));
+      });
+      player.prepareActions(renderer, preparation);
+      coins.prepareMaterials(preparation);
+      if (!track.isRuined()) {
+        eagle.prepareMaterials(preparation);
+        platforms.prepareMaterials(preparation);
+      }
+      renderer.compile(preparation, camera);
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(prepare, { timeout: 500 });
+    else window.setTimeout(prepare, 0);
+  }
+
   function preview(approaching = false, result = false) {
     if (!result) {
       const ruined = Math.random() < RUNNER_CONFIG.ruinedLandscapeChance;
@@ -351,6 +377,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     if (ruinedGate) ruinedGate.visible = ruined;
     entryGate.visible = approaching;
     updateRunnerAppearanceCamera(camera, 0, approach);
+    scheduleRacePreparation();
   }
 
   return {
@@ -375,6 +402,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       if (isAppearancePreview) {
         gestureTime = 0;
         if (!reducedPreview.matches) player.greet(0);
+        scheduleRacePreparation();
       }
     },
     selectWeather(selection) {
@@ -382,6 +410,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       selectedWeather = selection;
       if (isAppearancePreview) previewLight(1);
       weather.pick(selectedWeather);
+      scheduleRacePreparation();
       weatherPrepared = true;
     },
     startFromAppearance() {

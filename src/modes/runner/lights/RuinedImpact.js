@@ -78,8 +78,11 @@ export function createRuinedImpact(onImpact) {
     return cloud;
   });
   const sparks = Array.from({ length: 28 }, () => sprite(palette.flame, THREE.AdditiveBlending));
-  blast.add(...smoke, afterglow, ...tongues, flash, shockwave, blastLight, ...sparks);
-  group.add(...trail, projectile, blast);
+  blast.add(...smoke, afterglow, ...tongues, flash, shockwave, ...sparks);
+  // Keep the light in the ruins even between impacts, with zero intensity.
+  const effects = new THREE.Group();
+  effects.add(...trail, projectile, blast);
+  group.add(effects, blastLight);
   group.visible = false;
   let time = -timing.firstDelay;
   let active = false;
@@ -91,12 +94,15 @@ export function createRuinedImpact(onImpact) {
     direction.copy(end).sub(start).normalize();
     projectile.quaternion.setFromUnitVectors(up, direction);
     blast.position.copy(end);
+    blastLight.position.copy(end);
   }
   chooseLanding(-1);
 
   function restart() {
     time = -timing.firstDelay;
-    group.visible = false;
+    group.visible = active;
+    effects.visible = false;
+    blastLight.intensity = 0;
     if (active) chooseLanding(Math.random() < 0.5 ? -1 : 1);
   }
 
@@ -109,8 +115,9 @@ export function createRuinedImpact(onImpact) {
       restart();
     },
     update(dt) {
+      blastLight.intensity = 0;
       if (!active || dt <= 0) {
-        group.visible = false;
+        effects.visible = false;
         return;
       }
       const previousTime = time;
@@ -120,8 +127,8 @@ export function createRuinedImpact(onImpact) {
         time = -timing.minDelay - Math.random() * timing.delayVariation;
         chooseLanding(Math.random() < 0.5 ? -1 : 1);
       }
-      group.visible = time >= 0;
-      if (!group.visible) return;
+      effects.visible = time >= 0;
+      if (!effects.visible) return;
 
       const progress = Math.min(1, time / timing.descent);
       const age = Math.max(0, time - timing.descent);

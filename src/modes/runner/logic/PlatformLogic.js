@@ -195,6 +195,15 @@ export function createPlatformLogic(scene, getTheme = () => null) {
   }
 
   return {
+    prepareMaterials(preview) {
+      const theme = getTheme();
+      const wet = theme === 'storm';
+      const planks = new THREE.InstancedMesh(board, wet ? wetPlank : plankMaterial, 1);
+      planks.instanceColor = decks[0].woodColors;
+      preview.add(planks, new THREE.Mesh(board, wet ? wetBeam : beamMaterial));
+      if (wet) preview.add(decks[0].puddles.clone());
+      if (theme === 'snow') preview.add(decks[0].snow.clone());
+    },
     setUnderwater(underwater, ruined = false) {
       disabled = ruined;
       underwaterDecks = underwater;

@@ -1,3 +1,4 @@
+import { SceneryGroup } from './SceneryGroup.js';
 import * as THREE from '../../../core/three.js';
 
 const snowGeometry = new THREE.IcosahedronGeometry(1, 1);
@@ -13,7 +14,7 @@ export function addSnowPatch(group, x, y, z, width, height, depth, angle = 0) {
 }
 
 export function addSnowLayer(group) {
-  const layer = new THREE.Group();
+  const layer = new SceneryGroup();
   layer.visible = false;
   group.userData.snowLayer = layer;
   group.add(layer);

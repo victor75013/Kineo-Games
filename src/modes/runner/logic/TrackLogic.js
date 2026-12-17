@@ -53,6 +53,20 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
   const splashes = createPuddleSplashes(scene, elevation.heightAt, curvature.heightAt);
   const toads = createRainToads(segments, RUNNER_CONFIG.trackWidth / 2);
   const towerLanterns = segments.flatMap(segment => segment.userData.nightLantern ? [segment.userData.nightLantern] : []);
+  // A culled watchtower must not change the light count of the whole scene.
+  const towerLights = [];
+  for (const segment of segments) {
+    const light = segment.userData.nightLantern?.children.find(child => child.isPointLight);
+    if (!light) continue;
+    const standby = light.clone();
+    standby.intensity = 0;
+    standby.visible = false;
+    towerLights.push({ segment, standby });
+    scene.add(standby);
+  }
+  function syncTowerLights() {
+    for (const { segment, standby } of towerLights) standby.visible = night && !segment.visible;
+  }
   const owls = [];
   for (const [index, segment] of segments.entries()) {
     if (index % 7 !== 2 || gapSegments.has(segment)) continue;
@@ -130,6 +144,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
   function showDestination(visible) {
     if (underwater) tunnel.setVisible(visible);
     else for (const segment of segments) segment.visible = visible;
+    syncTowerLights();
   }
 
   function beginPassage(x,overshoot) {
@@ -161,6 +176,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
   function setVisible(visible) {
     if (!visible) wolf.group.visible = false;
     for (const segment of segments) segment.visible = visible && !underwater;
+    syncTowerLights();
     tunnel?.setVisible(visible && underwater);
     ruinedFires?.setEnabled(visible && ruined && !underwater);
   }
@@ -364,6 +380,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
       for (const lantern of towerLanterns) lantern.visible = enabled;
       for (const owl of owls) owl.visible = enabled;
       night = enabled;
+      syncTowerLights();
       if (!night) wolf.group.visible = false;
     },
     updateWolf(dt, obstacles, platforms) {
@@ -405,6 +422,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
       // Allow for tilted camera depth and scenery extending past a section's center.
       const cutoff = cameraZ - fogFar - 2 * RUNNER_CONFIG.segmentLength;
       for (const segment of segments) segment.visible = segment.position.z >= cutoff;
+      syncTowerLights();
     },
 
     update(distance, dt) {

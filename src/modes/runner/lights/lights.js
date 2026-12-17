@@ -42,15 +42,9 @@ export function setupRunnerLights(scene) {
   let isAdded = false;
   const appearanceFill = new THREE.PointLight(0xf8f3e9, 0, 5.8, 1);
   appearanceFill.position.set(0, 2.35, 2.35);
-  let hasAppearanceFill = false;
-
+  // Keep the same shader variants from the wardrobe through the start.
   function setAppearanceFill(strength) {
-    const enabled = strength > 0;
     appearanceFill.intensity = strength * 1.05;
-    if (enabled === hasAppearanceFill) return;
-    hasAppearanceFill = enabled;
-    if (enabled) scene.add(appearanceFill);
-    else scene.remove(appearanceFill);
   }
 
   return {
@@ -66,14 +60,14 @@ export function setupRunnerLights(scene) {
     },
     enable() {
       if (!isAdded) {
-        scene.add(hemi, sun, sun.target);
+        scene.add(hemi, sun, sun.target, appearanceFill);
         isAdded = true;
       }
     },
     disable() {
       setAppearanceFill(0);
       if (isAdded) {
-        scene.remove(hemi, sun, sun.target);
+        scene.remove(hemi, sun, sun.target, appearanceFill);
         isAdded = false;
       }
     }

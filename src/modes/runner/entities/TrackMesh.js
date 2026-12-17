@@ -13,7 +13,7 @@ import { createCanopyGeometry, createBroadleafTrunk } from './Woodland.js';
 import { flagstones } from './Flagstones.js';
 import { createWinterFir } from './WinterFir.js';
 import { createRuinedSection } from './RuinedScenery.js';
-import { SceneryGroup } from './SceneryGroup.js';
+import { SceneryGroup, freezeLocalMatrix } from './SceneryGroup.js';
 import { ruinedSoilMaterial } from './RuinedSoil.js';
 
 function createGrassTuftGeometry() {
@@ -589,6 +589,10 @@ export function createTrackSegments() {
     evergreenScenery.add(thicket, tufts, ...Object.values(yearRoundTrees));
     intactScenery.push(evergreenScenery, rocks);
     group.add(tiles, rocks, evergreenScenery, summerScenery, winterScenery);
+    // Animals and animated landmarks are attached only after this step.
+    for (const staticPart of [tiles, rocks, evergreenScenery, summerScenery, winterScenery, puddles]) {
+      staticPart.traverse(freezeLocalMatrix);
+    }
 
     if (archIndex !== -1) {
       const arch = createRunnerArch(archIndex % 4, trackWidth);

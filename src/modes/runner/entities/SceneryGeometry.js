@@ -2,35 +2,60 @@ import * as THREE from '../../../core/three.js';
 
 // Bake the small facets together so ropes, scales and foliage cost no extra draws.
 export function facets(build) {
-  const positions = [], normals = [], colors = [];
+  // Record the recipe once: generators may use random values or add scenery.
+  const parts = [];
+  let vertices = 0;
+  let corners = 0;
+  build((shape, color, x, y, z, w, h, d, pitch = 0, yaw = 0, roll = 0) => {
+    parts.push({ shape, color, x, y, z, w, h, d, pitch, yaw, roll });
+    vertices += shape.attributes.position.count;
+    corners += shape.index?.count ?? shape.attributes.position.count;
+  });
+
+  // Preserve the original seams and normals. Use 16-bit indices only when
+  // they save space over the nine floats per unindexed vertex.
+  const indexed = vertices <= 65535 && vertices * 36 + corners * 2 < corners * 36;
+  const indices = indexed ? new Uint16Array(corners) : null;
+  const size = (indexed ? vertices : corners) * 3;
+  const positions = new Float32Array(size);
+  const normals = new Float32Array(size);
+  const colors = new Float32Array(size);
   const point = new THREE.Vector3();
   const angles = new THREE.Euler();
   const rotation = new THREE.Quaternion();
   const tint = new THREE.Color();
-  function part(shape, color, x,y,z, w,h,d, pitch=0,yaw=0,roll=0) {
+  let offset = 0;
+  let cursor = 0;
+  for (const { shape, color, x, y, z, w, h, d, pitch, yaw, roll } of parts) {
     const { position, normal, color: vertexColor } = shape.attributes;
-    rotation.setFromEuler(angles.set(pitch,yaw,roll));
+    const count = shape.index?.count ?? position.count;
+    if (indices) {
+      const base = offset / 3;
+      for (let i = 0; i < count; i++) indices[cursor++] = base + (shape.index ? shape.index.getX(i) : i);
+    }
+    rotation.setFromEuler(angles.set(pitch, yaw, roll));
     tint.setHex(color);
-    for (let i=0; i<(shape.index?.count ?? position.count); i++) {
-      const k = shape.index ? shape.index.getX(i) : i;
-      point.fromBufferAttribute(position,k);
-      point.set(point.x*w,point.y*h,point.z*d).applyQuaternion(rotation);
-      positions.push(point.x+x,point.y+y,point.z+z);
-      point.fromBufferAttribute(normal,k);
-      point.set(point.x/w,point.y/h,point.z/d).normalize().applyQuaternion(rotation);
-      normals.push(point.x,point.y,point.z);
-      colors.push(
-        tint.r * (vertexColor?.getX(k) ?? 1),
-        tint.g * (vertexColor?.getY(k) ?? 1),
-        tint.b * (vertexColor?.getZ(k) ?? 1)
-      );
+    const limit = indexed ? position.count : count;
+    for (let i = 0; i < limit; i++) {
+      const k = !indexed && shape.index ? shape.index.getX(i) : i;
+      point.fromBufferAttribute(position, k);
+      point.set(point.x*w, point.y*h, point.z*d).applyQuaternion(rotation);
+      positions[offset] = point.x + x;
+      positions[offset + 1] = point.y + y;
+      positions[offset + 2] = point.z + z;
+      point.fromBufferAttribute(normal, k);
+      point.set(point.x/w, point.y/h, point.z/d).normalize().applyQuaternion(rotation).toArray(normals, offset);
+      colors[offset] = tint.r * (vertexColor?.getX(k) ?? 1);
+      colors[offset + 1] = tint.g * (vertexColor?.getY(k) ?? 1);
+      colors[offset + 2] = tint.b * (vertexColor?.getZ(k) ?? 1);
+      offset += 3;
     }
   }
-  build(part);
   const geometry = new THREE.BufferGeometry();
-  for (const [name,data] of Object.entries({position:positions,normal:normals,color:colors})) {
-    geometry.setAttribute(name,new THREE.Float32BufferAttribute(data,3));
-  }
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  if (indices) geometry.setIndex(new THREE.BufferAttribute(indices, 1));
   return geometry;
 }
 

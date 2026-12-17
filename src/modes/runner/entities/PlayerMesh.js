@@ -590,7 +590,14 @@ export function createPlayerMesh() {
     });
   }
 
+  function prepareActions(renderer, preview) {
+    preview.add(new THREE.Mesh(runSprite.geometry, playingMaterial));
+    const actions = paintedActions[presetIndex];
+    if (actions?.ready) renderer.initTexture(actions.texture);
+    if (outfitDetailsReady) renderer.initTexture(outfitDetails);
+  }
+
   setFrame(0);
-  return { root, rig, setFrame, refreshOutfit, updateContactShadow, reaperHeadPosition, showReaperDefeat };
+  return { root, rig, setFrame, prepareActions, refreshOutfit, updateContactShadow, reaperHeadPosition, showReaperDefeat };
 }
 

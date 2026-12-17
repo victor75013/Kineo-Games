@@ -238,6 +238,7 @@ function buildBuilding(add, x, z, width, depth, stories, seed, random, office, f
   }
 }
 
+let roadGeometry;
 export function createRuinedCity(index, halfTrack, length, random, hasReaperCrossing, forestEdge) {
   const fires = [];
   const geometry = facets(add => {
@@ -310,8 +311,10 @@ export function createRuinedCity(index, halfTrack, length, random, hasReaperCros
   });
   const group = new THREE.Group();
   group.name = 'Burning city block';
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(halfTrack * 2, length).rotateX(-Math.PI / 2),
-    roadMaterials.get(forestEdge));
+  if (roadGeometry?.parameters.width !== halfTrack * 2 || roadGeometry.parameters.height !== length) {
+    roadGeometry = new THREE.PlaneGeometry(halfTrack * 2, length).rotateX(-Math.PI / 2);
+  }
+  const road = new THREE.Mesh(roadGeometry, roadMaterials.get(forestEdge));
   road.position.y = 0.001;
   road.receiveShadow = true;
   const walls = new THREE.Mesh(geometry, buildingMaterial);
@@ -395,8 +398,9 @@ export function createCarWreck(index) {
   return { mesh, hitbox };
 }
 
+let barrierGeometry;
 export function createRoadBarrier() {
-  const geometry = facets(add => {
+  barrierGeometry ??= facets(add => {
     add(block, palette.rubble[0], 0, 0.115, 0, 1.78, 0.23, 0.58);
     add(block, palette.concrete[2], 0, 0.39, 0, 1.70, 0.34, 0.40);
     add(block, palette.concrete[0], -0.19, 0.63, 0, 1.33, 0.19, 0.27, 0, 0, -0.05);
@@ -404,7 +408,7 @@ export function createRoadBarrier() {
       add(block, palette.marking, x, 0.415, 0.205, 0.13, 0.20, 0.016, 0, 0, -0.29);
     }
   });
-  const mesh = new THREE.Mesh(geometry, cityMaterial);
+  const mesh = new THREE.Mesh(barrierGeometry, cityMaterial);
   mesh.name = 'Broken road barrier obstacle';
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;

@@ -1,3 +1,4 @@
+import { SceneryGroup, freezeLocalMatrix } from './SceneryGroup.js';
 import * as THREE from '../../../core/three.js';
 import { addValleyMonolith } from './ValleyMonolith.js';
 import { addTimberGate } from './TimberGate.js';
@@ -34,7 +35,7 @@ function hangIcicles(group, y, halfWidth, halfDepth) {
 }
 
 export function createRunnerArch(index, trackWidth) {
-  const group = new THREE.Group();
+  const group = new SceneryGroup();
   const halfTrack = trackWidth / 2;
 
   switch (index) {
@@ -100,5 +101,6 @@ export function createRunnerArch(index, trackWidth) {
     }
   }
 
+  for (const child of group.children) child.traverse(freezeLocalMatrix);
   return group;
 }
