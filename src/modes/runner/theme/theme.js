@@ -110,8 +110,8 @@ export const RUNNER_THEME = {
     starfish: [0xe48962, 0xdfb66c, 0xbd7898],
     shark: { back: 0x466479, belly: 0xa5c3c4, eye: 0x182a36 },
     mermaids: [
-      { skin: 0xc98d66, hair: 0x4c263f, clothes: 0xe58faa, tail: 0x309b8e, fin: 0x82e6c6 },
-      { skin: 0x8f563e, hair: 0x28203c, clothes: 0x83dbe8, tail: 0x856ac8, fin: 0xcfa7ef }
+      { skin: 0xc98d66, hair: 0x923e43, clothes: 0xf18a71, tail: 0x138981, fin: 0x93f1c8 },
+      { skin: 0x8f563e, hair: 0x38264c, clothes: 0x72dfd2, tail: 0x5857ae, fin: 0xe8a0cc }
     ],
     obstacles: {
       low: [
