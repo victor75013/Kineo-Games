@@ -266,17 +266,28 @@ function createCrossingGate(ascending) {
     const cave = createCavePortal(false);
     group.add(cave);
     let igloo;
-    group.userData.setSnow = snowy => {
+    let coastal = false;
+    let snowy = false;
+    function dressEntrance() {
       if (snowy && !igloo) {
         igloo = createIglooPortal();
         group.add(igloo);
       }
       if (igloo) igloo.visible = snowy;
-      cave.visible = !snowy;
-      sign.position.set(...(snowy ? IGLOO_SIGN_POSITION : CAVE_SIGN_POSITION));
+      cave.visible = !snowy && !coastal;
+      showFrame(coastal);
+      if (coastal) sign.position.copy(signHome);
+      else sign.position.set(...(snowy ? IGLOO_SIGN_POSITION : CAVE_SIGN_POSITION));
+    }
+    group.userData.setBeach = enabled => {
+      coastal = enabled;
+      dressEntrance();
     };
-    showFrame(false);
-    group.userData.setSnow(false);
+    group.userData.setSnow = enabled => {
+      snowy = enabled;
+      dressEntrance();
+    };
+    dressEntrance();
     group.userData.setRuined = ruined => {
       passage.material.color.setHex(ruined ? damagedPalette.glass : palette.glass);
       end.material = passageWindow(ascending, ruined);
@@ -469,6 +480,7 @@ export function createRunnerTunnel(scene) {
       exits.forEach((door, index) => placeExit(door, -(index + 0.5) * tunnelExitSpacing, ruined && index === 0));
     },
     setVisible(visible) { group.visible = visible; },
+    setOffset(x) { group.position.x = x; },
     update(distance, dt, reducedMotion) {
       if (!reducedMotion) time.value += dt;
       for (const door of exits) {

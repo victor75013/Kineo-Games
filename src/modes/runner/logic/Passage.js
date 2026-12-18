@@ -2,6 +2,7 @@
 export const LEVEL = 14;
 export const MOUTH = 20;
 export const RELEASE = 35;
+export const BEACH_DIVE_OFFSET = 7;
 export function blend(a,b,x) {
   const t = Math.min(1, Math.max(0,(x-a)/(b-a)));
   return t*t*t*(10+t*(6*t-15));
@@ -9,6 +10,11 @@ export function blend(a,b,x) {
 
 export function rampY(s, entering) {
   return (entering ? 3.45 : -3.45)*(1-blend(0, LEVEL-1, s));
+}
+
+export function beachRampX(s, entering) {
+  const turn = blend(0, LEVEL - 1, s);
+  return BEACH_DIVE_OFFSET * (entering ? turn : 1 - turn);
 }
 
 export function advanceRamp(s,dt,speed) {

@@ -822,12 +822,108 @@ function atlanteanStatue(group, variant) {
 }
 
 
-export const OBSTACLE_THEMES = ['snow', 'night', 'storm', 'sea'];
+function beachObstacle(group, type, variant) {
+  const wood = 0xb78657;
+  const canvas = [0xeb765b, 0x4ab3ae, 0xe9b950][variant];
+  if (type === 'low') {
+    group.add(mesh(`Beach surfboards ${variant}`, add => {
+      for (const x of [-.63,.63]) {
+        add(box, wood, x,.16,0,.13,.32,.61);
+        add(box,0x875e43,x,.06,0,.31,.12,.67);
+      }
+      add(ball,canvas,0,.43,0,1.96,.28,.74,0,0,.10);
+      add(ball,0xf5e4bd,.05,.67,-.05,1.63,.23,.55,0,.11,-.13);
+      add(box,canvas,-.15,.765,.015,.64,.035,.23,0,.11,-.13);
+    }));
+  } else if (type === 'high') {
+    group.add(mesh(`Beach awning ${variant}`, add => {
+      for (const x of [-1.03, 1.03]) {
+        add(post, wood, x, 0.87, 0, 0.12, 1.74, 0.14);
+        add(box, 0x806344, x, 0.06, 0, 0.26, 0.12, 0.36);
+      }
+      for (let stripe = 0; stripe < 9; stripe++) {
+        const x = (stripe - 4) * 0.248;
+        const tint = stripe % 2 ? 0xffefd1 : canvas;
+        add(box, tint, x, 1.68, 0, 0.25, 0.085, 0.79);
+        add(box, tint, x, 1.38, 0.35, 0.25, 0.61, 0.075, 0.1);
+      }
+    }));
+  } else {
+    group.add(mesh('Beach equipment box', add => {
+      add(box, 0x8c644c, 0, 0.53, 0, 1.97, 1.06, 1.16);
+      for (let slat = 0; slat < 5; slat++) {
+        add(box, wood, 0, 0.11 + slat * 0.2, 0.58, 1.9, 0.185, 0.04);
+      }
+    }));
+    const top = new THREE.Group();
+    top.position.y = 1.62;
+    top.add(mesh(`Beach equipment rack ${variant}`, add => {
+      add(box, wood, 0, -0.05, 0, 1.90, 1.04, 1.12);
+      for (const x of [-0.58, 0, 0.58]) {
+        const tint = x ? canvas : 0x519ca6;
+        add(ball, tint, x, 0.01, 0.54, 0.45, 1.14, 0.15, 0, 0, x * 0.22);
+        add(box, 0xffecbb, x, 0, 0.615, 0.19, 0.09, 0.04, 0, 0, x * 0.22);
+      }
+    }));
+    group.userData.topCrate = top;
+    group.add(top);
+  }
+}
+
+function harborObstacle(group, type, variant) {
+  const accent = [0xe59953,0x4c9a9d,0xc86d59][variant];
+  if (type === 'low') {
+    group.add(mesh(`harbor-low-${variant}`, add => {
+      for (const side of [-1,1]) {
+        add(post,0xb99b6f,side*.44,.28,0,.87,.55,.72,0,0,side*.18);
+        add(ball,accent,side*.59,.60,-.04,.28,.35,.27);
+      }
+    }));
+  } else if (type === 'high') {
+    group.add(mesh(`harbor-high-${variant}`, add => {
+      for (const side of [-1,1]) {
+        add(post,0x8e6949,side*1.03,.86,0,.15,1.72,.17);
+        add(box,accent,side*1.03,1.60,.09,.19,.16,.12);
+      }
+      add(box,0x8b6a48,0,1.61,0,2.16,.22,.48,0,0,-.045);
+      for(let slat=0;slat<10;slat++){
+        const x = (slat-4.5)*.198;
+        const sag = Math.abs(x) * .10;
+        add(box,0xa2a778,x,1.28+sag,.19,.19,.46,.057,0,0,-x*.17);
+      }
+    }));
+  } else {
+    function crate(add, height, bottom) {
+      add(box,0x846246,0,bottom,0,1.91,height,1.12);
+      for (const x of [-.69,0,.69]) {
+        add(box,0xb08959,x,bottom,.573,.10,height*.93,.072);
+      }
+      for (const y of [-.31,.29]) {
+        add(box,0xa48d65,0,bottom+y,.608,1.87,.11,.039);
+      }
+    }
+    group.add(mesh('harbor-block-bottom', add => crate(add,1.03,.53)));
+    const top = new THREE.Group();
+    top.position.y = 1.61;
+    top.add(mesh(`harbor-block-top-${variant}`, add => {
+      crate(add,1.02,0);
+      for (const x of [-.61,0,.58]) add(ball,accent,x,.45,.51,.28,.31,.29);
+    }));
+    group.userData.topCrate = top;
+    group.add(top);
+  }
+}
+
+export const OBSTACLE_THEMES = ['snow', 'night', 'storm', 'sea', 'beach', 'harbor'];
 
 export function buildThemedObstacle(type, theme, variant = 0) {
   const group = new THREE.Group();
   const cfg = RUNNER_CONFIG.obstacles[type];
-  if (theme === 'snow') {
+  if (theme === 'beach') {
+    beachObstacle(group, type, variant);
+  } else if (theme === 'harbor') {
+    harborObstacle(group, type, variant);
+  } else if (theme === 'snow') {
     if (type === 'low') group.add(snowDrift(variant));
     else if (type === 'high') group.add(iglooArch(variant));
     else snowman(group, variant);

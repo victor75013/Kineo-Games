@@ -48,7 +48,7 @@ export function createObstacleLogic(scene, getTheme = () => null) {
         .filter(index => canSpawnInLane(RUNNER_CONFIG.lanes[index])).sort(() => Math.random() - 0.5);
       const count = Math.min(lanes.length, Math.random() < RUNNER_CONFIG.doubleSpawnChance ? 2 : 1);
       // Under the water the tunnel has its own reef; ruins keep their debris.
-      const theme = sector ? null : underwater ? 'sea' : getTheme();
+      const theme = sector ? null : underwater ? 'sea' : getTheme(z);
       for (let i = 0; i < count; i++) {
         makeObstacle(types[Math.floor(Math.random() * types.length)], lanes[i], materials, z, sector, theme);
       }

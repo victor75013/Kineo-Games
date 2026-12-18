@@ -1,5 +1,7 @@
 import * as THREE from '../../../core/three.js';
-import { galleryRadius, rampY, LEVEL, MOUTH } from '../logic/Passage.js';
+import { beachRampX, galleryRadius, rampY, LEVEL, MOUTH } from '../logic/Passage.js';
+import { fishGeometries } from './TunnelWildlife.js';
+import { facets } from './SceneryGeometry.js';
 
 const underwaterGallery = {
   walls: [0x12313e,0x134252,0x145964,0x1e7378,0x238b8e,0x359d9d,0x53c7bd],
@@ -26,6 +28,131 @@ const surfaceGallery = {
   light: 'vec3(.99,.81,.55)',
   veil: 0xffe6a3
 };
+
+function coastalFish(group, offset) {
+  const species = [0xc5a654,0x599a99,0x467c9b].map(fishGeometries);
+  const near = new THREE.MeshBasicMaterial({ vertexColors:true, side:THREE.DoubleSide, color:0xb8dbd5, fog:false });
+  const far = new THREE.MeshBasicMaterial({ vertexColors:true, side:THREE.DoubleSide, color:0x5ba3ad, fog:false });
+  const fish = Array.from({ length: 21 }, (_, index) => {
+    const root = new THREE.Group();
+    const model = species[Math.floor(index / 7)];
+    const material = index >= 14 ? far : near;
+    const tail = new THREE.Mesh(model.fork, material);
+    tail.position.z = .58;
+    root.add(new THREE.Mesh(model.fish, material), tail);
+    root.scale.setScalar(.37 + (index % 5) * .062);
+    group.add(root);
+    return { root, tail };
+  });
+  return distance => {
+    fish.forEach(({root,tail},index) => {
+      const school = Math.floor(index / 7);
+      const member = index % 7;
+      const side = school === 1 ? -1 : 1;
+      const direction = school === 0 ? -1 : 1;
+      const swim = (school * 4.89 + member * .68 + distance * (.46 + school * .055)) % 15;
+      const s = 2.1 + (direction > 0 ? swim : 15 - swim);
+      const wave = distance * 1.08 + index * 1.57;
+      const separation = .68 + school * .84 + (member % 3) * .22;
+      root.position.set(offset(s) + side * (galleryRadius(s) + separation + .22 * Math.sin(wave * .49)),
+        rampY(s,true) + 1.04 + school * .28 + (member % 3) * .31 + .12 * Math.cos(wave * .55), -s);
+      root.rotation.y = (direction > 0 ? 0 : Math.PI) + .16 * Math.sin(wave);
+      tail.rotation.y = .55 * Math.sin(wave);
+      const entrance = Math.min(1, swim * 1.5, (15 - swim) * 1.5);
+      root.scale.setScalar((.37 + member % 5 * .062) * Math.max(.001, entrance));
+    });
+  };
+}
+
+function addCoastalWater(group, vertices, travel, offset) {
+  const water = new THREE.BufferGeometry();
+  water.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  const material = new THREE.ShaderMaterial({
+    side:THREE.DoubleSide,
+    uniforms:{travel},
+    vertexShader:`
+      varying vec3 waterPoint;
+      void main() {
+        waterPoint = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+      }
+    `,
+    fragmentShader:`
+      uniform float travel;
+      varying vec3 waterPoint;
+      void main() {
+        float distanceFromView = length(vec2(waterPoint.x * .58,waterPoint.z + travel));
+        float depth = smoothstep(-1.5,8.,waterPoint.y);
+        vec3 color = mix(vec3(.027,.16,.23),vec3(.23,.61,.66),depth);
+        vec2 drift = waterPoint.xz + vec2(travel*.15,-travel*.24);
+        float ripples = sin(drift.x*1.36 + sin(drift.y*.91)) + sin(drift.y*1.47 + sin(drift.x*.83));
+        float beams = .5+.5*sin(waterPoint.x*.78+waterPoint.y*.33+waterPoint.z*.23);
+        color += vec3(.08,.19,.16)*smoothstep(1.02,1.94,ripples)*(.12+.46*depth);
+        color += vec3(.08,.20,.17)*pow(beams,6.)*depth;
+        color = mix(color,vec3(.083,.32,.38),smoothstep(5.,23.,distanceFromView)*.53);
+        gl_FragColor = vec4(color,1.);
+        #include <encodings_fragment>
+      }
+    `
+  });
+  group.add(new THREE.Mesh(water,material));
+
+  const stone = new THREE.DodecahedronGeometry(.5);
+  const coastRock = facets(add => {
+    for (const side of [-1,1]) {
+      for (let i=0;i<14;i++) {
+        const s=1.6+i*1.22;
+        const x=offset(s)+side*(galleryRadius(s)+1.4+(i%3)*.51);
+        const y=rampY(s,true)-.51+(i%5)*.11;
+        add(stone,i%2 ? 0x294e55 : 0x34616a,x,y,-s,1.9+(i%3)*.22,1.1+(i%4)*.26,1.87,i*.19,i*.67);
+        if (i%2===0) add(stone,0x437a75,x+.13,y+.44,-s+.19,1.24,.51,1.19,.1,i*.15);
+      }
+    }
+  });
+  stone.dispose();
+  group.add(new THREE.Mesh(coastRock,new THREE.MeshBasicMaterial({vertexColors:true,fog:false})));
+}
+
+function coastalPane(vertices, offset) {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  const normals=[];
+  const normal = new THREE.Vector3();
+  for(let i=0;i<vertices.length;i+=3) {
+    const s=-vertices[i+2];
+    normal.set((vertices[i]-offset(s))/galleryRadius(s),
+      (vertices[i+1]-rampY(s,true))/(galleryRadius(s)+1.26),0).normalize();
+    normals.push(normal.x,normal.y,normal.z);
+  }
+  geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+  const pane = new THREE.ShaderMaterial({
+    transparent:true, side:THREE.DoubleSide, depthWrite:false,
+    vertexShader:`
+      varying vec3 viewPoint,viewNormal,glassPoint;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position,1.);
+        viewPoint = mv.xyz;
+        viewNormal = normalMatrix * normal;
+        glassPoint = position;
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader:`
+      varying vec3 viewPoint,viewNormal,glassPoint;
+      void main() {
+        float angle = abs(dot(normalize(viewPoint),normalize(viewNormal)));
+        float fresnel = pow(1.-angle,3.8);
+        float sheen = pow(.5+.5*sin(glassPoint.y*.84+glassPoint.z*.49),12.);
+        vec3 tint = mix(vec3(.23,.52,.57),vec3(.73,.88,.84),.52*fresnel+.13*sheen);
+        gl_FragColor = vec4(tint,.065 + fresnel*.32 + sheen*.05);
+        #include <encodings_fragment>
+      }
+    `
+  });
+  const mesh = new THREE.Mesh(geometry,pane);
+  mesh.renderOrder = 2;
+  return mesh;
+}
 
 // Section of a glazed gallery. The ribs, inlays and slabs share the same
 // profile as the camera. All static bands are baked into one vertex buffer.
@@ -75,24 +202,50 @@ const surfaceGalleries = {
 function gallery(entering, weather) {
   const group = new THREE.Group();
   const positions=[], colors=[], wall=[];
+  const windows=[], water=[];
   let shell=0;
+  const coastal = weather === 'beach' || weather === 'beach-underwater';
+  const glassTunnel = coastal && entering;
+  const offset = s => coastal ? beachRampX(s, entering) : 0;
   function point(s,angle,inset=0) {
     const radius=galleryRadius(s)-inset;
-    return [Math.cos(angle)*radius,rampY(s,entering)+Math.sin(angle)*(radius+1.26),-s];
+    return [offset(s)+Math.cos(angle)*radius,rampY(s,entering)+Math.sin(angle)*(radius+1.26),-s];
   }
   function quad(a,b,c,d,first,last=first) {
     for(const [v,color] of [[a,first],[b,first],[c,last],[a,first],[c,last],[d,last]]) {
+      if (shell === 2) {
+        windows.push(...v);
+        continue;
+      }
+      if (shell === 3) {
+        water.push(...v);
+        continue;
+      }
       positions.push(...v);
       wall.push(shell);
       colors.push((color>>16)/255,((color>>8)&255)/255,(color&255)/255);
     }
   }
-  const palette = entering ? underwaterGallery : surfaceGalleries[weather];
+  const palette = entering ? underwaterGallery : surfaceGalleries[coastal ? 'normal' : weather];
   const shade=k=>palette.walls[Math.floor(Math.min(k,24-k)/2)];
   for(let s=-6;s<MOUTH;s++) {
     shell=1;
     for(let i=0;i<24;i++) {
       const a=i*Math.PI/24,b=(i+1)*Math.PI/24;
+      if (glassTunnel && s >= 1 && s < 18 && i > 0 && i < 23) {
+        shell=2;
+        quad(point(s,a),point(s+1,a),point(s+1,b),point(s,b),0);
+        shell=3;
+        quad(point(s,a,-5.7),point(s+1,a,-5.7),point(s+1,b,-5.7),point(s,b,-5.7),0);
+        shell=1;
+        if (s % 2 === 0) {
+          quad(point(s,a,.025),point(s+.10,a,.025),point(s+.10,b,.025),point(s,b,.025),
+            0x627d85,0x355660);
+          quad(point(s+.09,a,.036),point(s+.109,a,.036),point(s+.109,b,.036),point(s+.09,b,.036),
+            0xb9c9c4,0x738f92);
+        }
+        continue;
+      }
       quad(point(s,a),point(s+1,a),point(s+1,b),point(s,b),shade(i),shade(i+1));
     }
     shell=0;
@@ -100,18 +253,21 @@ function gallery(entering, weather) {
     const deck=(d,f,lift=0)=>{
       const t=d-s;
       const y=rampY(s,entering)*(1-t)+rampY(s+1,entering)*t;
-      return [(galleryRadius(s)*(1-t)+galleryRadius(s+1)*t)*f,y+.014+lift,-d];
+      return [offset(d)+(galleryRadius(s)*(1-t)+galleryRadius(s+1)*t)*f,y+.014+lift,-d];
     };
     for(const side of [-1,1]) {
       const strip=(a,b,color,far=color)=>quad(deck(s,a*side),deck(s+1,a*side),deck(s+1,b*side),deck(s,b*side),color,far);
-      strip(0,.66,palette.deck[Number(s%2===0)],palette.deck[2]);
-      strip(.66,.69,palette.glow);
+      const planks = glassTunnel && s < 4;
+      strip(0,.66,planks ? (s%2 ? 0x916244 : 0xad7e54) : palette.deck[Number(s%2===0)],
+        planks ? 0xb38a5f : palette.deck[2]);
+      strip(.66,.69,glassTunnel ? 0x76b7b2 : palette.glow);
       strip(.69,.86,palette.trim[0],palette.trim[1]);
       strip(.86,.9,palette.marker);
       strip(.9,1,palette.trim[2]);
       const a=side<0 ? Math.PI-.33 : .33;
-      quad(point(s,a,.022),point(s+1,a,.022),point(s+1,a+.018,.022),point(s,a+.018,.022),palette.glow);
-      if (s >= 0 && s%3===1) {
+      quad(point(s,a,.022),point(s+1,a,.022),point(s+1,a+.018,.022),point(s,a+.018,.022),
+        glassTunnel ? 0x6daaa6 : palette.glow);
+      if (!glassTunnel && s >= 0 && s%3===1) {
         // Fronds grow from the seabed. Vines hang from the stone vault.
         const base = entering ? .11 : 1.17;
         const direction = entering ? 1 : -1;
@@ -181,6 +337,12 @@ function gallery(entering, weather) {
       `);
   };
   group.add(new THREE.Mesh(geometry,surface));
+  let animateFish;
+  if (glassTunnel) {
+    addCoastalWater(group,water,travel,offset);
+    group.add(coastalPane(windows,offset));
+    animateFish = coastalFish(group, offset);
+  }
   const veil=new THREE.Mesh(new THREE.PlaneGeometry(7,8),new THREE.MeshBasicMaterial({
     color:palette.veil,transparent:true,depthWrite:false,fog:false
   }));
@@ -199,17 +361,17 @@ function gallery(entering, weather) {
         diffuseColor.a = 1.-smoothstep(0.,1.,reveal + (centre-.5)*reveal*opacity*1.6);
       `);
   };
-  veil.position.set(0,2,-MOUTH-.01);
+  veil.position.set(offset(MOUTH),2,-MOUTH-.01);
   veil.renderOrder=10;
   group.add(veil);
-  return {group,veil,travel};
+  return {group,veil,travel,animateFish};
 }
 
 export function createPassage(scene) {
   const ramps = new Map();
   function getRamp(key) {
     if (!ramps.has(key)) {
-      const ramp = gallery(key === 'underwater', key);
+      const ramp = gallery(key === 'underwater' || key === 'beach-underwater', key);
       scene.add(ramp.group);
       ramp.group.visible = false;
       ramps.set(key, ramp);
@@ -220,12 +382,14 @@ export function createPassage(scene) {
   let active;
   return {
     show({s,x,entering,weather}) {
-      const key = entering ? 'underwater' : Object.hasOwn(surfaceGalleries, weather) ? weather : 'normal';
+      const key = weather === 'beach' ? (entering ? 'beach-underwater' : 'beach')
+        : entering ? 'underwater' : Object.hasOwn(surfaceGalleries, weather) ? weather : 'normal';
       const ramp = getRamp(key);
       if (active && active !== ramp) active.group.visible = false;
       active = ramp;
-      const {group,veil,travel} = ramp;
+      const {group,veil,travel,animateFish} = ramp;
       travel.value=s;
+      animateFish?.(s);
       group.visible=true;
       group.position.set(x,0,s);
       veil.material.opacity=1-THREE.MathUtils.clamp((s-LEVEL)/(MOUTH+1-LEVEL),0,1);

@@ -4,9 +4,12 @@
    Qui le modifie : Développeur Gameplay / Logique Runner
 -------------------------------------------------- */
 
+import { Group } from '../../../core/three.js';
 import { RUNNER_CONFIG, ruinedSector } from '../config/config.js';
 import { createPassage } from '../entities/Passage.js';
-import { LEVEL, RELEASE, blend, rampY } from './Passage.js';
+import { BEACH_DIVE_OFFSET, LEVEL, RELEASE, beachRampX, blend, rampY } from './Passage.js';
+import { createBeach } from '../entities/Beach.js';
+import { BEACH_PORTAL_SECTION, beachZone } from './BeachZones.js';
 import { createTrackSegments } from '../entities/TrackMesh.js';
 import { createRunnerFires } from '../entities/RunnerFires.js';
 import { createRuinedFires } from '../entities/RuinedFires.js';
@@ -73,6 +76,9 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
   let splashCooldown = 0;
   let tunnel;
   let underwater = false;
+  let beach;
+  let beachEnabled = false;
+  const inlandLayers = [];
   segments.forEach(seg => {
     seg.visible = false;
     seg.matrixAutoUpdate = false;
@@ -81,6 +87,11 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
   });
 
   function placeSegment(segment) {
+    if (beachEnabled) {
+      segment.position.x = segment.position.y = 0;
+      segment.updateMatrix();
+      return;
+    }
     const nearY = elevation.heightAt(segment.position.z + segmentLength / 2);
     const farY = elevation.heightAt(segment.position.z - segmentLength / 2);
     const nearX = curvature.heightAt(segment.position.z + segmentLength / 2);
@@ -100,7 +111,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
       if (tunnelEntrance) tunnelEntrance.visible = false;
       return;
     }
-    if (Math.random() < RUNNER_CONFIG.tunnelChance) {
+    if (beachEnabled ? segments.indexOf(gap) === BEACH_PORTAL_SECTION : Math.random() < RUNNER_CONFIG.tunnelChance) {
       // Build the reef before the approach, never on the crossing frame.
       tunnel ??= createRunnerTunnel(scene);
       if (!reducedMotion?.matches) gallery ??= createPassage(scene);
@@ -110,7 +121,8 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
         gap.add(entrance);
       }
       entrance.userData.setSnow(snowy);
-      entrance.position.x = Math.random() < 0.5 ? lanes[0] : lanes[lanes.length - 1];
+      entrance.userData.setBeach(beachEnabled);
+      entrance.position.x = !beachEnabled && Math.random() < 0.5 ? lanes[0] : lanes[lanes.length - 1];
       entrance.visible = true;
       bridge.position.x = lanes[1];
       bridge.visible = true;
@@ -141,6 +153,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
 
   function resetSurface(continueHeading = false) {
     wolfTime = 0;
+    beach?.reset();
     wolf.group.visible = false;
     elevation.reset();
     curvature.reset(continueHeading);
@@ -164,7 +177,29 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
     ruinedFires?.setEnabled(visible && ruined && !underwater);
   }
 
+  function sectionAt(z) {
+    const section = Math.round((segments[0].position.z - z) / segmentLength);
+    return (section % segmentCount + segmentCount) % segmentCount;
+  }
+
   return {
+    setBeach(enabled) {
+      if (enabled === beachEnabled) return;
+      beachEnabled = enabled;
+      if (enabled && !beach) {
+        for (const segment of segments) {
+          const inland = new Group();
+          inland.add(...segment.children.filter(child => child !== segment.userData.tunnelEntrance));
+          segment.add(inland);
+          inlandLayers.push(inland);
+        }
+        beach = createBeach(segments, segmentLength, RUNNER_CONFIG.trackWidth);
+      }
+      for (const layer of inlandLayers) layer.visible = !enabled;
+      for (const section of beach.sections) section.visible = enabled;
+      segments.forEach(placeSegment);
+      waterGaps.forEach(chooseCrossing);
+    },
     setPassageWeather(weather) {
       passageWeather = weather;
     },
@@ -183,13 +218,15 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
     isRuined: () => ruined,
     ruinedSectorAt(z) {
       if (!ruined) return undefined;
-      const section = Math.round((segments[0].position.z - z) / segmentLength);
-      return ruinedSector((section % segmentCount + segmentCount) % segmentCount);
+      return ruinedSector(sectionAt(z));
+    },
+    beachZoneAt(z) {
+      if (beachEnabled && !underwater) return beachZone(sectionAt(z));
     },
     isUnderwater: () => underwater,
     getSceneryObstacles: () => ruined && !underwater ? sceneryObstacles : [],
     heightAt: z => passage && passage.s<LEVEL ? rampY(passage.s-z,passage.entering) :
-      underwater ? 0 : elevation.heightAt(z),
+      underwater || beachEnabled ? 0 : elevation.heightAt(z),
     passage: () => passage,
     approach: () => approach,
     advancePassage(dz) {
@@ -202,9 +239,11 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
         approach = 0;
       } else gallery.show(passage);
     },
-    heading: curvature.heading,
-    offsetAt: z => underwater ? 0 : curvature.heightAt(z),
-    hasGradeOrBendBetween: (minZ, maxZ) => !underwater &&
+    heading: () => beachEnabled ? 0 : curvature.heading(),
+    offsetAt: z => beachEnabled
+      ? (passage ? beachRampX(passage.s - z, passage.entering) : underwater ? BEACH_DIVE_OFFSET : 0)
+      : underwater ? 0 : curvature.heightAt(z),
+    hasGradeOrBendBetween: (minZ, maxZ) => !underwater && !beachEnabled &&
       (elevation.overlaps(minZ, maxZ) || curvature.overlaps(minZ, maxZ)),
     changeRoute(distance, previousBox, playerBox) {
       if (ruined || passage) return false;
@@ -238,6 +277,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
         wolf.group.visible = false;
         underwater = true;
         tunnel ??= createRunnerTunnel(scene);
+        tunnel.setOffset(beachEnabled ? BEACH_DIVE_OFFSET : 0);
         tunnel.start();
         setVisible(true);
         beginPassage(entrance.position.x, z);
@@ -296,6 +336,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
       }
     },
     hitPenguins(playerBox, previousBox, distance) {
+      if (beachEnabled) return false;
       let hit = false;
       for (const segment of segments) {
         const animals = segment.userData.penguins;
@@ -306,6 +347,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
       return hit;
     },
     hitKangaroo(playerBox, previousBox, distance) {
+      if (beachEnabled) return null;
       for (const segment of crossings) {
         if (Math.abs(segment.position.z) > distance + 3) continue;
         const kangaroo = segment.userData.kangaroo;
@@ -327,7 +369,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
         return tunnel.exits.some(door => door.visible &&
           minZ < door.position.z + 3 && maxZ > door.position.z - 3);
       }
-      if (!ruined && crossingBlocked(crossings, loopLength, minZ, maxZ)) return true;
+      if (!ruined && !beachEnabled && crossingBlocked(crossings, loopLength, minZ, maxZ)) return true;
       const center = (minZ + maxZ) / 2;
       const reach = (maxZ - minZ) / 2;
       function overlaps(z, halfDepth) {
@@ -336,10 +378,11 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
       }
       return ruined
         ? sceneryObstacles.some(({ reaper, segment, mesh, hz }) => !reaper && overlaps(segment.position.z + mesh.position.z, hz + 2))
-        : waterGaps.some(gap => overlaps(gap.position.z, waterGapHalfLength));
+        : waterGaps.some(gap => (!beachEnabled || gap.userData.tunnelEntrance?.visible) &&
+          overlaps(gap.position.z, waterGapHalfLength));
     },
     missedWaterJump(distance, previousBox, playerBox) {
-      if (ruined || underwater || distance <= 0) return false;
+      if (ruined || beachEnabled || underwater || distance <= 0) return false;
       const clearance = 0.035;
       const heightChange = playerBox.minY - previousBox.minY;
       const xChange = playerBox.x - previousBox.x;
@@ -413,6 +456,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
       }
       elevation.update(distance);
       curvature.update(distance);
+      if (beachEnabled) beach.update(distance, reducedMotion?.matches ? 0 : dt);
       if (raining) {
         splashCooldown = Math.max(0, splashCooldown - dt);
         splashes.update(distance, dt);
@@ -427,7 +471,7 @@ export function createTrackLogic(scene, onBeforeRouteChange) {
         }
         placeSegment(segment);
       });
-      if (!reducedMotion?.matches) {
+      if (!beachEnabled && !reducedMotion?.matches) {
         sceneryTime += dt;
         updateRiver(sceneryTime);
         updateRuinedScenery(sceneryTime);

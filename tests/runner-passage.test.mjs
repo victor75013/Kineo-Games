@@ -1,8 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LEVEL, MOUTH, RELEASE, advanceRamp, passageShot, rampY } from '../src/modes/runner/logic/Passage.js';
+import { BEACH_DIVE_OFFSET, LEVEL, MOUTH, RELEASE, advanceRamp, beachRampX, passageShot, rampY } from '../src/modes/runner/logic/Passage.js';
 import { RUNNER_CONFIG } from '../src/modes/runner/config/config.js';
 import { updateRunnerCamera } from '../src/modes/runner/camera/camera.js';
+import { BEACH_PORTAL_SECTION, beachZone } from '../src/modes/runner/logic/BeachZones.js';
+
+test('The beach promenade leads directly to the harbor portal', () => {
+  assert.equal(beachZone(0), 'beach');
+  assert.equal(beachZone(BEACH_PORTAL_SECTION - 1), 'beach');
+  assert.equal(beachZone(BEACH_PORTAL_SECTION), 'harbor');
+  assert.equal(beachZone(RUNNER_CONFIG.segmentCount - 1), 'beach');
+});
+
+test('The beach tunnel curves seaward and aligns with the underwater track before opening', () => {
+  assert.equal(beachRampX(-4, true), 0);
+  assert.equal(beachRampX(0, false), BEACH_DIVE_OFFSET);
+  assert.equal(beachRampX(LEVEL, true), BEACH_DIVE_OFFSET);
+  assert.equal(beachRampX(LEVEL, false), 0);
+  for (let distance = 0.1; distance < LEVEL - 1; distance += 0.1) {
+    const entering = beachRampX(distance, true);
+    assert.ok(entering >= beachRampX(distance - 0.1, true));
+    assert.ok(Math.abs(entering + beachRampX(distance, false) - BEACH_DIVE_OFFSET) < 1e-10);
+  }
+});
 
 test('Entry and exit share a smooth slope and level out before the portal opens', () => {
   for (const entering of [true,false]) {

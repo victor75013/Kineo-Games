@@ -19,6 +19,12 @@ export const RUNNER_LIGHTS_CONFIG = {
   }
 };
 
+const defaultShadow = {
+  target: [0, 0, -14],
+  size: 1024,
+  camera: { left: -17, right: 17, top: 25, bottom: -16, near: 1, far: 64 }
+};
+
 export function setupRunnerLights(scene) {
   const hemi = new THREE.HemisphereLight(
     RUNNER_LIGHTS_CONFIG.hemisphere.sky,
@@ -30,14 +36,23 @@ export function setupRunnerLights(scene) {
     RUNNER_LIGHTS_CONFIG.directional.intensity
   );
   sun.position.set(...RUNNER_LIGHTS_CONFIG.directional.position);
-  sun.target.position.set(0, 0, -14);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, {
-    left: -17, right: 17, top: 25, bottom: -16, near: 1, far: 64
-  });
-  sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.normalBias = 0.035;
+  let shadowProfile;
+  function setShadowProfile(profile) {
+    if (profile === shadowProfile) return;
+    shadowProfile = profile;
+    sun.target.position.set(...profile.target);
+    if (sun.shadow.mapSize.x !== profile.size) {
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+      sun.shadow.mapSize.set(profile.size, profile.size);
+    }
+    Object.assign(sun.shadow.camera, profile.camera);
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.needsUpdate = true;
+  }
+  setShadowProfile(defaultShadow);
 
   let isAdded = false;
   const appearanceFill = new THREE.PointLight(0xf8f3e9, 0, 5.8, 1);
@@ -63,6 +78,7 @@ export function setupRunnerLights(scene) {
       sun.intensity = directional.intensity;
       sun.position.set(...(directional.position ?? RUNNER_LIGHTS_CONFIG.directional.position));
       sun.castShadow = directional.shadows ?? true;
+      setShadowProfile(directional.shadowProfile ?? defaultShadow);
     },
     enable() {
       if (!isAdded) {

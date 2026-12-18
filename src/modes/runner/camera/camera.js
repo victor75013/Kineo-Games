@@ -58,8 +58,10 @@ export function updateRunnerCamera(camera, playerX, heightAt, offsetAt, dt = 1 /
   const datum = joining ? heightAt(0) : 0;
   const eyeY = mix(height+lift+(joining ? datum : heightAt(z)*.6),heightAt(0)+(passage ? shot.lift : 1.86),w);
   camera.position.set(eyeX,eyeY,z);
-  camera.lookAt(mix(playerX*RUNNER_CAMERA_CONFIG.lookAtMultiplierX,playerX,w)+offsetAt(lookAtZ),
-    mix(lookAtY+(joining ? datum : heightAt(lookAtZ)),heightAt(0)+shot.aim,w),mix(lookAtZ,-2,w));
+  const aimZ = mix(lookAtZ,-2,w);
+  const aimOffset = offsetAt(passage?.weather === 'beach' ? aimZ : lookAtZ);
+  camera.lookAt(mix(playerX*RUNNER_CAMERA_CONFIG.lookAtMultiplierX,playerX,w)+aimOffset,
+    mix(lookAtY+(joining ? datum : heightAt(lookAtZ)),heightAt(0)+shot.aim,w),aimZ);
   if (passage) camera.rotateZ(-side*.045*shot.sway);
 }
 

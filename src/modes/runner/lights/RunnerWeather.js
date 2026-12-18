@@ -9,6 +9,25 @@ const weatherOptions = {
     background: RUNNER_THEME.background,
     fog: RUNNER_THEME.fog
   },
+  beach: {
+    sky: 'beach',
+    background: 0xb7e8ee,
+    fog: { color: 0xb7e8ee, near: 39, far: 121 },
+    lighting: {
+      hemisphere: { sky: 0xe9f9ff, ground: 0xd9b991, intensity: 0.79 },
+      directional: {
+        color: 0xffefd2,
+        intensity: 0.72,
+        position: [36, 54, -89],
+        // Cover the coast through the fog, including palms on the inland edge.
+        shadowProfile: {
+          target: [0, 0, -53],
+          size: 2048,
+          camera: { left: -68, right: 82, top: 60, bottom: -62, near: 8, far: 145 }
+        }
+      }
+    }
+  },
   overcast: {
     sky: 'overcast',
     canRain: true,
@@ -169,6 +188,7 @@ export function createRunnerWeather(scene, lights, track, onMissileImpact) {
       const raining = Boolean(option.canRain && Math.random() < 0.5);
       surfaceWeather = { option, raining };
       track.setPassageWeather(raining ? 'rain' : selection);
+      track.setBeach(option === weatherOptions.beach);
       applyWeather(option, raining);
     },
     enterTunnel() {
@@ -178,6 +198,7 @@ export function createRunnerWeather(scene, lights, track, onMissileImpact) {
     // Look of the obstacles on the surface for the chosen weather.
     surfaceTheme() {
       const option = surfaceWeather?.option;
+      if (option === weatherOptions.beach) return 'beach';
       if (option === weatherOptions.snow) return 'snow';
       if (option === weatherOptions.night) return 'night';
       if (option === weatherOptions.overcast) return 'storm';
@@ -189,6 +210,7 @@ export function createRunnerWeather(scene, lights, track, onMissileImpact) {
     hide() {
       active = undefined;
       valley.setWeather(null);
+      track.setBeach(false);
       track.setNight(false);
       rain.setVisible(false);
       track.setRain(false);

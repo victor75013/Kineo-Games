@@ -7,6 +7,7 @@
 const TRACK_URLS = {
   menu: new URL('../../../../assets/runner/audio/menu-music.ogg', import.meta.url).href,
   run: new URL('../../../../assets/runner/audio/run-music.ogg', import.meta.url).href,
+  beach: new URL('../../../../assets/runner/audio/salou.mp3', import.meta.url).href,
   ruins: new URL('../../../../assets/runner/audio/onizuka-instrumental.mp3', import.meta.url).href,
   defeat: new URL('../../../../assets/runner/audio/defeat-music.mp3', import.meta.url).href
 };
@@ -20,6 +21,9 @@ const SFX_URLS = {
   ruinsWind: new URL('../../../../assets/runner/audio/sfx/ruins-wind.wav', import.meta.url).href,
   ruinsMetal: new URL('../../../../assets/runner/audio/sfx/ruins-metal.wav', import.meta.url).href,
   ruinsFire: new URL('../../../../assets/runner/audio/sfx/ruins-fire.wav', import.meta.url).href,
+  beachSurf: new URL('../../../../assets/runner/audio/sfx/beach-surf.wav', import.meta.url).href,
+  beachHarbor: new URL('../../../../assets/runner/audio/sfx/beach-harbor.wav', import.meta.url).href,
+  beachGulls: new URL('../../../../assets/runner/audio/sfx/beach-gulls.wav', import.meta.url).href,
   jumpFemale: new URL('../../../../assets/runner/audio/sfx/jump_female.wav', import.meta.url).href,
   jumpMale: new URL('../../../../assets/runner/audio/sfx/jump_male.wav', import.meta.url).href,
   collisionFemale: new URL('../../../../assets/runner/audio/sfx/collision-female.wav', import.meta.url).href,
@@ -32,6 +36,7 @@ const SFX_URLS = {
 const TRACK_VOLUMES = {
   menu: 0.25,
   run: 0.4,
+  beach: 0.75,
   ruins: 0.4,
   defeat: 0.4
 };
@@ -49,6 +54,7 @@ export function createAudioManager() {
   const tracks = {
     menu: createAudioElement(TRACK_URLS.menu),
     run: createAudioElement(TRACK_URLS.run),
+    beach: createAudioElement(TRACK_URLS.beach),
     ruins: createAudioElement(TRACK_URLS.ruins),
     defeat: createAudioElement(TRACK_URLS.defeat)
   };
@@ -64,6 +70,9 @@ export function createAudioManager() {
     ruinsWind: 0.40,
     ruinsMetal: 0.28,
     ruinsFire: 0.48,
+    beachSurf: 0.31,
+    beachHarbor: 0.25,
+    beachGulls: 0.24,
     jumpFemale: 0.8,
     jumpMale: 0.8,
     collisionFemale: 0.85,
@@ -117,7 +126,7 @@ export function createAudioManager() {
 
       function step(now) {
         const elapsed = now - startTime;
-        const progress = Math.min(elapsed / duration, 1);
+        const progress = Math.max(0, Math.min(elapsed / duration, 1));
         const eased = 1 - Math.pow(1 - progress, 3);
         audio.volume = startVolume + (clampedTarget - startVolume) * eased;
 
@@ -231,8 +240,8 @@ export function createAudioManager() {
     return playTrack('menu');
   }
 
-  function playRun(ruined = false) {
-    return playTrack(ruined ? 'ruins' : 'run');
+  function playRun(weather) {
+    return playTrack(weather === 'beach' || weather === 'ruins' ? weather : 'run');
   }
 
   function playDefeat() {

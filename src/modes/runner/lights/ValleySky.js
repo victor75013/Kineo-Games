@@ -1,6 +1,7 @@
 import * as THREE from '../../../core/three.js';
 import { RUNNER_THEME } from '../theme/theme.js';
 import { createRuinedImpact } from './RuinedImpact.js';
+import { createBeachSky } from './BeachSky.js';
 
 // Colours are painted into the geometry, including the distant atmospheric haze.
 function layer() {
@@ -268,6 +269,7 @@ function citySkyline() {
 export function createValleySky(scene, onMissileImpact) {
   const valley = new THREE.Group();
   const skies = new Map();
+  let beachSky;
   let impact;
   let skyline;
   const castle = citadel();
@@ -302,11 +304,17 @@ export function createValleySky(scene, onMissileImpact) {
         return;
       }
       const style = weather.sky;
+      landscape.visible = style !== 'beach';
       if (!skies.has(style)) {
         const sky = new THREE.Group();
-        sky.add(skyDome(style));
-        if (style !== 'ruins') sky.add(clouds(style));
-        if (style === 'night') sky.add(nightLights());
+        if (style === 'beach') {
+          beachSky = createBeachSky();
+          sky.add(beachSky.mesh);
+        } else {
+          sky.add(skyDome(style));
+          if (style !== 'ruins') sky.add(clouds(style));
+          if (style === 'night') sky.add(nightLights());
+        }
         skies.set(style, sky);
         valley.add(sky);
       }
@@ -354,6 +362,7 @@ export function createValleySky(scene, onMissileImpact) {
       // same change of frame to distant landmarks, independent of camera yaw.
       valley.rotation.y = heading;
       valley.position.copy(camera.position);
+      if (skies.get('beach')?.visible) beachSky.update(dt);
       impact?.update(dt);
     }
   };

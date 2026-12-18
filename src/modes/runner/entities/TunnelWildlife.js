@@ -29,7 +29,7 @@ function fin(shape, color) {
   return geometry;
 }
 
-function fishGeometries(back, species) {
+export function fishGeometries(back, species) {
   const deep = species === 0;
   const height = deep ? 0.22 : 0.155;
   const body = bodyGeometry([

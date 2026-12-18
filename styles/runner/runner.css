@@ -170,6 +170,7 @@
   gap:clamp(.25rem,.55vw,.5rem);
 }
 .runner-weather-options[hidden] { display:none }
+.runner-weather-options { grid-template-columns:repeat(5,minmax(0,1fr)) }
 #runner-wardrobe .home-action {
   position:relative;
   box-sizing:border-box;
@@ -210,7 +211,8 @@
 }
 #runner-wardrobe .runner-weather-options label:first-child .home-action-icon {background:#ffda79;color:#78420a}
 #runner-wardrobe .runner-weather-options label:nth-child(3) .home-action-icon {background:#2c4369;color:#fff4bb}
-#runner-wardrobe .runner-weather-options label:last-child .home-action-icon {background:#d1eaff;color:#316497}
+#runner-wardrobe .runner-weather-options label:nth-child(4) .home-action-icon {background:#d1eaff;color:#316497}
+#runner-wardrobe .runner-weather-options label:last-child .home-action-icon {background:#b1e6dd;color:#175d70}
 #runner-wardrobe .runner-speed-options .home-action { gap:.12rem; padding:.45rem 0 }
 .runner-speed-phase {
   padding:0 .3rem;

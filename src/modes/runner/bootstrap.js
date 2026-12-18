@@ -109,7 +109,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     if (runnerGame.isPlaying()) playSfx('missileImpact');
   });
   const player = createPlayerLogic(scene);
-  const obstacles = createObstacleLogic(scene, () => weather.surfaceTheme());
+  const obstacles = createObstacleLogic(scene, z => track.beachZoneAt(z) ?? weather.surfaceTheme());
   const coins = createCoinLogic(scene);
   const platforms = createPlatformLogic(scene, () => weather.surfaceTheme());
   const eagle = createEagleFlight(scene, camera, track.heightAt);
@@ -119,6 +119,13 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
   let ruinsAmbienceSector;
   let ruinsAmbienceDelay = 0;
   let ruinsFireDelay = 0;
+  const coastalSounds = {
+    beach: { wave: 'beachSurf', seconds: 5.2 },
+    harbor: { wave: 'beachHarbor', seconds: 4.4 }
+  };
+  let coastalSector;
+  let coastalWaveDelay = 0;
+  let coastalGullDelay = 0;
 
   function playSfx(name, strength) {
     return audio.playSfx(name, strength).catch(error => {
@@ -151,6 +158,29 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
     }
   }
 
+  function updateCoastalAmbience(dt) {
+    const sector = runnerGame.isPlaying() ? track.beachZoneAt(0) : undefined;
+    if (!sector) {
+      coastalSector = undefined;
+      coastalWaveDelay = 0;
+      coastalGullDelay = 0;
+      return;
+    }
+    coastalWaveDelay -= dt;
+    coastalGullDelay -= dt;
+    if (sector !== coastalSector || coastalWaveDelay <= 0) {
+      const { wave, seconds } = coastalSounds[sector];
+      const nearWater = (player.object.position.x + 2.5) / 5;
+      playSfx(wave, .60 + .36 * Math.max(0, Math.min(1, nearWater)));
+      coastalWaveDelay = seconds;
+    }
+    if (sector === 'harbor' && coastalGullDelay <= 0) {
+      playSfx('beachGulls', .72);
+      coastalGullDelay = 6 + Math.random() * 4;
+    }
+    coastalSector = sector;
+  }
+
   function characterVoice() {
     return RUNNER_CHARACTERS[getRunnerCharacter()].sprite === 1 ? 'Female' : 'Male';
   }
@@ -173,7 +203,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       audio.stopSfx();
       const ruined = track.isRuined();
       if (ruined) weather.restartImpact();
-      audio.playRun(ruined).catch(() => { });
+      audio.playRun(surfaceWeather()).catch(() => { });
     },
     onCoinCollected: () => playSfx('coin'),
     onImpact: ({ type }) => {
@@ -316,6 +346,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       player.updateContactShadow(groundY, dt, (track.heightAt(z + 0.4) - track.heightAt(z - 0.4)) / 0.8);
       weather.update(dt, camera);
       updateRuinsAmbience(dt);
+      updateCoastalAmbience(dt);
       if (runnerGame.isPlaying() && scene.fog) track.cullBehindFog(camera.position.z, scene.fog.far);
     }
   }
@@ -345,7 +376,7 @@ export function createRunnerMode({ scene, camera, renderer, pauseScreen, getImuS
       ruinedGate = createRuinedArch(RUNNER_CONFIG.trackWidth, 0);
       entryGate.add(ruinedGate);
     }
-    gate.visible = !ruined;
+    gate.visible = !ruined && surfaceWeather() !== 'beach';
     gate.userData.snowLayer.visible = surfaceWeather() === 'snow';
     if (ruinedGate) ruinedGate.visible = ruined;
     entryGate.visible = approaching;
